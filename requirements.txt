@@ -4,3 +4,5 @@ anthropic>=2.0
 pydantic>=2.6
 httpx
 pytest
+sqlalchemy>=2.0
+alembic>=1.13
