@@ -40,7 +40,7 @@ sources:
       Does not grant any right to the underlying CAPMAS microdata.
     url: https://www.wider.unu.edu/sites/default/files/Publications/Report/PDF/CR-EGYMOD-v1.0.pdf
     file: data/processed/hiecs.json
-    checksum: adfd3dc1c40187f1a965f8f108294dec4a187cd0e428f92031c566b256ffdbc0
+    checksum: f2ab19edb803e89a55fb5380bc4dc837be65ea20e641b712514f9faa96bab6a6
     sampling_design: >-
       Stratified multistage household sample; six analysis strata (metropolitan, lower urban,
       lower rural, upper urban, upper rural, frontier). We read only the published stratum means.
@@ -99,7 +99,7 @@ sources:
     terms: Published report figures only; cite Arab Barometer. Microdata requires separate registration.
     url: https://www.arabbarometer.org/wp-content/uploads/ABVII_Food_Insecurity_Report-ENG.pdf
     file: data/processed/arab_barometer.json
-    checksum: 2d3ba3928ab0c4887fb528a03206f850577a9c07ea6c3d11beb56ff48cbfa866
+    checksum: f7b4db9bfe6235d722da4d510e087627f940ef03ea15907f5abcad2547cc66f0
     sampling_design: Nationally representative face-to-face survey; multistage clustered sample.
     weight_variables: ["(applied inside the published percentages)"]
     variables:
@@ -128,7 +128,7 @@ sources:
     terms: Published report figures only; cite Arab Barometer.
     url: https://www.arabbarometer.org/wp-content/uploads/Arab-Barometer-Wave-9-Egypt-Public-Opinion-Report-En-.pdf
     file: data/processed/benchmarks/ab9_egypt_holdout.json
-    checksum: 7d984f0c08722848eaa724c8b1d46b1010469ce6df75c46399d119658996a121
+    checksum: 3b9445a5543985ae85235e0b9cfb2c60d62c9181eb7540e9d21f1a42965586ee
     sampling_design: Nationally representative face-to-face survey; multistage clustered sample; n=1225.
     weight_variables: ["(applied inside the published percentages)"]
     variables: ["(see data/processed/benchmarks/ab9_egypt_holdout.json: one entry per benchmark question)"]
@@ -174,7 +174,7 @@ sources:
     terms: Attribution. Figures should be re-checked against the CAPMAS publication before a commercial release.
     url: https://en.wikipedia.org/wiki/Demographics_of_Egypt
     file: data/processed/governorates.json
-    checksum: bee31a79bf350d06fdea6b9321a18bda8781c57162a04476b2656399e9f7bc0d
+    checksum: a81eb46f52360fbd205f0e1a4fd771ea6aa79a6110279d28acd29f75a69afadf
     sampling_design: Full census (not a sample).
     weight_variables: []
     variables: [population_2017, urban_share, hiecs_region]
@@ -196,7 +196,7 @@ sources:
     terms: Attribution.
     url: https://www.cbe.org.eg/en/news-publications/news/2026/11/09/08/58/cpi-press-release-october-2026
     file: data/processed/cpi.json
-    checksum: b9c3fde63b6668a9281c692a91dd0607c4635bb3415cca5d21877d0ce9d9b06a
+    checksum: 22671212435a8664d7d1f79a1c3e541702b0d9d86d4381ecf62cb666e30b423c
     sampling_design: Price collection, not a household sample.
     weight_variables: []
     variables: [index, latest_yoy, base_fy, latest_fy]
@@ -218,7 +218,7 @@ sources:
     terms: Attribution. Items marked `assumption` must be replaced from the CAPMAS CPI weights table.
     url: https://www.wider.unu.edu/sites/default/files/Publications/Report/PDF/CR-EGYMOD-v1.0.pdf
     file: data/processed/categories.json
-    checksum: a2e016ddac9af30f46c479169928d84c10e19ce4b362b516f088bb81e632b466
+    checksum: 6e0ce6e131b777d82df0531def0088458b105b3c8dd4a9cc247ee6d35b074de9
     sampling_design: n/a
     weight_variables: []
     variables: [share, status, cpi]
@@ -243,7 +243,7 @@ sources:
       microdata access is granted (hiecs_2021_22_microdata, arab_barometer_microdata).
     url: ""
     file: data/processed/priors.json
-    checksum: 3d338122dd399a54d473537923660be34d3a19243df444b6f9123187a965b537
+    checksum: 62fbe6a5aa6b1b862754c073c5540fddd9c87a5c131833d2faf7e979ca66c660
     sampling_design: n/a
     weight_variables: []
     variables: [hh_size_shape, age_bands, education, employment, attitude_gradients]
