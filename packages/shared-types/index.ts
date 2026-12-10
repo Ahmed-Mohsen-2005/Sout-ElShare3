@@ -211,9 +211,9 @@ export interface OpinionState {
   scenario_id: string;
   persona_id: string;
   round_number: number;
-  awareness: number;
-  sentiment: number;
-  interest: number;
+  awareness?: number | null;
+  sentiment?: number | null;
+  interest?: number | null;
   stated_intent: number;
   /** Proposed intent before herding control */
   raw_intent?: number | null;
@@ -477,7 +477,8 @@ export interface StateVariable {
 
 /** Blueprint 9.4 reaction shape. Scores are 0-1 unless stated; null = not modelled by this engine. */
 export interface StructuredResponse {
-  interest_score: number;
+  /** null when the engine does not model interest separately from intent */
+  interest_score?: number | null;
   /** Stated purchase intent on a 1-5 scale */
   intent: number;
   /** interested if intent >= 4, maybe if 3, no otherwise */

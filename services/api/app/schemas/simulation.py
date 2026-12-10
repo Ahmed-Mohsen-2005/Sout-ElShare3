@@ -57,7 +57,7 @@ class WillingnessToPay(Schema):
 
 class StructuredResponse(Schema):
     """Blueprint 9.4 reaction shape. Scores are 0-1 unless stated; null = not modelled by this engine."""
-    interest_score: float = Field(ge=0, le=1)
+    interest_score: Score01 = Field(None, ge=0, le=1, description="null when the engine does not model interest separately from intent")
     intent: int = Field(ge=1, le=5, description="Stated purchase intent on a 1-5 scale")
     stated_purchase_intent: Decision = Field(description="interested if intent >= 4, maybe if 3, no otherwise")
     perceived_value_score: Score01 = Field(None, ge=0, le=1)
@@ -96,9 +96,10 @@ class OpinionState(Schema):
     scenario_id: Id
     persona_id: Id
     round_number: int = Field(ge=0)
-    awareness: float = Field(ge=0, le=1)
-    sentiment: float = Field(ge=-1, le=1)
-    interest: float = Field(ge=0, le=1)
+    # null = not modelled by the engine that produced this state (never back-filled from intent)
+    awareness: Optional[float] = Field(None, ge=0, le=1)
+    sentiment: Optional[float] = Field(None, ge=-1, le=1)
+    interest: Optional[float] = Field(None, ge=0, le=1)
     stated_intent: int = Field(ge=1, le=5)
     raw_intent: Optional[float] = Field(None, description="Proposed intent before herding control")
     changed: bool = False

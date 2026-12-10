@@ -1079,22 +1079,46 @@
             "type": "integer"
           },
           "awareness": {
-            "maximum": 1,
-            "minimum": 0,
-            "title": "Awareness",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Awareness"
           },
           "sentiment": {
-            "maximum": 1,
-            "minimum": -1,
-            "title": "Sentiment",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sentiment"
           },
           "interest": {
-            "maximum": 1,
-            "minimum": 0,
-            "title": "Interest",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Interest"
           },
           "stated_intent": {
             "maximum": 5,
@@ -1148,9 +1172,6 @@
           "scenario_id",
           "persona_id",
           "round_number",
-          "awareness",
-          "sentiment",
-          "interest",
           "stated_intent"
         ],
         "title": "OpinionState",
@@ -2634,10 +2655,19 @@
         "description": "Blueprint 9.4 reaction shape. Scores are 0-1 unless stated; null = not modelled by this engine.",
         "properties": {
           "interest_score": {
-            "maximum": 1,
-            "minimum": 0,
-            "title": "Interest Score",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "null when the engine does not model interest separately from intent",
+            "title": "Interest Score"
           },
           "intent": {
             "description": "Stated purchase intent on a 1-5 scale",
@@ -2831,7 +2861,6 @@
           }
         },
         "required": [
-          "interest_score",
           "intent",
           "stated_purchase_intent",
           "evidence_status"
