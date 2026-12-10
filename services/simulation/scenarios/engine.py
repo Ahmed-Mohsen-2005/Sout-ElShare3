@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import json
 
+from services.analytics.business import rank_scenarios
 from services.analytics import stats
 from services.analytics.analysis import confidence, stability, summarize
 from services.population.data_sources import CATS
@@ -80,8 +81,11 @@ def _final_shares(variant):
             round(100 * sum(((r.get("scores") or {}).get("interest") or 0) >= 0.5 for r in final.values()) / n, 1))
 
 
-async def run_scenarios(people, briefs, rounds=3, engine="rules", seed=7, repeats=3, progress=None, coef=DEFAULT):
-    """Run every scenario on the same population, `repeats` times, and compare them."""
+async def run_scenarios(people, briefs, rounds=3, engine="rules", seed=7, repeats=3, progress=None, coef=DEFAULT,
+                        assumptions=None):
+    """Run every scenario on the same population, `repeats` times, and compare them. `assumptions` are the
+    business inputs (analytics.business.ASSUMPTIONS); without them the business case shows volumes per 1,000
+    people reached and marks cost-based outputs missing."""
     repeats = max(1, repeats)
     main = await asyncio.gather(*[run_variant(people, b, rounds, engine, seed, progress, coef) for b in briefs])
     extra = await asyncio.gather(*[run_variant(people, b, rounds, engine, seed + k, None, coef)
@@ -96,7 +100,8 @@ async def run_scenarios(people, briefs, rounds=3, engine="rules", seed=7, repeat
         cat = CATS.get(b["category"], {}).get("status", "assumption")
         sm["confidence"] = confidence(sm, sm["stability"], len(people), cat, engine, bool(b.get("message")) and not b.get("creative"))
         variants.append({"brief": b, "summary": sm, "rounds": v["rounds"]})
-    return {"variants": variants, "comparison": compare(people, briefs, reps, seed),
+    business = rank_scenarios([(x["summary"], x["brief"]) for x in variants], assumptions)
+    return {"variants": variants, "comparison": compare(people, briefs, reps, seed), "business": business,
             "versions": {"scenario_engine": ENGINE_VERSION, **main[0]["versions"], "seed": seed, "repeats": repeats,
                          "scenario_versions": {b["scenario_id"]: b["version"] for b in briefs}},
             "llm_calls": sum(v["llm_calls"] for v in main + list(extra)),

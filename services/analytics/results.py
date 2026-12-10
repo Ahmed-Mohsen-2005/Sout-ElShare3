@@ -83,3 +83,30 @@ def comparison_results(run_id, comparison, n):
                         "unit": "pct", "n": n, "uncertainty": interval(vb["lower_pts"], vb["upper_pts"], vb["method"]),
                         "method": "difference in stated intent share vs the baseline scenario, same agents", "status": "derived"})
     return out
+
+
+def business_results(run_id, scenario_id, biz, n):
+    """Business-case rows (analytics.business.business_case). All carry status 'assumption': they are formulas
+    on simulated stated intent and assumed inputs, not measured market values."""
+    out = []
+    cur = biz["currency"]
+
+    def add(metric, value, method, unit="egp", lo=None, hi=None):
+        out.append({"id": f"{run_id}:{scenario_id}:{metric}:all", "run_id": run_id, "scenario_id": scenario_id,
+                    "metric_name": metric, "segment_key": "all", "metric_value": value, "unit": unit, "n": n,
+                    "uncertainty": (interval(float(lo), float(hi), "low/high cases: 95% stated-intent bounds x assumed conversion range")
+                                    if lo is not None and hi is not None and lo <= value <= hi else None),
+                    "method": method, "status": "assumption" if value is not None else "missing"})
+
+    ue = biz["unit_economics"]
+    add("contribution_per_unit_" + cur.lower(), ue["contribution_per_unit"], "net price x (1 - variable %) - unit cost - variable cost per unit")
+    rs = biz["revenue_scenarios"]
+    aud = rs["base"]["audience"]
+    for k, metric in (("revenue_total", "revenue_total"), ("profit_total", "profit_total")):
+        v = rs["base"][k]
+        add(f"{metric}_{cur.lower()}", v, f"{biz['assumptions']['horizon_months']['value']}-month total, {aud}, base case",
+            lo=rs["low"][k], hi=rs["high"][k])
+    be = biz["break_even"]
+    if be.get("status") == "derived":
+        add("break_even_units_per_month", be["units_per_month"], "fixed costs per month / contribution per unit", unit="count")
+    return out
