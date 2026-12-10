@@ -3,8 +3,8 @@
     python -m services.api.app.schemas.export          # write the files
     python -m services.api.app.schemas.export --check  # exit 1 if they are out of date
 
-The TypeScript is produced from the JSON Schema with no Node dependency. The API paths are added to the
-OpenAPI document by M1-04; this file carries the shared components.
+The OpenAPI document carries every /api/v1 path (M1-04) and every shared schema; the TypeScript is produced
+from its components with no Node dependency.
 """
 import json
 import sys
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pydantic.json_schema import models_json_schema
 
-from . import ALL_MODELS, SCHEMA_VERSION
+from . import ALL_MODELS, API_MODELS, SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[4]
 OUT = ROOT / "packages" / "shared-types"
@@ -20,12 +20,20 @@ REF = "#/components/schemas/"
 
 
 def openapi() -> dict:
-    _, top = models_json_schema([(m, "validation") for m in ALL_MODELS], ref_template=REF + "{model}")
-    return {"openapi": "3.1.0",
-            "info": {"title": "Sout El Share3 shared schemas", "version": SCHEMA_VERSION,
-                     "description": "Generated from services/api/app/schemas. Do not edit by hand."},
-            "paths": {},
-            "components": {"schemas": dict(sorted(top["$defs"].items()))}}
+    from fastapi import FastAPI
+
+    from services.api.app.api.v1 import router
+
+    api = FastAPI(title="Sout El Share3 API v1", version=SCHEMA_VERSION, separate_input_output_schemas=False,
+                  description="Generated from services/api/app (schemas and /api/v1 routes). Do not edit by hand.")
+    api.include_router(router)
+    doc = api.openapi()
+    _, top = models_json_schema([(m, "validation") for m in ALL_MODELS + API_MODELS], ref_template=REF + "{model}")
+    schemas = doc.setdefault("components", {}).setdefault("schemas", {})
+    for name, schema in top["$defs"].items():
+        schemas.setdefault(name, schema)  # shared models no endpoint returns yet
+    doc["components"]["schemas"] = dict(sorted(schemas.items()))
+    return doc
 
 
 def _ts(s: dict) -> str:

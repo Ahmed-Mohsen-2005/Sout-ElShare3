@@ -1,0 +1,143 @@
+"""Request bodies and endpoint-specific responses of /api/v1 (task M1-04). Entities live in the other modules."""
+from typing import Any, Literal, Optional
+
+from pydantic import Field, model_validator
+
+from .analysis import AnalysisResult, ScenarioResult
+from .common import EvidenceStatus, Id, ProvenancedValue, Schema
+from .persona import Persona
+from .scenario import Offer, ScenarioType
+from .simulation import SimulationRun, SocialEdge
+from .study import AudienceFilters, StudyBrief
+
+
+class StudyCreate(Schema):
+    title: str
+    business_problem: str
+    objective: str
+    brief: Optional[StudyBrief] = None
+
+
+class StudyUpdate(Schema):
+    """Partial update. Editing an approved study withdraws the approval: the plan must be approved again."""
+    title: Optional[str] = None
+    business_problem: Optional[str] = None
+    objective: Optional[str] = None
+    brief: Optional[StudyBrief] = None
+
+
+class ApproveRequest(Schema):
+    approved_by: Optional[Id] = None
+
+
+class AudienceCreate(Schema):
+    name: Optional[str] = None
+    filters: AudienceFilters = AudienceFilters()
+    target_sample_size: int = Field(50, ge=5)
+
+
+class ScenarioCreate(Schema):
+    """The first scenario of a study is its baseline; changed_variables of later ones are computed by the server."""
+    name: str
+    offer: Offer
+    scenario_types: list[ScenarioType] = []
+    assumptions: list[ProvenancedValue] = []
+    hypothetical: bool = False
+
+    @model_validator(mode="after")
+    def _discount_needs_list_price(self):
+        o = self.offer
+        if o.discount_pct and o.list_price is None:
+            raise ValueError("give offer.list_price with a discount; the server computes the price after discount")
+        return self
+
+
+class RunCreate(Schema):
+    engine: Literal["auto", "llm", "rules"] = "auto"
+    rounds: int = Field(3, ge=0, le=5)
+    repeats: int = Field(0, ge=0, le=10, description="Repeated runs for stability; 0 = engine default")
+    seed: int = 7
+
+
+class PopulationPreviewRequest(Schema):
+    filters: AudienceFilters = AudienceFilters()
+    sample_size: int = Field(50, ge=5)
+    category: str = "food"
+    seed: int = 7
+
+
+class PopulationPreview(Schema):
+    n: int
+    weighting_method: str
+    composition: dict[str, dict[str, int]] = Field(description="Dimension -> value -> number of personas")
+    population_check: list[dict[str, Any]] = Field(description="Sample vs the published targets it was built to match")
+    personas: list[Persona] = Field(description="First personas of the sample, with per-fact provenance")
+    warnings: list[str] = []
+    simulated: Literal[True] = True
+
+
+class DataSource(Schema):
+    file: str
+    name: str
+    url: Optional[str] = None
+    used_for: str
+    status: Optional[EvidenceStatus] = Field(None, description="null when the file mixes published values and assumptions")
+
+
+class DataCoverage(Schema):
+    dataset_version: str = Field(description="Checksum of every engine input file")
+    datasets: list[DataSource]
+    supported_filters: list[str]
+    note: str
+
+
+class RunSummary(Schema):
+    run: SimulationRun
+    scenario_results: list[ScenarioResult]
+    recommendations: list[str]
+    data_provenance: list[dict[str, Any]]
+
+
+class ObjectionCount(Schema):
+    scenario_id: Id
+    key: str
+    label_ar: Optional[str] = None
+    count: int
+    pct: float = Field(description="Share of all agents in the scenario, final round")
+
+
+class RoundStat(Schema):
+    scenario_id: Id
+    round_number: int
+    mean_intent: float
+    intent_sd: float
+    interested_pct: float
+    changed: int = Field(description="Agents whose stated intent changed in this round")
+
+
+class Influencer(Schema):
+    persona_id: Id
+    mentions: int = Field(description="Times other agents named this persona as having changed their mind")
+
+
+class SocialSummary(Schema):
+    edges: list[SocialEdge]
+    rounds: list[RoundStat]
+    top_influencers: list[Influencer]
+    diversity_drop_pct: dict[str, float] = Field(description="Scenario -> fall in intent spread from round 0 to the last round")
+    herding_flag: dict[str, bool] = Field(description="Scenario -> spread fell by more than 35%")
+    graph_status: Literal["assumption"] = "assumption"  # a modelled network, not a measured one
+
+
+class PricingResponse(Schema):
+    acceptance_curve: list[AnalysisResult]
+    willingness_to_pay: list[AnalysisResult]
+
+
+class TrustOverview(Schema):
+    data: DataCoverage
+    benchmarks: int
+    evaluations: int
+    benchmark_status: str
+    confidence_rubric: str
+    known_limitations: list[str]
