@@ -2,18 +2,28 @@
 Works for any offer, governorate (or all Egypt) and sample size."""
 from collections import Counter
 
-from services.simulation.simulate import OBJECTIONS
+from services.simulation.consumers.templates import OBJECTIONS
 
 UNIT_EN = {"per_purchase": "per purchase", "per_month": "per month", "one_time": "one-time"}
 DEFAULT_CONVERSION = 0.3  # assumption: share of stated "would buy" that converts; editable per study, never presented as data
 
 
+def interested_in_offer(r):
+    """Interest (attention), separate from stated intent: the behaviour model's interest score >= 0.5.
+    Reactions from behavioural model 1 have no interest score; they fall back to intent >= 3."""
+    s = (r.get("scores") or {}).get("interest")
+    return s >= 0.5 if s is not None else r["intent"] >= 3
+
+
 def measures(final, n, conversion_rate=DEFAULT_CONVERSION):
     """Blueprint principle 3: interest, stated intent, modelled conversion and actual purchases are different measures."""
-    interest = _pct(sum(r["intent"] >= 3 for r in final.values()), n)
+    interest = _pct(sum(interested_in_offer(r) for r in final.values()), n)
     stated = _pct(sum(r["intent"] >= 4 for r in final.values()), n)
+    scored = all((r.get("scores") or {}).get("interest") is not None for r in final.values())
     return {
-        "interest_pct": {"value": interest, "status": "derived", "method": "share of agents with intent >= 3 of 5 (interested or maybe)"},
+        "interest_pct": {"value": interest, "status": "derived",
+                         "method": "share of agents whose modelled interest score is >= 0.5 (attention, before price weighs fully)"
+                         if scored else "share of agents with intent >= 3 of 5 (interested or maybe)"},
         "stated_intent_pct": {"value": stated, "status": "derived", "method": "share of agents who say they would buy (intent >= 4 of 5)"},
         "modelled_conversion_pct": {"value": round(stated * conversion_rate, 1), "status": "assumption",
                                      "method": f"stated intent x {conversion_rate:g} (assumed intent-to-purchase rate; replace with pilot data)"},
