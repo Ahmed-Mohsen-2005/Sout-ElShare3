@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -32,7 +32,6 @@ ROOT = Path(__file__).resolve().parents[3]          # repo root
 DB = Path(os.environ.get("SES_DB") or ("/tmp/runs.sqlite" if os.environ.get("VERCEL") else ROOT / "runs.sqlite"))
 DEMO = ROOT / "services" / "api" / "demo_run.json"
 WEB = ROOT / "apps" / "web" / "out"            # Next.js static export (cd apps/web && npm ci && npm run build)
-LEGACY_DIST = ROOT / "apps" / "web-vite" / "dist"  # served only until M4 retires web-vite (issue #28)
 MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
 APP_VERSION = "0.2.0"
 
@@ -345,19 +344,13 @@ def demo():
     return json.loads(DEMO.read_text(encoding="utf-8"))
 
 
-def mount_ui(app: FastAPI, web=None, legacy=None):
+def mount_ui(app: FastAPI, web=None):
     """Serve the web app after every API route. The Next.js export has a real page per route (/live/ ->
-    live/index.html) and its own 404.html, so no catch-all route is needed. Falls back to the legacy web-vite
-    build while it exists; with neither, the API runs alone."""
-    web, legacy = web or WEB, legacy or LEGACY_DIST
+    live/index.html) and its own 404.html, so no catch-all route is needed. Without a build (cd apps/web &&
+    npm ci && npm run build) the API runs alone."""
+    web = web or WEB
     if web.exists():
         app.mount("/", StaticFiles(directory=web, html=True), name="web")
-    elif legacy.exists():
-        app.mount("/assets", StaticFiles(directory=legacy / "assets"), name="assets")
-
-        @app.get("/{path:path}", include_in_schema=False)
-        def spa(path: str):
-            return FileResponse(legacy / "index.html")
 
 
 mount_ui(app)  # last: API routes registered above take precedence

@@ -28,6 +28,6 @@ run["meta"] = c.get("/api/meta").json()
 run.pop("run_id", None)
 out = ROOT / "services" / "api" / "demo_run.json"
 out.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
-shutil.copy(out, ROOT / "apps" / "web-vite" / "src" / "demo_run.json")
+shutil.copy(out, ROOT / "packages" / "api-client" / "fixtures" / "demo_run.json")  # offline fallback of the web app
 v = run["variants"]
 print(run["engine"], [x["summary"]["final"] for x in v], [len(x["summary"]["switched"]) for x in v])

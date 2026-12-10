@@ -1,8 +1,8 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
-// Static export: `npm run build` writes apps/web/out, which the FastAPI app can serve
-// the same way it serves apps/web-vite/dist today. Data is fetched in the browser.
+// Static export: `npm run build` writes apps/web/out, which the FastAPI app serves (and Vercel hosts).
+// Data is fetched in the browser.
 const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,

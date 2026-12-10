@@ -1,4 +1,4 @@
-"""Versioned API /api/v1 (task M1-04, blueprint 15.1). The legacy /api/* endpoints stay until web-vite retires."""
+"""Versioned API /api/v1 (task M1-04, blueprint 15.1). The legacy /api/* endpoints stay while the web app still reads them."""
 from fastapi import APIRouter, Depends
 
 from . import accounts, collaboration, privacy, uploads, brief, control, orchestrator, population, runs, studies, trust_reports

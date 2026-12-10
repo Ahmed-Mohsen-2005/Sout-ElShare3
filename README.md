@@ -20,12 +20,15 @@ uvicorn services.api.app.main:app --port 8000      # or ./run.sh, run.bat on Win
 python -m pytest -q                                 # tests
 ```
 
-Open http://localhost:8000 . The React UI is already built into `apps/web-vite/dist`, so Node is not needed to run the demo.
+Open http://localhost:8000 after building the web app once (`cd apps/web && npm ci && npm run build`, Node 20). Without Node, use
+`docker compose up` (web on :8080, API on :8000) or the hosted Vercel deployment (`infrastructure/VERCEL.md`). The API runs
+without the build.
 
 - `http://localhost:8000/?run=<id>` reopens any saved run (ids from `/api/runs`).
-- `http://localhost:8000/?demo=1` opens the cached reference run straight away (use this for the video if the network is bad).
-- Tabs: **Results** (A vs B, recommendations, price curve, objections, segments, quotes), **Population** (click any agent to see
-  every fact and its source), **Word of mouth** (who changed their mind, influenced by whom, herding check), **Data & honesty**.
+- `http://localhost:8000/?run=demo` opens the cached reference run straight away (use this for the video if the network is bad).
+- Pages: Overview, Research Studio, Live Run, Population Explorer, Simulation Lab, Social Network Explorer, Scenario Lab
+  (with Parallel Egypt), Business Intelligence, Decision Review (council, next test), Creative Studio, Decision Reports,
+  Trust & Validation, Settings. Every agent fact and number shows its source and status.
 
 ### Live LLM agents (recommended for the video)
 
@@ -44,8 +47,8 @@ If every LLM call fails, the run stops with the error instead of silently preten
 ### Frontend development
 
 ```bash
-cd apps/web-vite && npm install && npm run dev      # Vite on :5173, proxies /api to :8000
-npm run build                                  # writes apps/web-vite/dist, served by FastAPI
+cd apps/web && npm ci && npm run dev      # Next.js on :3000, calls the API on :8000
+npm run build                            # writes apps/web/out, served by FastAPI
 ```
 
 ## How a persona is built (and why it is explainable)
@@ -116,7 +119,7 @@ services/population/            data_sources.py (loads data/processed, per-run p
 services/simulation/simulate.py Simulator + consumer agents + herding control
 services/analytics/analysis.py  Analyst (segments, price curve, recommendations)
 data/processed/                 governorates, hiecs, cpi, arab_barometer, categories (edit to update data)
-apps/web-vite/                  current React UI (src/, dist/)
+apps/web/                       Next.js web app (src/; build output apps/web/out)
 scripts/make_demo.py            caches the reference run
 tests/                          end-to-end tests
 docs/                           blueprint, proposal, implementation plan
