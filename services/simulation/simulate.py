@@ -12,8 +12,9 @@ notes, plus optional scenario variables read by the behaviour model (delivery fe
 policy, pack size, quality claim, feature, packaging, brand familiarity, competitor, economic shock,
 positioning, creative assessment).
 
-Herding control: Friedkin-Johnsen anchoring to each agent's own first reaction, max 1 intent point change
-per round, and an opinion-diversity monitor.
+Word of mouth: the explicit social update rule in social/dynamics.py over the typed graph in social/graph.py,
+with herding control (Friedkin-Johnsen anchoring to each agent's own first reaction, max 1 intent point per
+round) and an opinion-diversity monitor.
 """
 import asyncio
 import math
@@ -21,15 +22,16 @@ import os
 from pathlib import Path
 
 from services.llm import current_tracker, track
-from services.simulation.behavior.model import (DEFAULT, MODEL_VERSION, evaluate, intent_to_decision,  # noqa: F401
-                                                willingness_to_pay)
+from services.simulation.behavior.model import (DEFAULT, MODEL_VERSION, clamp, evaluate, intent_to_decision,  # noqa: F401
+                                                utility, willingness_to_pay)
 from services.simulation.consumers.explain import Explainer, agent_prompt
-from services.simulation.consumers.templates import OBJECTIONS, UNIT_AR, change_reason, first_reason  # noqa: F401
+from services.simulation.consumers.templates import OBJECTIONS, UNIT_AR, first_reason  # noqa: F401
+from services.simulation.consumers.templates import change_reason as D_reason
 from services.simulation.rng import stream
+from services.simulation.social import dynamics as D
+from services.simulation.social.graph import Graph
 
-LAMBDA = 0.4
-MAX_STEP = 1
-SOCIAL_MODEL_VERSION = f"fj-anchor-{LAMBDA}-step{MAX_STEP}"
+LAMBDA, MAX_STEP, SOCIAL_MODEL_VERSION = D.LAMBDA, D.MAX_STEP, D.SOCIAL_MODEL_VERSION
 
 
 def persona_block(p):
@@ -62,10 +64,7 @@ def relevant(msgs):
     return [m for m in msgs if m.get("objection") != "no_internet"]
 
 
-def _herding_control(initial_intent, prev_intent, proposed):
-    anchored = LAMBDA * initial_intent + (1 - LAMBDA) * proposed
-    step = max(-MAX_STEP, min(MAX_STEP, round(anchored) - prev_intent))
-    return int(min(5, max(1, prev_intent + step)))
+_herding_control = D.herding_control  # legacy name
 
 
 def _std(xs):
@@ -89,10 +88,12 @@ def first_reaction(p, brief, seed, coef=DEFAULT):
     """Round 0 for one persona: behaviour model numbers + rule-template wording. Same draws in every scenario."""
     noise = stream(seed, "utility", p["id"]).gauss(0, coef.noise_sd)
     ev = evaluate(p, brief, noise, coef)
-    share = stream(seed, "share", p["id"], 0).random() < (0.75 if p["online_daily"] else 0.4)
+    share = stream(seed, "share", p["id"], 0).random() < D.share_probability(p, ev["intent"])
     reason = first_reason(p, brief, ev, stream(seed, "text", p["id"], 0))
     r = _compact(p["id"], 0, ev, willingness_to_pay(p, brief, noise, coef), reason, share, drivers=True)
     r["flags"] = _flags(brief)
+    r["state"] = {"sentiment": round(clamp(ev["u"] * coef.intent_slope / 2, -1.0, 1.0), 3), "awareness": 1.0,
+                  "exposures": 0, "heard_positive": 0, "heard_negative": 0}
     return r, noise
 
 
@@ -103,15 +104,6 @@ def _flags(brief):
     if brief.get("creative"):
         flags.append(f"creative_scored_by_{brief['creative'].get('method_key', 'heuristic')}")
     return flags
-
-
-def rules_wom_proposal(p, prev, msgs, rng):
-    msgs = relevant(msgs)
-    if not msgs:
-        return float(prev["intent"])
-    s = 0.6 if p["age"] < 40 else 0.45
-    nb = sum(m["intent"] for m in msgs) / len(msgs)
-    return (1 - s) * prev["intent"] + s * nb + rng.gauss(0, 0.3)
 
 
 async def run_variant(people, brief, rounds=2, engine="rules", seed=11, progress=None, coef=DEFAULT):
@@ -144,42 +136,45 @@ async def _run_variant(people, brief, rounds, engine, seed, progress, coef):
     initial = {k: v["intent"] for k, v in cur.items()}
     _emit(progress, brief, 0, cur)
 
+    graph = Graph(people, seed)
+    fundamental = {p["id"]: clamp(3 + coef.intent_slope * utility(p, brief, brief["price"], 0.0, coef)[0], 1.0, 5.0) for p in people}
+    heard_count = {}
     for rnd in range(1, rounds + 1):
         prev = history[-1]
         res, to_explain = {}, []
         for p in people:
-            me = prev[p["id"]]
-            msgs = [{**prev[f], "name": by_id[f]["name"], "gender": by_id[f]["gender"]}
-                    for f in p.get("friends", []) if f in prev and prev[f]["shares_with_friends"]]
-            proposed = rules_wom_proposal(p, me, msgs, stream(seed, "wom", p["id"], rnd))
-            intent = _herding_control(initial[p["id"]], me["intent"], proposed)
-            shift = (intent - initial[p["id"]]) / coef.intent_slope
-            ev = evaluate(p, brief, noise[p["id"]], coef, shift=shift, intent_override=intent)
-            direction = (intent > me["intent"]) - (intent < me["intent"])
-            heard = sorted([m for m in relevant(msgs) if (m["intent"] - me["intent"]) * direction > 0],
-                           key=lambda m: -abs(m["intent"] - me["intent"])) if direction else []
+            me, pid = prev[p["id"]], p["id"]
+            tr = history[0][pid]["traits"]
+            x = D.update(p, rnd, me, initial[pid], prev, graph, heard_count, tr["trust_propensity"], tr["susceptibility"],
+                         fundamental[pid], seed)
+            intent, direction = x["intent"], x["direction"]
+            shift = (intent - initial[pid]) / coef.intent_slope
+            ev = evaluate(p, brief, noise[pid], coef, shift=shift, intent_override=intent)
+            heard = [{**prev[m["source"]], "name": by_id[m["source"]]["name"], "gender": by_id[m["source"]]["gender"]}
+                     for m in x["movers"]]
             if direction < 0 and heard and heard[0]["objection"] not in ("none", "no_internet") and intent < 4:
                 ev["objection"] = heard[0]["objection"]  # social transmission of the objection that moved the agent
                 ev["objections"] = [heard[0]["objection"]] + [o for o in ev["objections"] if o != heard[0]["objection"]][:2]
-            wtp = willingness_to_pay(p, brief, noise[p["id"]], coef, shift) if intent != me["intent"] else me["wtp_egp"]
-            reason = change_reason(me, intent, heard, stream(seed, "text", p["id"], rnd))
-            r = _compact(p["id"], rnd, ev, wtp, reason, me["shares_with_friends"],
-                         [m["agent_id"] for m in heard[:3]], raw_intent=round(float(proposed), 2))
+            wtp = willingness_to_pay(p, brief, noise[pid], coef, shift) if direction else me["wtp_egp"]
+            reason = D_reason(me, intent, heard, stream(seed, "text", pid, rnd), x["cause"])
+            share = stream(seed, "share", pid, rnd).random() < D.share_probability(p, intent)
+            r = _compact(pid, rnd, ev, wtp, reason, share, [m["agent_id"] for m in heard[:3]], raw_intent=round(x["proposed"], 2))
             r["flags"] = me.get("flags", [])
+            r["state"] = {"sentiment": round(x["sentiment"], 3), "awareness": 1.0, "exposures": len(x["exposures"]),
+                          "heard_positive": sum(e["intent"] >= 4 for e in x["exposures"]),
+                          "heard_negative": sum(e["intent"] <= 2 for e in x["exposures"]),
+                          "social_pull": round(x["social_pull"], 3), "household_pull": round(x["household_pull"], 3)}
             if direction:
-                cause = ("word of mouth from " + ", ".join(r["influenced_by"]) if heard else
-                         "pulled back toward its own first reaction (anchoring)" if (initial[p["id"]] - me["intent"]) * direction > 0
-                         else "individual reconsideration (model noise), no one it heard pushed this way")
-                r["state"] = {"change_reason": cause}
-            if not direction:  # unchanged agents keep their words, objections and who wrote them
+                r["state"]["change_reason"] = x["cause"]
+            else:  # unchanged agents keep their words, objections and who wrote them
                 for k in ("objection", "objections", "motivations", "info_needs"):
                     r[k] = me[k]
                 r["text_engine"] = me.get("text_engine", "rules")
                 if me.get("engine_note"):
                     r["engine_note"] = me["engine_note"]
-            elif explainer:
-                to_explain.append((p, r, agent_prompt(p, r, persona_text[p["id"]], heard, me), me))
-            res[p["id"]] = r
+            if direction and explainer:
+                to_explain.append((p, r, agent_prompt(p, r, persona_text[pid], heard, me), me))
+            res[pid] = r
         if explainer and to_explain:
             await explainer.explain(to_explain, brief)
         history.append(res)
@@ -188,7 +183,8 @@ async def _run_variant(people, brief, rounds, engine, seed, progress, coef):
     out = {"brief": brief, "engine": engine, "rounds": history, "herding": _herding_report(history),
            "llm_calls": explainer.calls if explainer else 0, "llm_fallbacks": explainer.failures if explainer else 0,
            "llm_first_error": explainer.first_error if explainer else None,
-           "versions": {"behavioral_model": MODEL_VERSION, "social_model": SOCIAL_MODEL_VERSION,
+           "social_graph": {**graph.summary(), "edges": [[e["source"], e["target"], e["type"], e["weight"]] for e in graph.edges]},
+           "versions": {"behavioral_model": MODEL_VERSION, "social_model": SOCIAL_MODEL_VERSION, "social_constants": D.CONSTANTS,
                         "text_engine": engine, "coefficients": coef.to_dict()}}
     if explainer:
         out["explanations"] = explainer.report()
@@ -214,4 +210,4 @@ def _herding_report(history):
     base = out[0]["intent_std"] or 1
     collapse = round(100 * (1 - out[-1]["intent_std"] / base))
     return {"per_round": out, "diversity_drop_pct": collapse, "flag": collapse > 35,
-            "method": f"Friedkin-Johnsen anchoring (lambda={LAMBDA}) to each agent's own first reaction + max {MAX_STEP} intent point change per round"}
+            "method": f"{SOCIAL_MODEL_VERSION}: Friedkin-Johnsen anchoring (lambda={LAMBDA}) to each agent's own first reaction + max {MAX_STEP} intent point change per round"}
