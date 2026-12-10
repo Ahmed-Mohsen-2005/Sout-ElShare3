@@ -292,7 +292,7 @@ def demo_report():
 def demo():
     if not DEMO.exists():
         raise HTTPException(404, "No cached demo run yet")
-    return json.loads(DEMO.read_text())
+    return json.loads(DEMO.read_text(encoding="utf-8"))
 
 
 if DIST.exists():

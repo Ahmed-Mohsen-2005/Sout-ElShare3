@@ -27,7 +27,7 @@ run = r.json()
 run["meta"] = c.get("/api/meta").json()
 run.pop("run_id", None)
 out = ROOT / "services" / "api" / "demo_run.json"
-out.write_text(json.dumps(run, ensure_ascii=False))
+out.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
 shutil.copy(out, ROOT / "apps" / "web-vite" / "src" / "demo_run.json")
 v = run["variants"]
 print(run["engine"], [x["summary"]["final"] for x in v], [len(x["summary"]["switched"]) for x in v])
