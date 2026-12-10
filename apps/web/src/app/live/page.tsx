@@ -6,6 +6,7 @@ import type { V1 } from "@ses/api-client";
 import { Badge, Btn, Card, DEC_AR, DEC_COLOR, DEC_TEXT, PageHeader, SimLabel } from "@/components/ui";
 import { api } from "@/lib/api";
 import { t, useLang } from "@/lib/i18n";
+import { readPrefs } from "@/lib/prefs";
 import type { Decision } from "@ses/api-client";
 
 const SAMPLE = "تطبيق توصيل بقالة في المنصورة، رسوم التوصيل 10 جنيه للطلب. قارن مع 5 جنيه.";
@@ -41,6 +42,7 @@ export default function LiveRun() {
   const [design, setDesign] = useState<V1.StudyDesign | null>(null);
   const [scenarios, setScenarios] = useState<V1.Scenario[]>([]);
   const [engine, setEngine] = useState<"rules" | "auto">("rules");
+  useEffect(() => { const p = readPrefs(); setEngine(p.engine); setSpeed(p.replaySpeed); }, []);
   const [events, setEvents] = useState<V1.RunEvent[]>([]); // everything received
   const [shown, setShown] = useState(0); // how many are revealed (paced for people watching)
   const [speed, setSpeed] = useState(80);
@@ -119,7 +121,7 @@ export default function LiveRun() {
     if (!studyId) return;
     await step("run", async () => {
       await api.v1.approve(studyId);
-      setState(await api.v1.resume(studyId, engine));
+      setState(await api.v1.resume(studyId, engine, readPrefs().seed));
       setState((s) => s && { ...s, status: "running" });
     });
   }
