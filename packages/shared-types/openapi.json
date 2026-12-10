@@ -1515,6 +1515,50 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/council": {
+      "get": {
+        "tags": [
+          "runs",
+          "council"
+        ],
+        "summary": "Council",
+        "description": "Adversarial Consumer Council: analytical lenses, strongest objections, failure conditions, contradictory\nevidence, unanswered questions and experiments that could disprove the proposition (blueprint 7.10).",
+        "operationId": "council_api_v1_runs__run_id__council_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouncilReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/playback": {
       "post": {
         "tags": [
@@ -2867,6 +2911,205 @@
         "type": "object",
         "title": "CostMetadata",
         "description": "Per-run LLM usage (M1-10). Zero calls on the rules engine."
+      },
+      "CouncilEvidence": {
+        "properties": {
+          "fact": {
+            "type": "string",
+            "title": "Fact"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "Scenario the fact was read from"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fact",
+          "value"
+        ],
+        "title": "CouncilEvidence"
+      },
+      "CouncilLens": {
+        "properties": {
+          "lens": {
+            "type": "string",
+            "title": "Lens"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "is_population_segment": {
+            "type": "boolean",
+            "const": false,
+            "title": "Is Population Segment",
+            "default": false
+          },
+          "argument": {
+            "type": "string",
+            "title": "Argument"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/CouncilEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Severity",
+            "description": "Rule: >= 30 high, >= 15 medium, on the share of agents affected (%); household budget lens: the larger of that and the poorest-richest quintile gap in stated intent (points)"
+          },
+          "worded_by": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Worded By",
+            "default": "rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lens",
+          "label",
+          "argument",
+          "evidence",
+          "severity"
+        ],
+        "title": "CouncilLens",
+        "description": "One analytical lens of the Adversarial Consumer Council (M1-14). A way of reading the evidence, not a\nmeasured population segment."
+      },
+      "CouncilObjection": {
+        "properties": {
+          "objection": {
+            "type": "string",
+            "title": "Objection"
+          },
+          "scenario": {
+            "type": "string",
+            "title": "Scenario"
+          },
+          "pct": {
+            "type": "number",
+            "title": "Pct",
+            "description": "Share of agents in that scenario, final round"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objection",
+          "scenario",
+          "pct"
+        ],
+        "title": "CouncilObjection"
+      },
+      "CouncilReport": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "scenario_reviewed": {
+            "type": "string",
+            "title": "Scenario Reviewed",
+            "description": "The scenario with the highest stated intent"
+          },
+          "lenses": {
+            "items": {
+              "$ref": "#/components/schemas/CouncilLens"
+            },
+            "type": "array",
+            "title": "Lenses"
+          },
+          "strongest_objections": {
+            "items": {
+              "$ref": "#/components/schemas/CouncilObjection"
+            },
+            "type": "array",
+            "title": "Strongest Objections"
+          },
+          "failure_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failure Conditions"
+          },
+          "contradictory_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contradictory Evidence"
+          },
+          "unanswered_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unanswered Questions"
+          },
+          "disproving_experiments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Disproving Experiments"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Analytical lenses applied to simulated results, not measured segments or real consumers."
+          },
+          "llm_usage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Usage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "scenario_reviewed",
+          "lenses",
+          "strongest_objections",
+          "failure_conditions",
+          "contradictory_evidence",
+          "unanswered_questions",
+          "disproving_experiments"
+        ],
+        "title": "CouncilReport"
       },
       "DataCoverage": {
         "properties": {

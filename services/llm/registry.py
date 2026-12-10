@@ -12,6 +12,7 @@ ROLE_MODELS = {  # role -> (env var, default model)
     "study_design": ("SES_DESIGN_MODEL", "claude-opus-5-5"),
     "report": ("SES_REPORT_MODEL", "claude-opus-5-5"),
     "safety": ("SES_SAFETY_MODEL", "claude-opus-5-5"),  # responsible-use screen of briefs (M1-17)
+    "council": ("SES_COUNCIL_MODEL", "claude-opus-5-5"),  # Adversarial Consumer Council wording (M1-14)
 }
 
 # Models that accept the server-side refusal fallback (`fallbacks`). Claude Haiku 5.5 has none.
