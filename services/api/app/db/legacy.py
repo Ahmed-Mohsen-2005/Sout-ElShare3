@@ -122,6 +122,7 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
         repo.save(s, run, request={**result["study"], "engine": engine}, data_provenance=result.get("run_data", []),
                   population_check=result.get("population_check", []),
                   recommendations=result.get("recommendations", []), legacy_run_id=result.get("run_id"),
+                  payload=result,
                   created_at=now)
         if scenario_ids is None:
             repo.save_all(s, scenarios)

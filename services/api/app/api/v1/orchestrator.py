@@ -38,5 +38,8 @@ async def resume_pipeline(study_id: str, background: BackgroundTasks, body: S.Pi
     with db.session() as s:
         must_get(s, S.Study, study_id)
     state = pipeline.check_resumable(db, study_id)
+    from .runs import inline_runs
+    if inline_runs():  # serverless (Vercel): finish inside the request
+        return await pipeline.resume(db, study_id, body)
     background.add_task(_resume, db, study_id, body)
     return state

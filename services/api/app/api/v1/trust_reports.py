@@ -65,6 +65,8 @@ def _report_html(s, run_id) -> str:
     row = s.get(M.SimulationRun, run_id)
     if row is None:
         raise HTTPException(404, f"Run '{run_id}' not found")
+    if row.payload:  # stored with the run, so any server instance can build the report
+        return build_report({**row.payload, "run_id": row.payload.get("run_id") or row.legacy_run_id})
     if row.legacy_run_id is None:
         raise HTTPException(409, "This run has no stored engine payload to build a report from")
     return build_report({**legacy.run(row.legacy_run_id), "run_id": row.legacy_run_id})
