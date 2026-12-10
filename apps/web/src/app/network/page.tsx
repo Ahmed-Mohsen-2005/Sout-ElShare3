@@ -104,7 +104,7 @@ function Network({ run }: { run: Run }) {
         const onPath = sel !== null && path.has(x.agent_id) && path.has(src);
         edges.push({
           id: `i${src}-${x.agent_id}`, source: src, target: x.agent_id, type: "straight", animated: true,
-          style: { stroke: onPath ? "#161616" : "#0043ce", strokeWidth: onPath ? 2.2 : 1.1, opacity: sel && !onPath ? 0.15 : 0.85 },
+          style: { stroke: onPath ? "#171717" : "#9db5e8", strokeWidth: onPath ? 2.2 : 1.1, opacity: sel && !onPath ? 0.15 : 0.85 },
         });
       }));
     }

@@ -128,7 +128,7 @@ function Room({ run }: { run: Run }) {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-3">
-          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0043ce" />
+          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0062d1" />
           <Metric label="Stated intent (would buy, ≥ 4/5)" value={metrics.intent} color={DEC_COLOR.interested} />
           <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#b28600" />
           <Card title="Interested share by round">

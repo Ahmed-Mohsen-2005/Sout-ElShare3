@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, FileText, GitCompare, PenLine, Radio } from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileText, GitCompare, PenLine, Radio, Zap } from "lucide-react";
 import { Badge, Card, DecisionBar, DecisionLegend, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
 import { useRun, useRunId, useRuns } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
@@ -69,14 +69,16 @@ export default function Overview() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Baseline stated intent" value={baseIntent} unit="%"
           status={base.measures.stated_intent_pct.status} method={base.measures.stated_intent_pct.method}
-          hint={run.variants[0].brief.scenario_name} />
+          hint={run.variants[0].brief.scenario_name} tint="blue"
+          spark={run.variants[0].summary.herding.per_round.map((h) => h.interested_pct)} sparkLabel="interested by round" />
         <Stat label="Interest (intent ≥ 3)" value={best.summary.measures.interest_pct.value} unit="%"
-          status="derived" method={best.summary.measures.interest_pct.method} hint={best.brief.scenario_name} />
+          status="derived" method={best.summary.measures.interest_pct.method} hint={best.brief.scenario_name} tint="violet"
+          spark={best.summary.herding.per_round.map((h) => h.interested_pct)} sparkLabel="interested by round" />
         <Stat label="Modelled conversion" value={best.summary.measures.modelled_conversion_pct.value} unit="%"
           status={best.summary.measures.modelled_conversion_pct.status} method={best.summary.measures.modelled_conversion_pct.method}
-          hint="Uses an assumed intent-to-purchase rate" />
+          hint="Uses an assumed intent-to-purchase rate" tint="green" />
         <Stat label="Actual purchases" value={null} status="missing" method={base.measures.actual_purchases.method}
-          hint="Needs real sales or field data" />
+          hint="Needs real sales or field data" tint="gray" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -114,6 +116,7 @@ export default function Overview() {
           <ul className="divide-y divide-line">
             {[
               { href: "/studio/", icon: PenLine, title: "New study from a brief", sub: "Describe the offer in Arabic or English" },
+              { href: "/live/", icon: Zap, title: "Live run from an idea", sub: "Plan, approve, then watch it stream" },
               { href: "/simulation/", icon: Radio, title: "Watch the simulation", sub: "Agents react, then talk to each other" },
               { href: "/reports/", icon: FileText, title: "Decision report", sub: "Evidence, limits and next steps" },
             ].map(({ href, icon: Icon, title, sub }) => (
