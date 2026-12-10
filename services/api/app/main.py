@@ -254,9 +254,10 @@ async def study(s: Study):
                      "social_model": "fj-anchor-0.4-step1", "confidence_rubric": "v1", "seed": s.seed, "repeats": repeats},
     }
     gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
+    prices = " vs ".join(f"{b['price']:g}" for b in briefs)
     with db() as c:
         cur = c.execute("insert into runs (created, title, payload) values (?,?,?)",
-                        (time.time(), f"{s.product[:50]} | {gname} | {' vs '.join(f'{b["price"]:g}' for b in briefs)} EGP | n={s.n} | {engine}",
+                        (time.time(), f"{s.product[:50]} | {gname} | {prices} EGP | n={s.n} | {engine}",
                          json.dumps(result, ensure_ascii=False)))
         result["run_id"] = cur.lastrowid
     return result
