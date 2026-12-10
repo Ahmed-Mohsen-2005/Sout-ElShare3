@@ -286,3 +286,31 @@ class CouncilReport(Schema):
     disproving_experiments: list[str]
     note: str = "Analytical lenses applied to simulated results, not measured segments or real consumers."
     llm_usage: Optional[dict[str, Any]] = None
+
+
+class NextTestCandidate(Schema):
+    """One candidate experiment (M1-15). Score = heuristic expected reduction of decision uncertainty; see score_method."""
+    id: str = Field(description="Stable id: kind plus parameter")
+    kind: Literal["larger_sample", "more_repeats", "price_point", "channel", "real_world_pilot", "missing_information"]
+    title: str
+    reasoning: str
+    expected_effect: str
+    score: float
+    score_method: str
+    runnable: bool = Field(description="False: needs real-world data or information, not a simulation")
+    scenario: Optional[ScenarioCreate] = None
+    sample_size: Optional[int] = None
+    repeats: Optional[int] = None
+
+
+class NextTestProposal(Schema):
+    run_id: Id
+    candidates: list[NextTestCandidate]
+    recommended: Optional[str] = None
+    note: str = "Nothing runs until you approve a candidate. Scores are heuristics, not probabilities."
+
+
+class NextTestApprove(Schema):
+    candidate_id: str
+    approved_by: Optional[Id] = None
+    engine: Literal["auto", "llm", "rules"] = "auto"

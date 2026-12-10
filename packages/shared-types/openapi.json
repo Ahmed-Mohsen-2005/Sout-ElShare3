@@ -1559,6 +1559,104 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/next-test": {
+      "get": {
+        "tags": [
+          "runs",
+          "optimizer"
+        ],
+        "summary": "Next Test",
+        "description": "Experiment Optimizer: ranked candidate tests from the run's uncertainty, with reasoning (blueprint 7.11).",
+        "operationId": "next_test_api_v1_runs__run_id__next_test_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextTestProposal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/next-test/approve": {
+      "post": {
+        "tags": [
+          "runs",
+          "optimizer"
+        ],
+        "summary": "Approve Next Test",
+        "description": "Approve one candidate: its scenario or sample size is added to the study and a new run is queued.\nCandidates that need real-world data cannot be run.",
+        "operationId": "approve_next_test_api_v1_runs__run_id__next_test_approve_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextTestApprove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/playback": {
       "post": {
         "tags": [
@@ -3609,6 +3707,171 @@
           "event"
         ],
         "title": "MemoryEntry"
+      },
+      "NextTestApprove": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "llm",
+              "rules"
+            ],
+            "title": "Engine",
+            "default": "auto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_id"
+        ],
+        "title": "NextTestApprove"
+      },
+      "NextTestCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Stable id: kind plus parameter"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "larger_sample",
+              "more_repeats",
+              "price_point",
+              "channel",
+              "real_world_pilot",
+              "missing_information"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reasoning": {
+            "type": "string",
+            "title": "Reasoning"
+          },
+          "expected_effect": {
+            "type": "string",
+            "title": "Expected Effect"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "score_method": {
+            "type": "string",
+            "title": "Score Method"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable",
+            "description": "False: needs real-world data or information, not a simulation"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Size"
+          },
+          "repeats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeats"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "reasoning",
+          "expected_effect",
+          "score",
+          "score_method",
+          "runnable"
+        ],
+        "title": "NextTestCandidate",
+        "description": "One candidate experiment (M1-15). Score = heuristic expected reduction of decision uncertainty; see score_method."
+      },
+      "NextTestProposal": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/NextTestCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Nothing runs until you approve a candidate. Scores are heuristics, not probabilities."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "candidates"
+        ],
+        "title": "NextTestProposal"
       },
       "NodeRecord": {
         "properties": {

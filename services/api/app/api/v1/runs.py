@@ -271,3 +271,52 @@ async def council(run_id: str, s: Session = Depends(session)):
     if run.status != "completed":
         raise HTTPException(409, f"Run is {run.status}; the council reviews completed runs")
     return await convene(s, run_id, use_llm=llm_available())
+
+
+@router.get("/runs/{run_id}/next-test", response_model=S.NextTestProposal, tags=["optimizer"])
+def next_test(run_id: str, s: Session = Depends(session)):
+    """Experiment Optimizer: ranked candidate tests from the run's uncertainty, with reasoning (blueprint 7.11)."""
+    from services.orchestrator.optimizer import proposal
+    from .deps import MAX_N
+    run = must_get(s, S.SimulationRun, run_id)
+    if run.status != "completed":
+        raise HTTPException(409, f"Run is {run.status}; the optimizer reviews completed runs")
+    return proposal(s, run_id, MAX_N)
+
+
+@router.post("/runs/{run_id}/next-test/approve", response_model=S.SimulationRun, status_code=202, tags=["optimizer"])
+async def approve_next_test(run_id: str, body: S.NextTestApprove, background: BackgroundTasks, s: Session = Depends(session)):
+    """Approve one candidate: its scenario or sample size is added to the study and a new run is queued.
+    Candidates that need real-world data cannot be run."""
+    from services.api.app import main as legacy
+    from services.orchestrator.optimizer import proposal
+    from . import studies as api
+    from .deps import MAX_N
+    run = must_get(s, S.SimulationRun, run_id)
+    cand = next((c for c in proposal(s, run_id, MAX_N).candidates if c.id == body.candidate_id), None)
+    if cand is None:
+        raise HTTPException(404, f"No candidate '{body.candidate_id}' for this run")
+    if not cand.runnable:
+        raise HTTPException(409, f"'{cand.title}' needs real-world data or information, not a simulation")
+    if not run.study_id:
+        raise HTTPException(409, "This run is not attached to a study")
+    study = must_get(s, S.Study, run.study_id)
+    audience = latest_audience(s, run.study_id)
+    if cand.scenario:
+        api.add_scenario(run.study_id, cand.scenario, s=s)
+    if cand.sample_size:
+        audience = api.set_audience(run.study_id, S.AudienceCreate(name=f"{audience.name or 'audience'} (x{cand.sample_size // audience.target_sample_size})",
+                                                                   filters=audience.filters, target_sample_size=cand.sample_size), s=s)
+    scenarios = study_scenarios(s, run.study_id)
+    if len(scenarios) > 6:
+        raise HTTPException(409, "A run takes at most 6 scenarios; remove one before adding this test")
+    req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=run.seed,
+                                                                  repeats=cand.repeats or 0, rounds=run.rounds))
+    engine = legacy.resolve_engine(req.engine)
+    repeats = req.repeats or (3 if engine == "rules" else 1)
+    db = database()
+    s.commit()  # the new scenario / audience must be visible to the runner's own session
+    rid = _queue(db, {**req.model_dump(), "_next_test_of": run_id, "_candidate": cand.id, "_approved_by": body.approved_by},
+                 run.study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
+    background.add_task(_run_in_background, db, rid)
+    return must_get(s, S.SimulationRun, rid)

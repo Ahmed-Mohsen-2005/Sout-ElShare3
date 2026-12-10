@@ -310,6 +310,36 @@ export interface MemoryEntry {
   changed?: string[];
 }
 
+export interface NextTestApprove {
+  candidate_id: string;
+  approved_by?: string | null;
+  engine?: "auto" | "llm" | "rules";
+}
+
+/** One candidate experiment (M1-15). Score = heuristic expected reduction of decision uncertainty; see score_method. */
+export interface NextTestCandidate {
+  /** Stable id: kind plus parameter */
+  id: string;
+  kind: "larger_sample" | "more_repeats" | "price_point" | "channel" | "real_world_pilot" | "missing_information";
+  title: string;
+  reasoning: string;
+  expected_effect: string;
+  score: number;
+  score_method: string;
+  /** False: needs real-world data or information, not a simulation */
+  runnable: boolean;
+  scenario?: ScenarioCreate | null;
+  sample_size?: number | null;
+  repeats?: number | null;
+}
+
+export interface NextTestProposal {
+  run_id: string;
+  candidates: NextTestCandidate[];
+  recommended?: string | null;
+  note?: string;
+}
+
 export interface NodeRecord {
   node: string;
   status?: "pending" | "running" | "done" | "waiting" | "failed";
