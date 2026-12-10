@@ -31,3 +31,12 @@ experiments exist (task M3-14).
 `interest_ci`, `segment_gaps`, `pricing`, `brand_preference`, `themes`, `sensitivity`; segment rows gain
 `ci`, `interest_pct`, `median_wtp`, `top_objection`, `supported`, `warnings`; price curve points gain `lower`/`upper`.
 `summarize(..., deep=False)` skips themes and sensitivity for repeat runs that only need the headline.
+
+## Business calculations (M3-08, `business.py`)
+`business_case(summary, brief, assumptions)` and `rank_scenarios([(summary, brief), ...], assumptions)`.
+Formulas are listed in the module docstring and unit-tested against hand calculations. Every assumption is
+returned with its source (`user`, `scenario`, `default`, `missing`). Without a reachable audience, volumes are
+per 1,000 people reached; without unit or fixed costs, margin, break-even and profit are `missing`. Low/base/high
+cases use the stated-intent 95% bounds and an assumed conversion range. The readiness checklist's best verdict is
+"ready for a real-world test (not for launch)". Outputs carry status `assumption` and say they are not a market forecast.
+`run_scenarios(..., assumptions=...)` returns `business` next to `comparison`.
