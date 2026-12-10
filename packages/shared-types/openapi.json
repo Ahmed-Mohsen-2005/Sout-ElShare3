@@ -1,0 +1,3454 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sout El Share3 shared schemas",
+    "version": "1.0.0",
+    "description": "Generated from services/api/app/schemas. Do not edit by hand."
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "AgentReaction": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "persona_id": {
+            "title": "Persona Id",
+            "type": "string"
+          },
+          "round_number": {
+            "description": "0 = first reaction, 1+ = word-of-mouth rounds",
+            "minimum": 0,
+            "title": "Round Number",
+            "type": "integer"
+          },
+          "repeat": {
+            "default": 0,
+            "description": "Repeated-run index (different behavioural seed)",
+            "minimum": 0,
+            "title": "Repeat",
+            "type": "integer"
+          },
+          "structured_response": {
+            "$ref": "#/components/schemas/StructuredResponse"
+          },
+          "generated_explanation": {
+            "description": "Reasoning summary in Egyptian Arabic; language only, not evidence",
+            "title": "Generated Explanation",
+            "type": "string"
+          },
+          "explanation_engine": {
+            "enum": [
+              "llm",
+              "rules"
+            ],
+            "title": "Explanation Engine",
+            "type": "string"
+          },
+          "evidence_flags": {
+            "default": [],
+            "description": "e.g. 'rules fallback (RateLimitError)', 'herding control overruled the model'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Flags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "scenario_id",
+          "persona_id",
+          "round_number",
+          "structured_response",
+          "generated_explanation",
+          "explanation_engine"
+        ],
+        "title": "AgentReaction",
+        "type": "object"
+      },
+      "AnalysisResult": {
+        "additionalProperties": false,
+        "description": "One stored metric. Every chart value is one of these, with its interval and method.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Id"
+          },
+          "metric_name": {
+            "description": "e.g. 'stated_intent_pct', 'median_wtp_egp', 'accept_pct@10'",
+            "title": "Metric Name",
+            "type": "string"
+          },
+          "segment_key": {
+            "default": "all",
+            "description": "'all' or 'Dimension=Value', e.g. 'Area=Urban'",
+            "title": "Segment Key",
+            "type": "string"
+          },
+          "metric_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Metric Value"
+          },
+          "unit": {
+            "default": "pct",
+            "enum": [
+              "pct",
+              "egp",
+              "score",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "n": {
+            "description": "Agents behind the value",
+            "minimum": 0,
+            "title": "N",
+            "type": "integer"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "status": {
+            "default": "derived",
+            "enum": [
+              "published",
+              "derived",
+              "assumption",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "metric_name",
+          "n",
+          "method"
+        ],
+        "title": "AnalysisResult",
+        "type": "object"
+      },
+      "AudienceDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "study_id": {
+            "title": "Study Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/AudienceFilters"
+          },
+          "source_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Dataset name -> version or checksum (data/registry.yaml)",
+            "title": "Source Versions",
+            "type": "object"
+          },
+          "weighting_method": {
+            "description": "e.g. 'aggregate calibrated selection (fallback)' or 'HIECS survey weights'",
+            "title": "Weighting Method",
+            "type": "string"
+          },
+          "target_sample_size": {
+            "minimum": 5,
+            "title": "Target Sample Size",
+            "type": "integer"
+          },
+          "coverage_warnings": {
+            "default": [],
+            "description": "e.g. too few source records for this governorate",
+            "items": {
+              "type": "string"
+            },
+            "title": "Coverage Warnings",
+            "type": "array"
+          },
+          "assumptions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProvenancedValue"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "study_id",
+          "filters",
+          "weighting_method",
+          "target_sample_size"
+        ],
+        "title": "AudienceDefinition",
+        "type": "object"
+      },
+      "AudienceFilters": {
+        "additionalProperties": false,
+        "description": "Only filters the source data supports (M2-05). Unsupported ones are rejected, not approximated.",
+        "properties": {
+          "governorate": {
+            "default": "egypt",
+            "description": "Governorate key or 'egypt' (population-weighted)",
+            "title": "Governorate",
+            "type": "string"
+          },
+          "area": {
+            "default": "mix",
+            "enum": [
+              "mix",
+              "urban",
+              "rural"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "age_min": {
+            "anyOf": [
+              {
+                "minimum": 18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Age Min"
+          },
+          "age_max": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Age Max"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gender"
+          },
+          "expenditure_quintiles": {
+            "default": [],
+            "description": "1 (poorest) to 5; empty = all",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Expenditure Quintiles",
+            "type": "array"
+          },
+          "household_size_min": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Household Size Min"
+          },
+          "household_size_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Household Size Max"
+          },
+          "employment": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Employment",
+            "type": "array"
+          },
+          "education": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Education",
+            "type": "array"
+          }
+        },
+        "title": "AudienceFilters",
+        "type": "object"
+      },
+      "AuditEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "action": {
+            "description": "e.g. 'study.approve', 'run.cancel', 'report.download'",
+            "title": "Action",
+            "type": "string"
+          },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "resource_id": {
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "user_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "timestamp"
+        ],
+        "title": "AuditEvent",
+        "type": "object"
+      },
+      "Benchmark": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "dataset_version": {
+            "description": "e.g. 'Arab Barometer Wave VII Egypt, v<checksum>'",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "Variable name in the source codebook",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "question_text": {
+            "title": "Question Text",
+            "type": "string"
+          },
+          "question_type": {
+            "enum": [
+              "binary",
+              "categorical",
+              "ordinal",
+              "numeric"
+            ],
+            "title": "Question Type",
+            "type": "string"
+          },
+          "answer_options": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
+          "benchmark_split": {
+            "default": "holdout",
+            "enum": [
+              "holdout",
+              "train",
+              "validation"
+            ],
+            "title": "Benchmark Split",
+            "type": "string"
+          },
+          "used_in_persona_construction": {
+            "const": false,
+            "default": false,
+            "title": "Used In Persona Construction",
+            "type": "boolean"
+          },
+          "observed_distribution": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Weighted share per answer option",
+            "title": "Observed Distribution",
+            "type": "object"
+          },
+          "subgroup_distributions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "description": "'Dimension=Value' -> distribution",
+            "title": "Subgroup Distributions",
+            "type": "object"
+          },
+          "weighted": {
+            "default": true,
+            "title": "Weighted",
+            "type": "boolean"
+          },
+          "evaluation_method": {
+            "description": "Metric chosen for this question type, e.g. 'MAE in points'",
+            "title": "Evaluation Method",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "dataset_version",
+          "question_id",
+          "question_text",
+          "question_type",
+          "observed_distribution",
+          "evaluation_method",
+          "source"
+        ],
+        "title": "Benchmark",
+        "type": "object"
+      },
+      "ConfidenceAssessment": {
+        "additionalProperties": false,
+        "description": "Output of the confidence rubric (docs/methodology/confidence.md). Labels are computed, never hard-coded.",
+        "properties": {
+          "label": {
+            "enum": [
+              "higher",
+              "moderate",
+              "low"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "reasons": {
+            "description": "'+ ...' for checks passed, '- ...' for checks failed",
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "rubric": {
+            "description": "Rubric version, e.g. 'v1'",
+            "title": "Rubric",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "points",
+          "reasons",
+          "rubric"
+        ],
+        "title": "ConfidenceAssessment",
+        "type": "object"
+      },
+      "CostEstimate": {
+        "additionalProperties": false,
+        "properties": {
+          "llm_calls": {
+            "minimum": 0,
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cost Usd"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Minutes"
+          },
+          "method": {
+            "description": "How the estimate was computed, e.g. 'agents x (rounds+1) x scenarios x repeats'",
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "llm_calls",
+          "method"
+        ],
+        "title": "CostEstimate",
+        "type": "object"
+      },
+      "CostMetadata": {
+        "additionalProperties": false,
+        "description": "Per-run LLM usage (M1-10). Zero calls on the rules engine.",
+        "properties": {
+          "llm_calls": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "llm_fallbacks": {
+            "default": 0,
+            "description": "Calls that failed and fell back to the rules engine",
+            "minimum": 0,
+            "title": "Llm Fallbacks",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "null until computed from the provider price table",
+            "title": "Cost Usd"
+          },
+          "latency_ms_total": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latency Ms Total"
+          },
+          "first_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "First Error"
+          }
+        },
+        "title": "CostMetadata",
+        "type": "object"
+      },
+      "EvidenceEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "supports",
+              "contradicts",
+              "derived_from",
+              "uses",
+              "tested_in"
+            ],
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "relation"
+        ],
+        "title": "EvidenceEdge",
+        "type": "object"
+      },
+      "EvidenceGraph": {
+        "additionalProperties": false,
+        "description": "GET /api/v1/runs/{run_id}/evidence: answers 'why this recommendation, and how reliable is it?'",
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "recommendations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "nodes",
+          "edges"
+        ],
+        "title": "EvidenceGraph",
+        "type": "object"
+      },
+      "EvidenceNode": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "business_question",
+              "scenario",
+              "population",
+              "data_source",
+              "segment",
+              "persona",
+              "reaction",
+              "social_change",
+              "model_output",
+              "stability",
+              "validation",
+              "assumption",
+              "recommendation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Id of the stored object this node points to",
+            "title": "Ref"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "published",
+                  "derived",
+                  "assumption",
+                  "missing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "title": "EvidenceNode",
+        "type": "object"
+      },
+      "Hypothesis": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "label": {
+            "const": "proposed hypothesis",
+            "default": "proposed hypothesis",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Hypothesis",
+        "type": "object"
+      },
+      "Interval": {
+        "additionalProperties": false,
+        "properties": {
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          },
+          "level": {
+            "default": 0.95,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Level",
+            "type": "number"
+          },
+          "method": {
+            "default": "bootstrap",
+            "description": "e.g. 'bootstrap, 500 resamples'",
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lower",
+          "upper"
+        ],
+        "title": "Interval",
+        "type": "object"
+      },
+      "Measures": {
+        "additionalProperties": false,
+        "description": "Interest, stated intent, modelled conversion and actual purchases are different things; never merge them.",
+        "properties": {
+          "interest_pct": {
+            "$ref": "#/components/schemas/ProvenancedValue"
+          },
+          "stated_intent_pct": {
+            "$ref": "#/components/schemas/ProvenancedValue"
+          },
+          "modelled_conversion_pct": {
+            "$ref": "#/components/schemas/ProvenancedValue"
+          },
+          "actual_purchases": {
+            "$ref": "#/components/schemas/ProvenancedValue"
+          }
+        },
+        "required": [
+          "interest_pct",
+          "stated_intent_pct",
+          "modelled_conversion_pct",
+          "actual_purchases"
+        ],
+        "title": "Measures",
+        "type": "object"
+      },
+      "MemoryEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "round_number": {
+            "minimum": 0,
+            "title": "Round Number",
+            "type": "integer"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Id"
+          },
+          "event": {
+            "description": "What happened in the simulation, e.g. 'heard A-012 say the fee is too high'",
+            "title": "Event",
+            "type": "string"
+          },
+          "changed": {
+            "default": [],
+            "description": "State variables this event changed",
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "round_number",
+          "event"
+        ],
+        "title": "MemoryEntry",
+        "type": "object"
+      },
+      "Offer": {
+        "additionalProperties": false,
+        "description": "What the consumer agents see. Field names match the legacy scenario brief.",
+        "properties": {
+          "product": {
+            "title": "Product",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "price": {
+            "description": "Price the consumer pays, after discount",
+            "minimum": 0,
+            "title": "Price",
+            "type": "number"
+          },
+          "list_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "List Price"
+          },
+          "discount_pct": {
+            "default": 0,
+            "maximum": 90,
+            "minimum": 0,
+            "title": "Discount Pct",
+            "type": "number"
+          },
+          "unit": {
+            "default": "per_purchase",
+            "enum": [
+              "per_purchase",
+              "per_month",
+              "one_time"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "purchases_per_month": {
+            "default": 1,
+            "minimum": 0,
+            "title": "Purchases Per Month",
+            "type": "number"
+          },
+          "channel": {
+            "default": "online",
+            "enum": [
+              "online",
+              "delivery",
+              "store",
+              "any"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "reference_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What people pay today for the closest alternative",
+            "title": "Reference Price"
+          },
+          "message": {
+            "default": "",
+            "description": "Ad text or proposition; read by LLM agents only",
+            "title": "Message",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product",
+          "category",
+          "price"
+        ],
+        "title": "Offer",
+        "type": "object"
+      },
+      "OpinionState": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "persona_id": {
+            "title": "Persona Id",
+            "type": "string"
+          },
+          "round_number": {
+            "minimum": 0,
+            "title": "Round Number",
+            "type": "integer"
+          },
+          "awareness": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Awareness"
+          },
+          "sentiment": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sentiment"
+          },
+          "interest": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Interest"
+          },
+          "stated_intent": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Stated Intent",
+            "type": "integer"
+          },
+          "raw_intent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Proposed intent before herding control",
+            "title": "Raw Intent"
+          },
+          "changed": {
+            "default": false,
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "change_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why the state changed (required when changed)",
+            "title": "Change Reason"
+          },
+          "influenced_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Influenced By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "scenario_id",
+          "persona_id",
+          "round_number",
+          "stated_intent"
+        ],
+        "title": "OpinionState",
+        "type": "object"
+      },
+      "Organization": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan": {
+            "default": "hackathon",
+            "title": "Plan",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "Organization",
+        "type": "object"
+      },
+      "Persona": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Synthetic id, e.g. 'A-001'. Never a source respondent id",
+            "title": "Id",
+            "type": "string"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "synthetic_name": {
+            "title": "Synthetic Name",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "const": true,
+            "default": true,
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/PersonaProfile"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/PersonaFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "confidence_flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Confidence Flags",
+            "type": "array"
+          },
+          "missing_data": {
+            "default": [],
+            "description": "Fields with no source data (shown in the UI, not hidden)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Data",
+            "type": "array"
+          },
+          "initial_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonaState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "synthetic_name",
+          "profile",
+          "facts"
+        ],
+        "title": "Persona",
+        "type": "object"
+      },
+      "PersonaFact": {
+        "additionalProperties": false,
+        "description": "One attribute and its origin. Matches the `facts` items in the legacy run payload.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "description": "Display label (Egyptian Arabic in the current engine)",
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "derived",
+              "assumption",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "status",
+          "source"
+        ],
+        "title": "PersonaFact",
+        "type": "object"
+      },
+      "PersonaProfile": {
+        "additionalProperties": false,
+        "description": "Stable facts. Never changed by the simulation (7.3).",
+        "properties": {
+          "gender": {
+            "enum": [
+              "female",
+              "male"
+            ],
+            "title": "Gender",
+            "type": "string"
+          },
+          "age": {
+            "maximum": 100,
+            "minimum": 18,
+            "title": "Age",
+            "type": "integer"
+          },
+          "governorate": {
+            "description": "Governorate key",
+            "title": "Governorate",
+            "type": "string"
+          },
+          "governorate_name": {
+            "title": "Governorate Name",
+            "type": "string"
+          },
+          "stratum": {
+            "description": "HIECS stratum, e.g. 'lower_rural'",
+            "title": "Stratum",
+            "type": "string"
+          },
+          "urban": {
+            "title": "Urban",
+            "type": "boolean"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "household_size": {
+            "minimum": 1,
+            "title": "Household Size",
+            "type": "integer"
+          },
+          "children": {
+            "minimum": 0,
+            "title": "Children",
+            "type": "integer"
+          },
+          "expenditure_quintile": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Expenditure Quintile",
+            "type": "integer"
+          },
+          "per_capita_exp_2122": {
+            "description": "EGP per month at 2021/22 prices (HIECS vintage)",
+            "minimum": 0,
+            "title": "Per Capita Exp 2122",
+            "type": "number"
+          },
+          "household_exp_now": {
+            "description": "EGP per month, CPI-adjusted to today",
+            "minimum": 0,
+            "title": "Household Exp Now",
+            "type": "number"
+          },
+          "category_budget_now": {
+            "description": "EGP per month for the study's category",
+            "minimum": 0,
+            "title": "Category Budget Now",
+            "type": "number"
+          },
+          "food_share": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Food Share",
+            "type": "number"
+          },
+          "food_insecure": {
+            "title": "Food Insecure",
+            "type": "boolean"
+          },
+          "internet": {
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "online_daily": {
+            "title": "Online Daily",
+            "type": "boolean"
+          },
+          "news_source": {
+            "title": "News Source",
+            "type": "string"
+          },
+          "occupation": {
+            "title": "Occupation",
+            "type": "string"
+          },
+          "employed": {
+            "title": "Employed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gender",
+          "age",
+          "governorate",
+          "governorate_name",
+          "stratum",
+          "urban",
+          "place",
+          "household_size",
+          "children",
+          "expenditure_quintile",
+          "per_capita_exp_2122",
+          "household_exp_now",
+          "category_budget_now",
+          "food_share",
+          "food_insecure",
+          "internet",
+          "online_daily",
+          "news_source",
+          "occupation",
+          "employed"
+        ],
+        "title": "PersonaProfile",
+        "type": "object"
+      },
+      "PersonaState": {
+        "additionalProperties": false,
+        "description": "Behavioural state (M2-07). Every change is recorded in memory with its reason; replayable from the initial state.",
+        "properties": {
+          "category_familiarity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "brand_familiarity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "price_sensitivity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "trust_propensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "convenience_preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "quality_value_priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "awareness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sentiment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "interest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "purchase_intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateVariable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "objections": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Objections",
+            "type": "array"
+          },
+          "exposure_history": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Exposure History",
+            "type": "array"
+          },
+          "social_links": {
+            "default": [],
+            "description": "Persona ids this persona is connected to",
+            "items": {
+              "type": "string"
+            },
+            "title": "Social Links",
+            "type": "array"
+          },
+          "memory": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MemoryEntry"
+            },
+            "title": "Memory",
+            "type": "array"
+          }
+        },
+        "title": "PersonaState",
+        "type": "object"
+      },
+      "PriceRange": {
+        "additionalProperties": false,
+        "properties": {
+          "min": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max"
+          },
+          "currency": {
+            "const": "EGP",
+            "default": "EGP",
+            "title": "Currency",
+            "type": "string"
+          },
+          "unit": {
+            "default": "per_purchase",
+            "enum": [
+              "per_purchase",
+              "per_month",
+              "one_time"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "title": "PriceRange",
+        "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "published",
+              "derived",
+              "assumption",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "source": {
+            "description": "Dataset, table or 'our modelling choice'; required for every number",
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Formula or rule for derived values and assumptions",
+            "title": "Method"
+          }
+        },
+        "required": [
+          "status",
+          "source"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "ProvenancedValue": {
+        "additionalProperties": false,
+        "description": "A value plus where it came from. Used for measures, assumptions and run data rows.",
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null only when status is 'missing'",
+            "title": "Value"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "derived",
+              "assumption",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          }
+        },
+        "required": [
+          "value",
+          "status",
+          "method"
+        ],
+        "title": "ProvenancedValue",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "description": "Written from structured results only",
+            "title": "Text",
+            "type": "string"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceAssessment"
+          },
+          "evidence_node_id": {
+            "title": "Evidence Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "confidence",
+          "evidence_node_id"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "report_type": {
+            "default": "decision_report",
+            "enum": [
+              "decision_report",
+              "decision_memo"
+            ],
+            "title": "Report Type",
+            "type": "string"
+          },
+          "format": {
+            "default": "html",
+            "enum": [
+              "html",
+              "pdf",
+              "pptx",
+              "xlsx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "storage_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Storage Location"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "simulated_notice": {
+            "default": "These are simulated reactions for screening, not a survey of real people.",
+            "title": "Simulated Notice",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "created_at"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "ReportClaim": {
+        "additionalProperties": false,
+        "description": "A sentence with a number in it, and the stored results it comes from (checked by the Trust Agent, M2-12).",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "source_refs": {
+            "description": "AnalysisResult / PersonaFact / run_data ids; empty = unsupported claim",
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "source_refs"
+        ],
+        "title": "ReportClaim",
+        "type": "object"
+      },
+      "ReportSection": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "maximum": 15,
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "html": {
+            "default": "",
+            "title": "Html",
+            "type": "string"
+          },
+          "claims": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportClaim"
+            },
+            "title": "Claims",
+            "type": "array"
+          }
+        },
+        "required": [
+          "number",
+          "title"
+        ],
+        "title": "ReportSection",
+        "type": "object"
+      },
+      "RunError": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "default": true,
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "message"
+        ],
+        "title": "RunError",
+        "type": "object"
+      },
+      "RunEvent": {
+        "additionalProperties": false,
+        "description": "One Server-Sent Event on GET /api/v1/runs/{run_id}/events (M1-05). `seq` lets a client resume.",
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "run_started",
+              "round_started",
+              "agent_reacted",
+              "round_completed",
+              "scenario_completed",
+              "run_paused",
+              "run_resumed",
+              "run_completed",
+              "run_failed",
+              "run_cancelled",
+              "log"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Id"
+          },
+          "round_number": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round Number"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Persona Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Payload",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "seq",
+          "type",
+          "created_at"
+        ],
+        "title": "RunEvent",
+        "type": "object"
+      },
+      "RunVersions": {
+        "additionalProperties": false,
+        "description": "Everything needed to replay a run (blueprint 14.2, principle 5). Field names match the legacy run payload.",
+        "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Version or checksum of data/processed inputs",
+            "title": "Dataset"
+          },
+          "sampling_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sampling Method"
+          },
+          "persona_schema": {
+            "title": "Persona Schema",
+            "type": "string"
+          },
+          "behavioral_model": {
+            "title": "Behavioral Model",
+            "type": "string"
+          },
+          "social_model": {
+            "title": "Social Model",
+            "type": "string"
+          },
+          "llm_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Llm Provider"
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Llm Model"
+          },
+          "prompt_template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Prompt Template"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario"
+          },
+          "analysis_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Analysis Code"
+          },
+          "confidence_rubric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Confidence Rubric"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "repeats": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Repeats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app",
+          "persona_schema",
+          "behavioral_model",
+          "social_model",
+          "seed"
+        ],
+        "title": "RunVersions",
+        "type": "object"
+      },
+      "Scenario": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_baseline": {
+            "default": false,
+            "title": "Is Baseline",
+            "type": "boolean"
+          },
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "null for the baseline itself",
+            "title": "Baseline Id"
+          },
+          "scenario_types": {
+            "default": [],
+            "items": {
+              "enum": [
+                "price_change",
+                "discount_promotion",
+                "bundle_pack_size",
+                "product_feature",
+                "quality_claim",
+                "packaging",
+                "brand_name",
+                "slogan",
+                "advertisement",
+                "delivery_fee",
+                "delivery_speed",
+                "return_policy",
+                "distribution_channel",
+                "competitor_entry",
+                "economic_shock",
+                "positioning"
+              ],
+              "type": "string"
+            },
+            "title": "Scenario Types",
+            "type": "array"
+          },
+          "offer": {
+            "$ref": "#/components/schemas/Offer"
+          },
+          "changed_variables": {
+            "additionalProperties": true,
+            "default": {},
+            "description": "Offer field -> value that differs from the baseline; {} for the baseline",
+            "title": "Changed Variables",
+            "type": "object"
+          },
+          "assumptions": {
+            "default": [],
+            "description": "e.g. intent-to-purchase conversion rate, status 'assumption'",
+            "items": {
+              "$ref": "#/components/schemas/ProvenancedValue"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "hypothetical": {
+            "default": false,
+            "description": "True for Parallel Egypt futures: 'hypothetical, not a forecast'",
+            "title": "Hypothetical",
+            "type": "boolean"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "offer"
+        ],
+        "title": "Scenario",
+        "type": "object"
+      },
+      "ScenarioResult": {
+        "additionalProperties": false,
+        "description": "Headline result for one scenario of a run.",
+        "properties": {
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "n": {
+            "minimum": 0,
+            "title": "N",
+            "type": "integer"
+          },
+          "measures": {
+            "$ref": "#/components/schemas/Measures"
+          },
+          "stated_intent_interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "stability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Stability"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceAssessment"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "n",
+          "measures",
+          "confidence"
+        ],
+        "title": "ScenarioResult",
+        "type": "object"
+      },
+      "SimulationRun": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "audience_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audience Id"
+          },
+          "scenario_ids": {
+            "description": "All scenarios share this run's population and seeds",
+            "items": {
+              "type": "string"
+            },
+            "title": "Scenario Ids",
+            "type": "array"
+          },
+          "status": {
+            "default": "queued",
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "llm",
+              "rules"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "sample_size": {
+            "minimum": 5,
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "rounds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "repeats": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/RunVersions"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostMetadata"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "simulated": {
+            "const": true,
+            "default": true,
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "scenario_ids",
+          "engine",
+          "sample_size",
+          "seed",
+          "versions"
+        ],
+        "title": "SimulationRun",
+        "type": "object"
+      },
+      "SocialEdge": {
+        "additionalProperties": false,
+        "description": "A modelled tie, not a measured Egyptian social network (7.5).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source_persona_id": {
+            "title": "Source Persona Id",
+            "type": "string"
+          },
+          "target_persona_id": {
+            "title": "Target Persona Id",
+            "type": "string"
+          },
+          "relationship_type": {
+            "default": "friend",
+            "enum": [
+              "household",
+              "friend",
+              "community",
+              "interest",
+              "influence"
+            ],
+            "title": "Relationship Type",
+            "type": "string"
+          },
+          "influence_weight": {
+            "minimum": 0,
+            "title": "Influence Weight",
+            "type": "number"
+          },
+          "status": {
+            "const": "assumption",
+            "default": "assumption",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "source_persona_id",
+          "target_persona_id",
+          "influence_weight"
+        ],
+        "title": "SocialEdge",
+        "type": "object"
+      },
+      "Stability": {
+        "additionalProperties": false,
+        "description": "Spread of a headline metric across repeated runs (same population, different behavioural seeds).",
+        "properties": {
+          "runs": {
+            "minimum": 1,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "sd": {
+            "minimum": 0,
+            "title": "Sd",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "max": {
+            "title": "Max",
+            "type": "number"
+          }
+        },
+        "required": [
+          "runs",
+          "values",
+          "mean",
+          "sd",
+          "min",
+          "max"
+        ],
+        "title": "Stability",
+        "type": "object"
+      },
+      "StateVariable": {
+        "additionalProperties": false,
+        "description": "A modelled behavioural variable: not a fact about a real person, so it carries its estimation method.",
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "status": {
+            "default": "assumption",
+            "enum": [
+              "published",
+              "derived",
+              "assumption",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "StateVariable",
+        "type": "object"
+      },
+      "StructuredResponse": {
+        "additionalProperties": false,
+        "description": "Blueprint 9.4 reaction shape. Scores are 0-1 unless stated; null = not modelled by this engine.",
+        "properties": {
+          "interest_score": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "null when the engine does not model interest separately from intent",
+            "title": "Interest Score"
+          },
+          "intent": {
+            "description": "Stated purchase intent on a 1-5 scale",
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Intent",
+            "type": "integer"
+          },
+          "stated_purchase_intent": {
+            "description": "interested if intent >= 4, maybe if 3, no otherwise",
+            "enum": [
+              "interested",
+              "maybe",
+              "no"
+            ],
+            "title": "Stated Purchase Intent",
+            "type": "string"
+          },
+          "perceived_value_score": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Perceived Value Score"
+          },
+          "willingness_to_pay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WillingnessToPay"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "perceived_quality": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Perceived Quality"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trust"
+          },
+          "comprehension": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Comprehension"
+          },
+          "brand_preference": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Brand Preference"
+          },
+          "switching_likelihood": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Switching Likelihood"
+          },
+          "retention_intention": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Retention Intention"
+          },
+          "objections": {
+            "default": [],
+            "items": {
+              "enum": [
+                "price_too_high",
+                "cheaper_alternative",
+                "tight_budget",
+                "no_internet",
+                "not_relevant",
+                "trust_quality",
+                "access",
+                "none"
+              ],
+              "type": "string"
+            },
+            "title": "Objections",
+            "type": "array"
+          },
+          "motivations": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Motivations",
+            "type": "array"
+          },
+          "information_needs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Information Needs",
+            "type": "array"
+          },
+          "shares_with_friends": {
+            "default": false,
+            "title": "Shares With Friends",
+            "type": "boolean"
+          },
+          "influenced_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Influenced By",
+            "type": "array"
+          },
+          "evidence_status": {
+            "enum": [
+              "model_generated",
+              "rules_generated"
+            ],
+            "title": "Evidence Status",
+            "type": "string"
+          },
+          "uncertainty_flags": {
+            "default": [],
+            "description": "e.g. 'willingness_to_pay_not_directly_observed'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Uncertainty Flags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "intent",
+          "stated_purchase_intent",
+          "evidence_status"
+        ],
+        "title": "StructuredResponse",
+        "type": "object"
+      },
+      "Study": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Organization Id"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created By"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "business_problem": {
+            "title": "Business Problem",
+            "type": "string"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "designed",
+              "approved",
+              "running",
+              "completed",
+              "failed",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "methodology_version": {
+            "default": "1",
+            "title": "Methodology Version",
+            "type": "string"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyBrief"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyDesign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "business_problem",
+          "objective",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Study",
+        "type": "object"
+      },
+      "StudyBrief": {
+        "additionalProperties": false,
+        "description": "Fields the Brief Agent extracts (M1-08). Every field is editable by the user before approval.",
+        "properties": {
+          "study_name": {
+            "title": "Study Name",
+            "type": "string"
+          },
+          "business_problem": {
+            "title": "Business Problem",
+            "type": "string"
+          },
+          "product_service": {
+            "title": "Product Service",
+            "type": "string"
+          },
+          "category": {
+            "description": "Key from GET /api/meta categories",
+            "title": "Category",
+            "type": "string"
+          },
+          "current_proposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Current Proposition"
+          },
+          "target_market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Market"
+          },
+          "target_audience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Audience"
+          },
+          "geographic_scope": {
+            "default": "egypt",
+            "description": "Governorate key or 'egypt'",
+            "title": "Geographic Scope",
+            "type": "string"
+          },
+          "primary_decision": {
+            "title": "Primary Decision",
+            "type": "string"
+          },
+          "alternatives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "competitors": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Competitors",
+            "type": "array"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "success_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Success Metric"
+          },
+          "constraints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "evidence_required": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Evidence Required"
+          },
+          "risk_level": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "input_language": {
+            "default": "en",
+            "enum": [
+              "ar",
+              "en",
+              "franco",
+              "mixed"
+            ],
+            "title": "Input Language",
+            "type": "string"
+          },
+          "missing_information": {
+            "default": [],
+            "description": "Critical gaps; the run is blocked until they are filled",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "contradictions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Contradictions",
+            "type": "array"
+          },
+          "parsed_by": {
+            "default": "user",
+            "enum": [
+              "llm",
+              "regex",
+              "user"
+            ],
+            "title": "Parsed By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study_name",
+          "business_problem",
+          "product_service",
+          "category",
+          "primary_decision"
+        ],
+        "title": "StudyBrief",
+        "type": "object"
+      },
+      "StudyDesign": {
+        "additionalProperties": false,
+        "description": "Output of the Study Designer Agent (M1-09). Nothing runs until approved_at is set.",
+        "properties": {
+          "research_questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Research Questions",
+            "type": "array"
+          },
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/Hypothesis"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "scenario_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Scenario Ids",
+            "type": "array"
+          },
+          "proposed_sample_size": {
+            "minimum": 5,
+            "title": "Proposed Sample Size",
+            "type": "integer"
+          },
+          "sample_size_rationale": {
+            "title": "Sample Size Rationale",
+            "type": "string"
+          },
+          "rounds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "complexity": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Complexity",
+            "type": "string"
+          },
+          "cost_estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Approved At"
+          }
+        },
+        "required": [
+          "research_questions",
+          "hypotheses",
+          "proposed_sample_size",
+          "sample_size_rationale"
+        ],
+        "title": "StudyDesign",
+        "type": "object"
+      },
+      "User": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "role": {
+            "default": "analyst",
+            "enum": [
+              "owner",
+              "admin",
+              "analyst",
+              "viewer"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "email",
+          "display_name",
+          "created_at"
+        ],
+        "title": "User",
+        "type": "object"
+      },
+      "ValidationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "benchmark_id": {
+            "title": "Benchmark Id",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Id"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "dataset_version": {
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "simulated_distribution": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Simulated Distribution",
+            "type": "object"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "e.g. {'mae_pts': 7.2, 'brier': 0.21}",
+            "title": "Metrics",
+            "type": "object"
+          },
+          "subgroup_metrics": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "title": "Subgroup Metrics",
+            "type": "object"
+          },
+          "n_agents": {
+            "minimum": 1,
+            "title": "N Agents",
+            "type": "integer"
+          },
+          "evaluated_at": {
+            "format": "date-time",
+            "title": "Evaluated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "benchmark_id",
+          "model_version",
+          "dataset_version",
+          "simulated_distribution",
+          "metrics",
+          "n_agents",
+          "evaluated_at"
+        ],
+        "title": "ValidationResult",
+        "type": "object"
+      },
+      "WillingnessToPay": {
+        "additionalProperties": false,
+        "description": "Never a precise estimate from an LLM statement alone (10.2): method and calibration are mandatory.",
+        "properties": {
+          "value": {
+            "minimum": 0,
+            "title": "Value",
+            "type": "number"
+          },
+          "currency": {
+            "const": "EGP",
+            "default": "EGP",
+            "title": "Currency",
+            "type": "string"
+          },
+          "unit": {
+            "default": "per_purchase",
+            "enum": [
+              "per_purchase",
+              "per_month",
+              "one_time"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "confidence": {
+            "default": "low",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "method": {
+            "description": "e.g. 'bisection on the rules utility' or 'LLM stated, uncalibrated'",
+            "title": "Method",
+            "type": "string"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "calibration_status": {
+            "default": "uncalibrated",
+            "enum": [
+              "uncalibrated",
+              "calibrated"
+            ],
+            "title": "Calibration Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "method"
+        ],
+        "title": "WillingnessToPay",
+        "type": "object"
+      }
+    }
+  }
+}

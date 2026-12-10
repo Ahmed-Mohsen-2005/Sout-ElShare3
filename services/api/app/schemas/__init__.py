@@ -1,0 +1,33 @@
+"""Shared v1 contracts (task M1-02). Every service and the web app code against these.
+
+Changing a schema: open a PR that tags all four members (CLAUDE.md), then regenerate the OpenAPI file and
+TypeScript types with `python -m services.api.app.schemas.export`; a test fails if they are out of date.
+"""
+from .analysis import (AnalysisResult, EvidenceEdge, EvidenceGraph, EvidenceNode, Measures, Recommendation,
+                       ScenarioResult)
+from .common import (SCHEMA_VERSION, ConfidenceAssessment, CostMetadata, Interval, Provenance, ProvenancedValue,
+                     RunVersions, Stability)
+from .persona import MemoryEntry, Persona, PersonaFact, PersonaProfile, PersonaState, StateVariable
+from .report import REPORT_SECTIONS, SIMULATED_NOTICE, Report, ReportClaim, ReportSection
+from .scenario import Offer, Scenario
+from .simulation import (AgentReaction, OpinionState, RunError, RunEvent, SimulationRun, SocialEdge,
+                         StructuredResponse, WillingnessToPay)
+from .study import (AudienceDefinition, AudienceFilters, CostEstimate, Hypothesis, PriceRange, Study, StudyBrief,
+                    StudyDesign)
+from .trust import Benchmark, ValidationResult
+from .workspace import AuditEvent, Organization, User
+
+# Top-level entities (blueprint 14.1) plus the composite responses the API returns.
+ALL_MODELS = [
+    Organization, User, Study, StudyBrief, StudyDesign, AudienceDefinition, Persona, Scenario, SimulationRun,
+    AgentReaction, OpinionState, SocialEdge, RunEvent, AnalysisResult, Measures, ScenarioResult, EvidenceGraph,
+    Benchmark, ValidationResult, Report, AuditEvent, Provenance,
+]
+
+__all__ = [m.__name__ for m in ALL_MODELS] + [
+    "SCHEMA_VERSION", "ALL_MODELS", "REPORT_SECTIONS", "SIMULATED_NOTICE", "AudienceFilters", "ConfidenceAssessment",
+    "CostEstimate", "CostMetadata", "EvidenceEdge", "EvidenceNode", "Hypothesis", "Interval", "MemoryEntry", "Offer",
+    "PersonaFact", "PersonaProfile", "PersonaState", "PriceRange", "ProvenancedValue", "Recommendation",
+    "ReportClaim", "ReportSection", "RunError", "RunVersions", "Stability", "StateVariable", "StructuredResponse",
+    "WillingnessToPay",
+]
