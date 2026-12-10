@@ -30,7 +30,7 @@ export default function ScenarioLab() {
     { label: "Ad message", cell: (i) => run.variants[i].brief.message ? <span dir="rtl" className="ar">{run.variants[i].brief.message}</span> : <span className="text-muted">none</span> },
     { label: "Variables changed vs baseline", cell: (i) => i === 0 ? <span className="text-muted">baseline</span> :
         Object.keys(run.variants[i].brief.changed_variables).length ? Object.entries(run.variants[i].brief.changed_variables).map(([k, v]) =>
-          <span key={k} className="me-1 inline-block rounded bg-amber-100 px-1.5 text-xs text-amber-900">{k} = {String(v)}</span>) : "none" },
+          <span key={k} className="me-1 inline-block rounded-sm border border-line-strong bg-bg px-1.5 text-xs num">{k} = {String(v)}</span>) : "none" },
     { label: "Interest (intent ≥ 3)", status: "derived", cell: (i) => `${run.variants[i].summary.measures.interest_pct.value}%` },
     { label: "Stated intent (would buy)", status: "derived", cell: (i) => {
         const s = run.variants[i].summary; return <><b>{s.measures.stated_intent_pct.value}%</b> <span className="text-xs text-muted">95% CI {s.interested_ci[0]}–{s.interested_ci[1]}%</span></>; } },

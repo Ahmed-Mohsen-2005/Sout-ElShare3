@@ -85,7 +85,7 @@ function Network({ run }: { run: Run }) {
         const dim = (community !== "all" && p.stratum !== community) || (sel !== null && !path.has(p.id));
         nodes.push({
           id: p.id, type: "agent", position: { x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a) },
-          data: { label: `${p.name} (${p.id})`, color: d ? DEC_COLOR[d] : "#bbb", size: 14 + Math.min(18, (influenceCount[p.id] ?? 0) * 3), dim, ring: sel === p.id ? "#14212b" : null },
+          data: { label: `${p.name} (${p.id})`, color: d ? DEC_COLOR[d] : "#bbb", size: 14 + Math.min(18, (influenceCount[p.id] ?? 0) * 3), dim, ring: sel === p.id ? "#161616" : null },
         });
       });
     });
@@ -96,7 +96,7 @@ function Network({ run }: { run: Run }) {
         const k = [p.id, f].sort().join("-");
         if (seen.has(k) || !people[f]) return;
         seen.add(k);
-        edges.push({ id: "f" + k, source: p.id, target: f, type: "straight", style: { stroke: "#d6d0c2", strokeWidth: 0.6 } });
+        edges.push({ id: "f" + k, source: p.id, target: f, type: "straight", style: { stroke: "#dcdcdc", strokeWidth: 0.6 } });
       }));
     }
     if (round >= 1) {
@@ -104,7 +104,7 @@ function Network({ run }: { run: Run }) {
         const onPath = sel !== null && path.has(x.agent_id) && path.has(src);
         edges.push({
           id: `i${src}-${x.agent_id}`, source: src, target: x.agent_id, type: "straight", animated: true,
-          style: { stroke: onPath ? "#14212b" : "#0f4c5c", strokeWidth: onPath ? 2.2 : 1.1, opacity: sel && !onPath ? 0.15 : 0.85 },
+          style: { stroke: onPath ? "#161616" : "#0043ce", strokeWidth: onPath ? 2.2 : 1.1, opacity: sel && !onPath ? 0.15 : 0.85 },
         });
       }));
     }
@@ -121,20 +121,20 @@ function Network({ run }: { run: Run }) {
       <PageHeader title="Social Network Explorer"
         sub="Who talked to whom, and how opinions moved over the word-of-mouth rounds. Clusters are survey strata; node size is how often an agent was cited as an influence; teal arrows are influence in the selected round."
         right={<SimLabel />} />
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div role="tablist" className="mb-3 flex flex-wrap border-b border-line">
         {run.variants.map((x, i) => (
           <button key={x.brief.scenario_id} onClick={() => { setVi(i); setSel(null); }}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${i === vi ? "border-brand bg-brand text-white" : "border-line bg-panel"}`}>{x.brief.scenario_name}</button>
+            role="tab" aria-selected={i === vi} className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${i === vi ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{x.brief.scenario_name}</button>
         ))}
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-3 text-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-line bg-panel p-3 text-sm">
         <Btn onClick={() => { if (round >= last) setRound(0); setPlaying((p) => !p); }}>
           {playing ? <><Pause size={14} />Pause</> : <><Play size={14} />Replay rounds</>}
         </Btn>
         <span className="text-muted">Round</span>
         {v.rounds.map((_, r) => (
           <button key={r} onClick={() => { setPlaying(false); setRound(r); }}
-            className={`h-7 w-9 rounded-md border text-xs ${r === round ? "border-brand bg-brand text-white" : "border-line"}`}>R{r}</button>
+            className={`num h-7 w-9 rounded-md border text-xs ${r === round ? "border-ink bg-ink text-white" : "border-line-strong hover:bg-bg"}`}>R{r}</button>
         ))}
         <select className="rounded-md border border-line px-2 py-1 text-xs" value={community} onChange={(e) => setCommunity(e.target.value)}>
           <option value="all">All communities</option>
@@ -147,8 +147,8 @@ function Network({ run }: { run: Run }) {
         </span>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="h-[620px] overflow-hidden rounded-xl border border-line bg-panel lg:col-span-8">
-          <ReactFlow style={{ background: "#fffdf8" }} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.2}
+        <div className="h-[620px] overflow-hidden rounded-md border border-line bg-panel lg:col-span-8">
+          <ReactFlow style={{ background: "#ffffff" }} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.2}
             nodesDraggable={false} nodesConnectable={false} onNodeClick={(_, n) => setSel(n.id)} onPaneClick={() => setSel(null)}>
             <Controls showInteractive={false} />
           </ReactFlow>

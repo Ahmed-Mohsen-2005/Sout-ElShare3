@@ -49,7 +49,7 @@ export default function ReportsPage() {
                 <button className="text-xs text-brand" onClick={() => setGraph(false)}>back to report</button>
               </div>}>
               <EvidenceGraph run={run} vi={b} />
-              <p className="mt-2 text-[11px] text-muted">Green: published data · violet: models · blue: derived evidence · amber: assumptions · red: missing data. Arrows show what each claim rests on.</p>
+              <p className="mt-2 text-[11px] text-muted">Each box carries its provenance marker; dashed amber edges are assumptions, red are missing data. Arrows show what each claim rests on.</p>
             </Card>
           ) : (
             <Card title="Report" right={
