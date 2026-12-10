@@ -59,6 +59,16 @@ change records its cause (word of mouth from named agents, household discussion,
 in `state.change_reason`, and its wording is rewritten. Constants are in `dynamics.CONSTANTS`; each term
 has a unit test with hand-built personas (`tests/test_social.py`).
 
+## Social outputs (M3-06)
+
+`social/metrics.py` computes, from stored rounds and the graph only: initial vs final sentiment and intent,
+opinion-change rate with the mix of causes, positive/negative word of mouth per round, propagation paths
+(k moved j, then j moved i), influential nodes (degree, out-strength, eigenvector, Brandes betweenness, times
+named as a cause, downstream reach), communities (seeded weighted label propagation) with their intent and
+change, polarization and disagreement on ties, stability (stable / changed once / flip-flop / still moving)
+and per-round replay frames. `summarize()` adds them as `summary["social"]`; `social_records()` and
+`round_stats()` return `SocialEdge`, `OpinionState` and `RoundStat` rows.
+
 ## LLM explanation layer (M3-02)
 
 `consumers/explain.py` sends agents in batches (`SES_EXPLAIN_BATCH`, default 8) to the `consumer` role
