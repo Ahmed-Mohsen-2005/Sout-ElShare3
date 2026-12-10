@@ -16,7 +16,7 @@ from .report import REPORT_SECTIONS, SIMULATED_NOTICE, Report, ReportClaim, Repo
 from .scenario import Offer, Scenario
 from .simulation import (AgentReaction, OpinionState, RunError, RunEvent, SimulationRun, SocialEdge,
                          StructuredResponse, WillingnessToPay)
-from .study import (AudienceDefinition, AudienceFilters, CostEstimate, Hypothesis, PriceRange, Study, StudyBrief,
+from .study import (GuardrailFinding, GuardrailResult, AudienceDefinition, AudienceFilters, CostEstimate, Hypothesis, PriceRange, Study, StudyBrief,
                     StudyDesign)
 from .trust import Benchmark, ValidationResult
 from .workspace import AuditEvent, Organization, User
@@ -33,7 +33,7 @@ API_MODELS = [PlaybackCreate, PlaybackControl, PlaybackState, AgentSnapshot, Rou
               SocialSummary, PricingResponse, TrustOverview]
 
 __all__ = [m.__name__ for m in ALL_MODELS + API_MODELS] + ["API_MODELS",
-    "SCHEMA_VERSION", "ALL_MODELS", "REPORT_SECTIONS", "SIMULATED_NOTICE", "AudienceFilters", "ConfidenceAssessment",
+    "SCHEMA_VERSION", "ALL_MODELS", "REPORT_SECTIONS", "SIMULATED_NOTICE", "AudienceFilters", "GuardrailFinding", "GuardrailResult", "ConfidenceAssessment",
     "CostEstimate", "CostMetadata", "EvidenceEdge", "EvidenceNode", "Hypothesis", "Interval", "MemoryEntry", "Offer",
     "PersonaFact", "PersonaProfile", "PersonaState", "PriceRange", "ProvenancedValue", "Recommendation",
     "ReportClaim", "ReportSection", "RunError", "RunVersions", "Stability", "StateVariable", "StructuredResponse",

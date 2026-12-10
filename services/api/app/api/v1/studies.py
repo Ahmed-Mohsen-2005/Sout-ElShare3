@@ -87,6 +87,11 @@ def approve(study_id: str, body: S.ApproveRequest = S.ApproveRequest(), s: Sessi
         raise HTTPException(409, "Add a study design before approving")
     if study.brief and study.brief.missing_information:
         raise HTTPException(409, f"Missing critical information: {study.brief.missing_information}")
+    g = study.brief.guardrail if study.brief else None
+    if g and g.requires_human_review and not body.review_acknowledged:
+        raise HTTPException(409, {"message": "This brief was flagged for human review; approve with review_acknowledged=true "
+                                             "after a person has reviewed it (blueprint 16.3)",
+                                  "guardrail": g.model_dump(mode="json")})
     design = study.design.model_copy(update={"approved_at": now(), "approved_by": body.approved_by})
     study = study.model_copy(update={"design": design, "status": "approved", "updated_at": now()})
     save(s, study)
