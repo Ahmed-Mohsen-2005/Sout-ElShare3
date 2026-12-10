@@ -218,6 +218,11 @@ Update at the daily sync. Status: todo, doing, review, done, blocked.
 
 | ID | Owner | Status | PR |
 |---|---|---|---|
+| M3-04 (scenario engine v1: N scenarios, price/discount/channel/message, changed variables, repeats) | done 10 Dec, first version | done | main |
+| M3-03 (interest / stated intent / modelled conversion / actual purchases) | done 10 Dec | done | main |
+| M2-11 (confidence rubric v1, see docs/methodology/confidence.md; replace with benchmark-based version) | v1 10 Dec | doing | main |
+| M1-11 / M1-12 (decision report, 15 sections, browser print to PDF; server-side PDF still open) | v1 10 Dec | doing | main |
+| 3 word-of-mouth rounds by default | done 10 Dec | done | main |
 | (copy task IDs from section 5 as they start) | | | |
 
 ---

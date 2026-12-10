@@ -20,7 +20,8 @@ export default function App() {
   const [meta, setMeta] = useState(null)
   const [offline, setOffline] = useState(false)
   const [brief, setBrief] = useState('تطبيق توصيل بقالة في المنصورة، رسوم التوصيل 10 جنيه للطلب، للأسر. قارن مع 5 جنيه.')
-  const [form, setForm] = useState({ price_a: 10, price_b: 5, n: 50, rounds: 2, area: 'mix', engine: 'auto', seed: 7,
+  const [form, setForm] = useState({ price_a: 10, price_b: 5, n: 50, rounds: 3, business_question: '',
+    scenarios: [{ name: 'Baseline: 10 EGP', price: 10, discount_pct: 0, channel: null, message: '' }, { name: 'Lower fee: 5 EGP', price: 5, discount_pct: 0, channel: null, message: '' }], area: 'mix', engine: 'auto', seed: 7,
     product: 'تطبيق توصيل بقالة (Grocery delivery app)', category: 'food', governorate: 'dakahlia', unit: 'per_purchase',
     purchases_per_month: 4, channel: 'online', reference_price: null, city: '',
     notes: 'Delivery within ~45 minutes. Supermarket prices.' })
@@ -42,13 +43,13 @@ export default function App() {
 
   const parse = async () => {
     setErr(''); setBusy('Brief agent is reading your idea...')
-    try { const { parsed_by, ...p } = await api('/api/brief', { text: brief }); setForm(f => ({ ...f, ...p, n: f.n, rounds: f.rounds, engine: f.engine, seed: f.seed })); setBusy(''); setErr(parsed_by === 'llm' ? '' : `Parsed with simple rules (${parsed_by}); check the fields below.`); return } catch (e) { setErr(String(e)) }
+    try { const { parsed_by, ...p } = await api('/api/brief', { text: brief }); setForm(f => ({ ...f, ...p, n: f.n, rounds: f.rounds, engine: f.engine, seed: f.seed, scenarios: [{ name: `Baseline: ${p.price_a} EGP`, price: p.price_a, discount_pct: 0, channel: null, message: '' }, { name: `Alternative: ${p.price_b} EGP`, price: p.price_b, discount_pct: 0, channel: null, message: '' }] })); setBusy(''); setErr(parsed_by === 'llm' ? '' : `Parsed with simple rules (${parsed_by}); check the fields below.`); return } catch (e) { setErr(String(e)) }
     setBusy('')
   }
   const go = async () => {
     if (form.n > (meta?.max_agents || 1000)) { setErr(`Max ${meta?.max_agents || 1000} agents`); return }
     const gname = meta?.governorates?.find(g => g.key === form.governorate)?.name || form.governorate
-    setErr(''); setBusy(`Persona agent is sampling ${form.n} households for ${gname} from HIECS and Census data... then ${form.rounds} word-of-mouth rounds at ${form.price_a} and ${form.price_b} EGP`)
+    setErr(''); setBusy(`Persona agent is sampling ${form.n} households for ${gname} from HIECS and Census data... then ${form.scenarios.length} scenarios x ${form.rounds} word-of-mouth rounds`)
     try { const r = await api('/api/study', form); setRun(r); setTab('results'); setSel(null) } catch (e) { setErr(String(e)) }
     setBusy('')
   }
@@ -81,8 +82,6 @@ export default function App() {
               {(meta?.categories || [{ key: 'food', label: 'Food & groceries' }]).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
           </div>
           <div className="row">
-            <label>Price A (EGP) <input type="number" min={0} value={form.price_a} onChange={e => set('price_a', +e.target.value)} /></label>
-            <label>Price B (EGP) <input type="number" min={0} value={form.price_b} onChange={e => set('price_b', +e.target.value)} /></label>
             <label>Price is <select value={form.unit} onChange={e => set('unit', e.target.value)}>
               <option value="per_purchase">per purchase / order</option><option value="per_month">per month (subscription)</option><option value="one_time">one-time</option></select></label>
             {form.unit === 'per_purchase' && <label>Uses per month <input type="number" min={0.25} step={0.25} value={form.purchases_per_month} onChange={e => set('purchases_per_month', +e.target.value)} /></label>}
@@ -90,7 +89,10 @@ export default function App() {
               <option value="online">Online / app</option><option value="delivery">Delivery (phone or app)</option><option value="store">Physical store</option><option value="any">Any channel</option></select></label>
             <label>What people pay today (optional) <input type="number" min={0} value={form.reference_price ?? ''} placeholder="EGP" onChange={e => set('reference_price', e.target.value === '' ? null : +e.target.value)} /></label>
           </div>
-          <h2>2. Choose the audience</h2>
+          <label className="wide">Business question (optional) <input dir="auto" value={form.business_question} placeholder="e.g. Which delivery fee should we launch with?" onChange={e => set('business_question', e.target.value)} /></label>
+          <h2>2. Scenarios to compare <small className="muted">(same population; the first one is the baseline)</small></h2>
+          <ScenarioEditor list={form.scenarios} onChange={l => set('scenarios', l)} />
+          <h2>3. Choose the audience</h2>
           <div className="row">
             <label>Governorate <select value={form.governorate} onChange={e => set('governorate', e.target.value)}>
               {(meta?.governorates || [{ key: 'dakahlia', name: 'Dakahlia' }]).map(g => <option key={g.key} value={g.key}>{g.name}{g.name_ar ? ` / ${g.name_ar}` : ''}</option>)}</select></label>
@@ -130,45 +132,75 @@ function Stack({ d }) {
     <div key={k} style={{ width: `${d[k]}%`, background: DEC_COLOR[k] }} title={`${k} ${d[k]}%`}>{d[k] >= 8 ? `${d[k]}%` : ''}</div>)}</div>
 }
 
+const SC_COLOR = ['#1f6f8b', '#1f8a5b', '#d39b1a', '#8e44ad', '#c0392b', '#2c3e50']
+const CONF_CLS = { higher: 'st-pub', moderate: 'st-der', low: 'st-ass' }
+
+function ScenarioEditor({ list, onChange }) {
+  const upd = (i, k, v) => onChange(list.map((x, j) => j === i ? { ...x, [k]: v } : x))
+  return <div className="scen">
+    {list.map((x, i) => <div className="row" key={i}>
+      <label>Name <input dir="auto" value={x.name} onChange={e => upd(i, 'name', e.target.value)} /></label>
+      <label>Price (EGP) <input type="number" min={0} value={x.price} onChange={e => upd(i, 'price', +e.target.value)} /></label>
+      <label>Discount % <input type="number" min={0} max={90} value={x.discount_pct} onChange={e => upd(i, 'discount_pct', +e.target.value)} /></label>
+      <label>Channel <select value={x.channel || ''} onChange={e => upd(i, 'channel', e.target.value || null)}>
+        <option value="">same as study</option><option value="online">Online / app</option><option value="delivery">Delivery (phone or app)</option><option value="store">Store</option><option value="any">Any</option></select></label>
+      <label className="wide">Ad message (LLM agents read it) <input dir="auto" value={x.message} onChange={e => upd(i, 'message', e.target.value)} /></label>
+      {list.length > 1 && <button onClick={() => onChange(list.filter((_, j) => j !== i))}>Remove</button>}
+    </div>)}
+    {list.length < 6 && <button onClick={() => onChange([...list, { name: `Scenario ${list.length + 1}`, price: list[0]?.price || 10, discount_pct: 0, channel: null, message: '' }])}>+ Add scenario</button>}
+  </div>
+}
+
+function Measure({ label, m, suffix = '%' }) {
+  const st = { derived: 'st-der', assumption: 'st-ass', missing: 'st-ass', published: 'st-pub' }[m.status]
+  return <div className="measure" title={m.method}><span className="ml">{label}</span><b>{m.value === null ? 'n/a' : `${m.value}${suffix}`}</b><span className={`st ${st}`}>{m.status === 'missing' ? 'no data' : m.status}</span></div>
+}
+
 function Results({ run }) {
-  const [a, b] = run.variants
+  const a = run.variants[0]
+  const vs = run.variants
+  const reportUrl = run.run_id ? `/api/runs/${run.run_id}/report` : '/api/demo/report'
   return <>
-    <section className="grid2">
-      {run.variants.map((v, i) => <div className="card" key={i}>
-        <h3>Price {v.brief.price} EGP <small>{UNIT[v.brief.unit]}</small> {i === 0 ? '(A)' : '(B)'}</h3>
-        <div className="big"><b style={{ color: DEC_COLOR.interested }}>{v.summary.final.interested}%</b> interested after word of mouth</div>
-        <div className="lbl">First reaction</div><Stack d={v.summary.first} />
-        <div className="lbl">After {run.study.rounds} word-of-mouth rounds</div><Stack d={v.summary.final} />
-        <div className="legend">{Object.keys(DEC_COLOR).map(k => <span key={k}><i style={{ background: DEC_COLOR[k] }} />{k} / {DEC_AR[k]}</span>)}</div>
-        <div className="muted">Avg intent {v.summary.avg_intent}/5 · median WTP {v.summary.median_wtp} EGP</div>
-        <div className="muted" dir="auto">{v.brief.product} · {v.brief.city}</div>
-      </div>)}
+    <div className="simlabel">Simulated reactions of synthetic personas built from Egyptian survey data. Not real respondents, not a sales forecast.</div>
+    <section className="gridn">
+      {vs.map((v, i) => { const sm = v.summary, m = sm.measures; const c = sm.confidence || { label: 'low', reasons: [] }
+        return <div className="card" key={i} style={{ borderTop: `4px solid ${SC_COLOR[i]}` }}>
+        <h3 dir="auto">{v.brief.scenario_name || `Price ${v.brief.price} EGP`} {i === 0 && <small className="muted">baseline</small>}</h3>
+        <div className="muted">{v.brief.price} EGP {UNIT[v.brief.unit]}{v.brief.discount_pct ? ` (${v.brief.discount_pct}% off ${v.brief.list_price})` : ''} · {v.brief.channel}
+          {v.brief.changed_variables && Object.keys(v.brief.changed_variables).length > 0 && <> · changed: {Object.keys(v.brief.changed_variables).join(', ')}</>}</div>
+        <div className="big"><b style={{ color: DEC_COLOR.interested }}>{m ? m.stated_intent_pct.value : sm.final.interested}%</b> would buy (stated){sm.interested_ci && <small className="muted"> 95% CI {sm.interested_ci[0]}-{sm.interested_ci[1]}%</small>}</div>
+        {m && <div className="measures"><Measure label="Interest" m={m.interest_pct} /><Measure label="Stated intent" m={m.stated_intent_pct} /><Measure label="Modelled conversion" m={m.modelled_conversion_pct} /><Measure label="Actual purchases" m={m.actual_purchases} /></div>}
+        <div className="lbl">First reaction</div><Stack d={sm.first} />
+        <div className="lbl">After {run.study.rounds} word-of-mouth rounds</div><Stack d={sm.final} />
+        <div className="muted">Avg intent {sm.avg_intent}/5 · median WTP {sm.median_wtp} EGP{sm.stability && ` · stability ${sm.stability.mean}% ± ${sm.stability.sd} over ${sm.stability.runs} runs`}</div>
+        <details className="conf"><summary>Confidence: <span className={`st ${CONF_CLS[c.label]}`}>{c.label}</span></summary><ul>{c.reasons.map((r, j) => <li key={j}>{r}</li>)}</ul></details>
+        {v.brief.message && <div className="muted" dir="auto">Ad: «{v.brief.message}»</div>}
+      </div> })}
     </section>
+    <div className="legend">{Object.keys(DEC_COLOR).map(k => <span key={k}><i style={{ background: DEC_COLOR[k] }} />{k} / {DEC_AR[k]}</span>)}</div>
     <section className="card">
-      <h3>Recommendations (Analyst agent)</h3>
+      <div className="row"><h3>Recommendations (Analyst agent)</h3><a className="btn primary" href={reportUrl} target="_blank" rel="noreferrer">Open decision report (PDF)</a></div>
       <ul>{run.recommendations.map((r, i) => <li key={i} dir="auto">{r}</li>)}</ul>
     </section>
     <section className="grid2">
-      <div className="card"><h3>Price acceptance curve</h3><Curve data={a.summary.price_curve} marks={[a.brief.price, b.brief.price]} />
-        <div className="muted">Share of all agents whose stated willingness to pay is at least this price ({UNIT[a.brief.unit]}).</div></div>
-      <div className="card"><h3>Why people say no ({a.brief.price} EGP)</h3>
+      <div className="card"><h3>Price acceptance curve</h3><Curve data={a.summary.price_curve} marks={vs.map(v => v.brief.price)} />
+        <div className="muted">Share of all agents whose stated willingness to pay is at least this price ({UNIT[a.brief.unit]}), baseline conditions.</div></div>
+      <div className="card"><h3>Why people say no (baseline)</h3>
         {a.summary.objections.map(o => <Bar key={o.key} label={o.label} pct={o.pct} color="#c0392b" ar />)}</div>
     </section>
     <section className="card">
-      <h3>Interested by segment</h3>
+      <h3>Would buy, by segment</h3>
+      <div className="legend">{vs.map((v, i) => <span key={i}><i style={{ background: SC_COLOR[i] }} /><bdi>{v.brief.scenario_name || v.brief.price}</bdi></span>)}</div>
       <div className="segs">{Object.keys(a.summary.segments).map(k => <div key={k}>
         <h4>{k}</h4>
-        {a.summary.segments[k].map((s, i) => {
-          const sb = (b.summary.segments[k] || []).find(x => x.segment === s.segment)
-          return <div className="segrow" key={i}><span>{s.segment} <small>n={s.n}</small></span>
-            <Bar pct={s.interested_pct} color={DEC_COLOR.interested} label={`${a.brief.price} EGP`} small />
-            {sb && <Bar pct={sb.interested_pct} color="#5aa982" label={`${b.brief.price} EGP`} small />}</div>
-        })}</div>)}</div>
+        {a.summary.segments[k].map((s, i) => <div className="segrow" key={i}><span>{s.segment} <small>n={s.n}</small></span>
+          {vs.map((v, j) => { const x = (v.summary.segments[k] || []).find(y => y.segment === s.segment)
+            return x && <Bar key={j} pct={x.interested_pct} color={SC_COLOR[j]} label={`${v.brief.price} EGP`} small /> })}</div>)}</div>)}</div>
       {Object.values(a.summary.segments).flat().some(s => s.n < 10) && <div className="muted">Low-confidence flag: segments with fewer than 10 agents are indicative only.</div>}
     </section>
     <section className="grid3">
       {['interested', 'maybe', 'no'].map(k => <div className="card" key={k}>
-        <h3 style={{ color: DEC_COLOR[k] }}>{DEC_AR[k]} / {k} ({a.brief.price} EGP)</h3>
+        <h3 style={{ color: DEC_COLOR[k] }}>{DEC_AR[k]} / {k} (baseline, simulated)</h3>
         {a.summary.quotes[k].map(q => <blockquote key={q.agent_id} dir="rtl">«{q.text}»<cite>{q.name} · {q.who}</cite></blockquote>)}
       </div>)}
     </section>
@@ -203,7 +235,7 @@ function Population({ run, variant, setVariant, sel, setSel }) {
   return <section className="grid-pop">
     <div className="card">
       <div className="row"><h3>Agents, coloured by final decision</h3>
-        <select value={variant} onChange={e => setVariant(+e.target.value)}>{run.variants.map((vv, i) => <option key={i} value={i}>Price {vv.brief.price} EGP</option>)}</select></div>
+        <select value={variant} onChange={e => setVariant(+e.target.value)}>{run.variants.map((vv, i) => <option key={i} value={i}>{vv.brief.scenario_name || `Price ${vv.brief.price} EGP`}</option>)}</select></div>
       <div className="dots">{run.personas.map(x => <button key={x.id} className={`dot ${sel === x.id ? 'sel' : ''}`} style={{ background: DEC_COLOR[final[x.id].decision] }}
         onClick={() => setSel(x.id)} title={`${x.name}, ${x.age}, ${x.place}, ${x.gov_name}`}>{x.gender === 'female' ? '♀' : '♂'}<small>{x.urban ? 'U' : 'R'}</small></button>)}</div>
       <div className="muted">U = urban, R = rural. Click an agent to see where every fact came from.</div>
@@ -228,10 +260,10 @@ function Population({ run, variant, setVariant, sel, setSel }) {
 }
 
 function WordOfMouth({ run }) {
-  return <section className="grid2">{run.variants.map((v, i) => {
+  return <section className="gridn">{run.variants.map((v, i) => {
     const h = v.summary.herding
     return <div className="card" key={i}>
-      <h3>Price {v.brief.price} EGP</h3>
+      <h3 dir="auto">{v.brief.scenario_name || `Price ${v.brief.price} EGP`}</h3>
       <table><thead><tr><th>Round</th><th>Interested</th><th>Opinion spread (std of intent)</th></tr></thead>
         <tbody>{h.per_round.map(r => <tr key={r.round}><td>{r.round === 0 ? 'First reaction' : `Round ${r.round}`}</td><td>{r.interested_pct}%</td><td>{r.intent_std}</td></tr>)}</tbody></table>
       <div className={h.flag ? 'err' : 'okbox'}>Diversity change: {h.diversity_drop_pct > 0 ? `-${h.diversity_drop_pct}` : `+${-h.diversity_drop_pct}`}% {h.flag ? '(herding flag: opinions collapsing)' : '(no herding collapse)'}</div>

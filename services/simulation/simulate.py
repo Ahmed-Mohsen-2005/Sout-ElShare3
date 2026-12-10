@@ -228,9 +228,11 @@ def persona_block(p):
 def brief_block(b):
     unit = {"per_purchase": "per purchase/order", "per_month": "per month (subscription)", "one_time": "one-time price"}[b["unit"]]
     ref = f"\nWhat people typically pay today for the closest alternative: {b['reference_price']:g} EGP" if b.get("reference_price") is not None else ""
+    disc = f" (list price {b['list_price']:g} EGP, {b['discount_pct']:g}% off)" if b.get("discount_pct") else ""
+    msg = f"\nHow it is advertised: {b['message']}" if b.get("message") else ""
     return (f"Offer: {b['product']}\nCategory: {b['category_label']}\nWhere: {b['city']}\n"
-            f"Price: {b['price']:g} EGP {unit}\nTypical use: {b['purchases_per_month']:g} times per month\n"
-            f"Sold through: {b['channel']}{ref}\nNotes: {b.get('notes', '')}")
+            f"Price: {b['price']:g} EGP {unit}{disc}\nTypical use: {b['purchases_per_month']:g} times per month\n"
+            f"Sold through: {b['channel']}{ref}{msg}\nNotes: {b.get('notes', '')}")
 
 
 class LLM:

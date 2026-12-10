@@ -12,7 +12,16 @@ from services.api.app import main as A
 ROOT = Path(__file__).resolve().parents[1]
 engine = sys.argv[sys.argv.index("--engine") + 1] if "--engine" in sys.argv else "auto"
 c = TestClient(A.app)
-r = c.post("/api/study", json={"engine": engine})
+r = c.post("/api/study", json={
+    "engine": engine,
+    "business_question": "Which delivery offer should we launch with in Dakahlia?",
+    "scenarios": [
+        {"name": "Baseline: 10 EGP fee", "price": 10},
+        {"name": "Lower fee: 5 EGP", "price": 5},
+        {"name": "Launch promo: 30% off the fee", "price": 10, "discount_pct": 30,
+         "message": "أول شهر خصم 30% على التوصيل"},
+        {"name": "Phone/WhatsApp ordering, 10 EGP", "price": 10, "channel": "delivery"},
+    ]})
 r.raise_for_status()
 run = r.json()
 run["meta"] = c.get("/api/meta").json()

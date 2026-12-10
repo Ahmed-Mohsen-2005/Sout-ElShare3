@@ -9,17 +9,18 @@ import re
 import sqlite3
 import time
 from pathlib import Path
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from services.analytics.analysis import recommend, summarize
+from services.analytics.analysis import DEFAULT_CONVERSION, confidence, recommend, stability, summarize
 from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
 from services.population.personas import build_population, population_check
+from services.reporting.report import build_report
 from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_variant
 
 ROOT = Path(__file__).resolve().parents[3]          # repo root
@@ -27,6 +28,7 @@ DB = Path(os.environ.get("SES_DB", ROOT / "runs.sqlite"))
 DEMO = ROOT / "services" / "api" / "demo_run.json"
 DIST = ROOT / "apps" / "web-vite" / "dist"
 MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
+APP_VERSION = "0.2.0"
 
 app = FastAPI(title="Sout El Share3")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -43,8 +45,19 @@ Channel = Literal["online", "delivery", "store", "any"]
 Area = Literal["mix", "urban", "rural"]
 
 
+class Scenario(BaseModel):
+    """One alternative tested on the same population. Only the fields set here change; the rest come from the study."""
+    name: str
+    price: float
+    discount_pct: float = Field(0, ge=0, le=90)
+    channel: Optional[Channel] = None
+    reference_price: Optional[float] = None
+    message: str = ""                      # ad text / proposition; read by LLM agents only
+
+
 class Study(BaseModel):
     product: str = "تطبيق توصيل بقالة (Grocery delivery app)"
+    business_question: str = ""
     category: str = "food"
     governorate: str = "dakahlia"          # one of 27 keys, or "egypt"
     area: Area = "mix"
@@ -57,7 +70,10 @@ class Study(BaseModel):
     channel: Channel = "online"
     reference_price: Optional[float] = None
     n: int = Field(50, ge=5)
-    rounds: int = Field(2, ge=0, le=5)
+    rounds: int = Field(3, ge=0, le=5)
+    scenarios: List[Scenario] = []         # baseline first; empty = [price_a, price_b]
+    repeats: int = Field(0, ge=0, le=10)   # repeated runs for stability; 0 = auto (3 rules, 1 llm)
+    conversion_rate: float = Field(DEFAULT_CONVERSION, gt=0, le=1)
     engine: Literal["auto", "llm", "rules"] = "auto"
     seed: int = 7
 
@@ -187,33 +203,60 @@ async def study(s: Study):
     if engine == "llm" and not llm_available():
         raise HTTPException(400, "No Claude credentials set; use engine=rules")
     t0 = time.time()
+    scen = s.scenarios or [Scenario(name=f"A: {s.price_a:g} EGP", price=s.price_a), Scenario(name=f"B: {s.price_b:g} EGP", price=s.price_b)]
+    if not 1 <= len(scen) <= 6:
+        raise HTTPException(400, "Use 1 to 6 scenarios")
     people = build_population(n=s.n, governorate=s.governorate, area=s.area, category=s.category, seed=s.seed)
+    scale = max([x.price for x in scen] + [1])
     base = {"product": s.product, "category": s.category, "category_label": CATS[s.category]["label"],
             "city": _place_label(s), "unit": s.unit, "purchases_per_month": s.purchases_per_month if s.unit == "per_purchase" else 1,
             "channel": s.channel, "reference_price": s.reference_price, "notes": s.notes,
-            "price_scale": max(s.price_a, s.price_b, 1)}
-    ba, bb = {**base, "price": s.price_a}, {**base, "price": s.price_b}
-    # same population, same seed: only the price changes
+            "price_scale": scale, "conversion_rate": s.conversion_rate, "seed": s.seed}
+    briefs = []
+    for i, x in enumerate(scen):
+        b = {**base, "scenario_id": f"S{i}", "scenario_name": x.name, "is_baseline": i == 0,
+             "list_price": x.price, "discount_pct": x.discount_pct, "price": round(x.price * (1 - x.discount_pct / 100), 2),
+             "message": x.message}
+        if x.channel:
+            b["channel"] = x.channel
+        if x.reference_price is not None:
+            b["reference_price"] = x.reference_price
+        b["changed_variables"] = {k: b[k] for k in ("price", "discount_pct", "channel", "reference_price", "message")
+                                  if i > 0 and b[k] != briefs[0][k]} if briefs else {}
+        briefs.append(b)
+    repeats = s.repeats or (3 if engine == "rules" else 1)
+    # same population and same seed across scenarios: only the scenario variables change (blueprint 10.3)
     try:
-        va, vb = await asyncio.gather(run_variant(people, ba, s.rounds, engine, seed=s.seed),
-                                      run_variant(people, bb, s.rounds, engine, seed=s.seed))
+        main_runs = await asyncio.gather(*[run_variant(people, b, s.rounds, engine, seed=s.seed) for b in briefs])
+        extra = await asyncio.gather(*[run_variant(people, b, s.rounds, engine, seed=s.seed + k)
+                                       for k in range(1, repeats) for b in briefs]) if repeats > 1 else []
     except RuntimeError as e:
         raise HTTPException(502, str(e))
-    sa, sb = summarize(people, va, ba), summarize(people, vb, bb)
+    variants = []
+    for i, (b, v) in enumerate(zip(briefs, main_runs)):
+        sm = summarize(people, v, b)
+        reps = [sm["measures"]["stated_intent_pct"]["value"]] + [
+            summarize(people, extra[(k - 1) * len(briefs) + i], b)["measures"]["stated_intent_pct"]["value"] for k in range(1, repeats)]
+        sm["stability"] = stability(reps)
+        sm["confidence"] = confidence(sm, sm["stability"], s.n, CATS[s.category]["status"], engine, bool(b["message"]) and engine == "rules")
+        variants.append({"brief": b, "summary": sm, "rounds": v["rounds"]})
     result = {
         "study": s.model_dump(), "engine": engine, "seconds": round(time.time() - t0, 1),
         "personas": people, "population_check": population_check(people),
         "run_data": run_data(s.governorate, s.area, s.category, people),
-        "variants": [{"brief": ba, "summary": sa, "rounds": va["rounds"]}, {"brief": bb, "summary": sb, "rounds": vb["rounds"]}],
-        "recommendations": recommend(sa, sb, ba, bb),
-        "llm_calls": va["llm_calls"] + vb["llm_calls"], "llm_fallbacks": va["llm_fallbacks"] + vb["llm_fallbacks"],
-        "llm_first_error": va["llm_first_error"] or vb["llm_first_error"],
+        "variants": variants,
+        "recommendations": recommend([v["summary"] for v in variants], briefs),
+        "llm_calls": sum(v["llm_calls"] for v in main_runs + list(extra)),
+        "llm_fallbacks": sum(v["llm_fallbacks"] for v in main_runs + list(extra)),
+        "llm_first_error": next((v["llm_first_error"] for v in main_runs if v["llm_first_error"]), None),
         "model": os.environ.get("SES_MODEL", "claude-haiku-5-5") if engine == "llm" else None,
+        "versions": {"app": APP_VERSION, "persona_schema": "1", "behavioral_model": "rules-utility-1" if engine == "rules" else "llm-1",
+                     "social_model": "fj-anchor-0.4-step1", "confidence_rubric": "v1", "seed": s.seed, "repeats": repeats},
     }
     gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
     with db() as c:
         cur = c.execute("insert into runs (created, title, payload) values (?,?,?)",
-                        (time.time(), f"{s.product[:50]} | {gname} | {s.price_a:g} vs {s.price_b:g} EGP | n={s.n} | {engine}",
+                        (time.time(), f"{s.product[:50]} | {gname} | {' vs '.join(f'{b["price"]:g}' for b in briefs)} EGP | n={s.n} | {engine}",
                          json.dumps(result, ensure_ascii=False)))
         result["run_id"] = cur.lastrowid
     return result
@@ -232,6 +275,16 @@ def run(rid: int):
     if not row:
         raise HTTPException(404)
     return json.loads(row[0])
+
+
+@app.get("/api/runs/{rid}/report", response_class=HTMLResponse)
+def run_report(rid: int):
+    return build_report({**run(rid), "run_id": rid})
+
+
+@app.get("/api/demo/report", response_class=HTMLResponse)
+def demo_report():
+    return build_report(demo())
 
 
 @app.get("/api/demo")

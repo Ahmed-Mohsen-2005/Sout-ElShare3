@@ -56,3 +56,14 @@ th, td { text-align: start; padding: 5px 6px; border-bottom: 1px solid var(--lin
 footer { color: var(--muted); font-size: 12px; text-align: center; margin: 20px 0; }
 a { color: var(--accent); }
 label.wide { flex: 1 1 320px; } label.wide input { width: 100%; }
+
+.gridn { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.gridn > .card { margin-bottom: 0; }
+.scen .row { border-left: 3px solid var(--line); padding-left: 8px; margin-bottom: 6px; }
+.measures { display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.measure { display:flex; flex-direction:column; font-size: 12px; background:#f7f8fb; border-radius:6px; padding:6px; }
+.measure b { font-size: 16px; } .measure .ml { color: var(--muted); } .measure .st { align-self:flex-start; margin-top:2px; }
+.simlabel { background:#fff4d6; border:1px solid #e6c766; padding:6px 10px; border-radius:6px; margin-bottom:10px; font-size:13px; }
+a.btn { display:inline-block; padding:7px 12px; border-radius:6px; text-decoration:none; border:1px solid var(--line); }
+a.btn.primary { background:#1f6f8b; color:#fff; border-color:#1f6f8b; }
+details.conf { margin-top:6px; font-size:13px; } details.conf ul { margin:4px 0 0 0; padding-left:18px; }

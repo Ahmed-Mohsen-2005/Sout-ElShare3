@@ -5,6 +5,62 @@ from collections import Counter
 from services.simulation.simulate import OBJECTIONS
 
 UNIT_EN = {"per_purchase": "per purchase", "per_month": "per month", "one_time": "one-time"}
+DEFAULT_CONVERSION = 0.3  # assumption: share of stated "would buy" that converts; editable per study, never presented as data
+
+
+def measures(final, n, conversion_rate=DEFAULT_CONVERSION):
+    """Blueprint principle 3: interest, stated intent, modelled conversion and actual purchases are different measures."""
+    interest = _pct(sum(r["intent"] >= 3 for r in final.values()), n)
+    stated = _pct(sum(r["intent"] >= 4 for r in final.values()), n)
+    return {
+        "interest_pct": {"value": interest, "status": "derived", "method": "share of agents with intent >= 3 of 5 (interested or maybe)"},
+        "stated_intent_pct": {"value": stated, "status": "derived", "method": "share of agents who say they would buy (intent >= 4 of 5)"},
+        "modelled_conversion_pct": {"value": round(stated * conversion_rate, 1), "status": "assumption",
+                                     "method": f"stated intent x {conversion_rate:g} (assumed intent-to-purchase rate; replace with pilot data)"},
+        "actual_purchases": {"value": None, "status": "missing", "method": "only from real sales or field data; none loaded"},
+    }
+
+
+def bootstrap_ci(xs, reps=500, seed=7):
+    """95% bootstrap interval (percentage points) for the share of 1s in xs."""
+    import random
+    if not xs:
+        return [0, 0]
+    rng, n = random.Random(seed), len(xs)
+    means = sorted(sum(rng.choice(xs) for _ in range(n)) / n for _ in range(reps))
+    return [round(100 * means[int(0.025 * reps)]), round(100 * means[int(0.975 * reps) - 1])]
+
+
+def stability(values):
+    """Spread of the headline across repeated runs (same population, different behavioural noise seeds)."""
+    m = sum(values) / len(values)
+    sd = (sum((v - m) ** 2 for v in values) / len(values)) ** 0.5
+    return {"runs": len(values), "values": values, "mean": round(m, 1), "sd": round(sd, 1), "min": min(values), "max": max(values)}
+
+
+def confidence(summary, stab, n, category_status, engine, message_untested):
+    """Confidence rubric v1 (docs/methodology/confidence.md). Points, not decoration:
+    +1 sample >= 100 agents; +1 repeat-run SD <= 5 points; +1 budget share is published data;
+    +1 no herding flag; +1 bootstrap interval narrower than 20 points.
+    -2 when the scenario's message cannot be evaluated by the engine used.
+    5 = higher, 3-4 = moderate, <= 2 = low. Never higher until a hold-out benchmark exists (M2-09)."""
+    reasons, pts = [], 0
+    ci = summary["interested_ci"]
+    for ok, good, bad in [
+        (n >= 100, f"{n} agents", f"only {n} agents (sampling noise)"),
+        (stab["sd"] <= 5, f"stable across {stab['runs']} runs (SD {stab['sd']} pts)", f"varies across {stab['runs']} runs (SD {stab['sd']} pts)"),
+        (category_status == "published", "budget share from published data", "budget share is an assumption"),
+        (not summary["herding"]["flag"], "no herding collapse", "herding flag raised"),
+        (ci[1] - ci[0] < 20, f"95% interval {ci[0]}-{ci[1]}%", f"wide 95% interval {ci[0]}-{ci[1]}%"),
+    ]:
+        pts += ok
+        reasons.append(("+ " if ok else "- ") + (good if ok else bad))
+    if message_untested:
+        pts -= 2
+        reasons.append("- the rules engine does not read ad messages; run with LLM agents to test wording")
+    reasons.append("- no hold-out benchmark yet, so the label is capped at moderate")
+    label = "moderate" if pts >= 3 else "low"
+    return {"label": label, "points": pts, "reasons": reasons, "rubric": "v1"}
 
 
 def _pct(n, d):
@@ -71,8 +127,11 @@ def summarize(people, variant, brief):
                             "who": f"{p['age']}، {p['occupation']}، {p['place']}، أسرة {p['hh_size']} أفراد"})
         return out[:k]
 
+    interested = [1 if final[p["id"]]["decision"] == "interested" else 0 for p in people]
     return {
         "n": n,
+        "measures": measures(final, n, brief.get("conversion_rate", DEFAULT_CONVERSION)),
+        "interested_ci": bootstrap_ci(interested, seed=brief.get("seed", 7)),
         "first": {d: _pct(sum(r["decision"] == d for r in first.values()), n) for d in ("interested", "maybe", "no")},
         "final": {d: _pct(sum(r["decision"] == d for r in final.values()), n) for d in ("interested", "maybe", "no")},
         "avg_intent": round(sum(r["intent"] for r in final.values()) / n, 2),
@@ -87,31 +146,39 @@ def summarize(people, variant, brief):
     }
 
 
-def recommend(sa, sb, ba, bb):
-    """Plain recommendations from two variants (A and B differ only in price)."""
-    unit = UNIT_EN[ba["unit"]]
-    pa, pb = ba["price"], bb["price"]
-    hi, lo = (sa, sb) if pa >= pb else (sb, sa)
-    p_hi, p_lo = max(pa, pb), min(pa, pb)
+def recommend(summaries, briefs):
+    """Plain recommendations from N scenarios run on the same population."""
+    unit = UNIT_EN[briefs[0]["unit"]]
+    rows = []
+    for sm, b in zip(summaries, briefs):
+        st = sm["measures"]["stated_intent_pct"]["value"]
+        rows.append({"name": b["scenario_name"], "price": b["price"], "stated": st, "rev": st * b["price"] / 100, "s": sm, "b": b})
+    base = rows[0]
     recs = []
-    d = lo["final"]["interested"] - hi["final"]["interested"]
-    recs.append(f"Price {p_hi:g} EGP vs {p_lo:g} EGP ({unit}): 'interested' is {hi['final']['interested']}% vs {lo['final']['interested']}% "
-                f"({'+' if d >= 0 else ''}{d} points at the lower price).")
-    # revenue proxy: interested share x price
-    rev_hi, rev_lo = hi["final"]["interested"] * p_hi, lo["final"]["interested"] * p_lo
-    better = f"{p_hi:g}" if rev_hi > rev_lo else f"{p_lo:g}"
-    recs.append(f"Revenue proxy (interested % x price): {p_hi:g} EGP gives {rev_hi/100:.1f}, {p_lo:g} EGP gives {rev_lo/100:.1f} per 1 person reached, so {better} EGP earns more if costs are equal.")
+    by_intent = sorted(rows, key=lambda r: -r["stated"])
+    by_rev = sorted(rows, key=lambda r: -r["rev"])
+    recs.append("Stated intent (would buy): " + "; ".join(f"{r['name']} {r['stated']}% (95% CI {r['s']['interested_ci'][0]}-{r['s']['interested_ci'][1]}%)" for r in rows) + ".")
+    recs.append(f"Highest stated intent: {by_intent[0]['name']}. Highest revenue proxy (stated intent x price, per person reached): "
+                f"{by_rev[0]['name']} at {by_rev[0]['rev']:.1f} EGP {unit}, if unit costs are equal.")
+    for r in rows[1:]:
+        d = r["stated"] - base["stated"]
+        recs.append(f"{r['name']} vs baseline {base['name']}: {'+' if d >= 0 else ''}{d} points stated intent.")
     for name in ("Area", "Governorate"):
-        sh = {s["segment"]: s for s in hi["segments"].get(name, [])}
-        sl = {s["segment"]: s for s in lo["segments"].get(name, [])}
-        for k in list(sh)[:4]:
-            if k in sl:
-                recs.append(f"{k} (n={sh[k]['n']}): {sh[k]['interested_pct']}% at {p_hi:g} EGP vs {sl[k]['interested_pct']}% at {p_lo:g} EGP.")
-    if lo["objections"]:
-        t = lo["objections"][0]
-        recs.append(f"Top remaining objection even at {p_lo:g} EGP: {t['label']} ({t['pct']}% of agents).")
-    off = [s for s in sa["segments"]["Internet"] if s["segment"] == "Offline"]
-    if off and off[0]["n"] and ba["channel"] == "online":
-        recs.append(f"{off[0]['n']} of {sa['n']} agents are offline: a phone or WhatsApp channel would reach people an app cannot.")
-    recs.append(f"Median willingness to pay among agents who would pay anything: {hi['median_wtp']:g} EGP {unit}.")
+        segs = base["s"]["segments"].get(name, [])
+        for seg in segs[:4]:
+            vals = []
+            for r in rows:
+                m = next((x for x in r["s"]["segments"].get(name, []) if x["segment"] == seg["segment"]), None)
+                if m:
+                    vals.append(f"{r['name']} {m['interested_pct']}%")
+            recs.append(f"{seg['segment']} (n={seg['n']}): " + ", ".join(vals) + ".")
+    best = by_rev[0]
+    if best["s"]["objections"]:
+        t = best["s"]["objections"][0]
+        recs.append(f"Top remaining objection in {best['name']}: {t['label']} ({t['pct']}% of agents).")
+    off = [x for x in base["s"]["segments"]["Internet"] if x["segment"] == "Offline"]
+    if off and off[0]["n"] and any(r["b"]["channel"] == "online" for r in rows):
+        recs.append(f"{off[0]['n']} of {base['s']['n']} agents are offline: a phone or WhatsApp channel would reach people an app cannot.")
+    recs.append(f"Next real-world test: an A/B test of {by_intent[0]['name']} vs {best['name'] if best is not by_intent[0] else base['name']} "
+                f"with real customers in the strongest segment, measuring actual purchases (this simulation measures stated intent only).")
     return recs
