@@ -20,6 +20,15 @@ export interface AgentReaction {
   evidence_flags?: string[];
 }
 
+export interface AgentSnapshot {
+  persona_id: string;
+  decision: string;
+  intent: number;
+  objections: string[];
+  reason: string;
+  influenced_by: string[];
+}
+
 /** One stored metric. Every chart value is one of these, with its interval and method. */
 export interface AnalysisResult {
   id: string;
@@ -400,6 +409,38 @@ export interface PipelineState {
   llm_usage?: Record<string, unknown>[];
 }
 
+export interface PlaybackControl {
+  action: "pause" | "resume" | "step" | "replay" | "seek" | "speed";
+  /** For step: how many events, or rounds with unit=round */
+  steps?: number;
+  unit?: "event" | "round";
+  /** For seek: continue after this event seq */
+  seq?: number | null;
+  speed?: number | null;
+}
+
+export interface PlaybackCreate {
+  /** Events per second while playing */
+  speed?: number;
+  paused?: boolean;
+  /** Start after this event seq (-1 = from the beginning) */
+  start_after?: number;
+}
+
+/** Control-room playback over a run's stored events (live or finished run). Playback never passes the latest event the engine has produced. */
+export interface PlaybackState {
+  session_id: string;
+  run_id: string;
+  state: "playing" | "paused";
+  /** Seq of the last event delivered */
+  cursor: number;
+  speed: number;
+  pending_steps: number;
+  step_unit: "event" | "round";
+  latest_seq: number;
+  run_status: string;
+}
+
 export interface PopulationPreview {
   n: number;
   weighting_method: string;
@@ -482,6 +523,15 @@ export interface ReportSection {
   title: string;
   html?: string;
   claims?: ReportClaim[];
+}
+
+/** State of one scenario at one round, from stored reactions (replay jump). */
+export interface RoundSnapshot {
+  run_id: string;
+  scenario_id: string;
+  round_number: number;
+  stats: RoundStat;
+  agents: AgentSnapshot[];
 }
 
 export interface RoundStat {

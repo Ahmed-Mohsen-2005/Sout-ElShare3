@@ -200,3 +200,49 @@ class PipelineStart(Schema):
 class PipelineResume(Schema):
     engine: Literal["auto", "llm", "rules"] = "auto"
     seed: int = 7
+
+
+class PlaybackCreate(Schema):
+    speed: float = Field(20, gt=0, le=10000, description="Events per second while playing")
+    paused: bool = False
+    start_after: int = Field(-1, ge=-1, description="Start after this event seq (-1 = from the beginning)")
+
+
+class PlaybackControl(Schema):
+    action: Literal["pause", "resume", "step", "replay", "seek", "speed"]
+    steps: int = Field(1, ge=1, le=10000, description="For step: how many events, or rounds with unit=round")
+    unit: Literal["event", "round"] = "event"
+    seq: Optional[int] = Field(None, ge=-1, description="For seek: continue after this event seq")
+    speed: Optional[float] = Field(None, gt=0, le=10000)
+
+
+class PlaybackState(Schema):
+    """Control-room playback over a run's stored events (live or finished run). Playback never passes the
+    latest event the engine has produced."""
+    session_id: Id
+    run_id: Id
+    state: Literal["playing", "paused"]
+    cursor: int = Field(description="Seq of the last event delivered")
+    speed: float
+    pending_steps: int
+    step_unit: Literal["event", "round"]
+    latest_seq: int
+    run_status: str
+
+
+class AgentSnapshot(Schema):
+    persona_id: Id
+    decision: str
+    intent: int
+    objections: list[str]
+    reason: str
+    influenced_by: list[Id]
+
+
+class RoundSnapshot(Schema):
+    """State of one scenario at one round, from stored reactions (replay jump)."""
+    run_id: Id
+    scenario_id: Id
+    round_number: int
+    stats: RoundStat
+    agents: list[AgentSnapshot]
