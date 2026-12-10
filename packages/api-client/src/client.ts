@@ -14,7 +14,8 @@ export interface ClientOptions {
 const demo = demoFixture as unknown as Run;
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** notApi: the answer did not come from the API (an HTML error page from a static host without the backend). */
+  constructor(public status: number, message: string, public notApi = false) {
     super(message);
   }
 }
@@ -30,8 +31,9 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
     });
     if (!r.ok) {
       let msg = r.statusText;
+      const isJson = (r.headers.get("content-type") ?? "").includes("json");
       try { msg = (await r.json()).detail ?? msg; } catch { /* not json */ }
-      throw new ApiError(r.status, String(msg));
+      throw new ApiError(r.status, String(msg), !isJson && (r.status === 404 || r.status === 405));
     }
     return r.json() as Promise<T>;
   }
@@ -42,7 +44,10 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
     try {
       return await call<T>(path);
     } catch (e) {
-      if (mode === "auto" && !(e instanceof ApiError)) {
+      // A static host without the API (e.g. a web-only deploy) answers /api/* with a 404 HTML page: offline too.
+      // A real API 404 is JSON and still throws.
+      const noApi = e instanceof ApiError && e.notApi;
+      if (mode === "auto" && (!(e instanceof ApiError) || noApi)) {
         // Only an unreachable /api/meta means the backend is down; other failures
         // (e.g. a 500 without CORS headers) fall back without flagging offline.
         if (path === "/api/meta") offline = true;
