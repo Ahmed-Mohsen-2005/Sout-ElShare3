@@ -89,10 +89,15 @@ def first_reason(p, brief, ev, rng):
                 f"شكله مفيد، و{pr} في حدود ميزانيتي ({budget:,} جنيه في الشهر للحاجات دي).")
 
 
-def change_reason(prev, final_intent, heard, rng):
-    """Why an agent's intent changed after word of mouth. `heard` are the messages that moved it, strongest first."""
+def change_reason(prev, final_intent, heard, rng, cause=None):
+    """Why an agent's intent changed after word of mouth. `heard` are the messages that moved it, strongest first;
+    `cause` is the attributed cause from the social update rule."""
     if final_intent == prev["intent"]:
         return prev["reason"]
+    if not heard and cause and cause.startswith("household"):
+        return (rng.choice(["اتكلمت مع أهل البيت، وشايفين إنها ممكن تنفعنا.", "قعدنا نتكلم في البيت، ويمكن نجربها."])
+                if final_intent > prev["intent"] else
+                rng.choice(["اتكلمت مع أهل البيت، وشايفين إن مش وقتها دلوقتي.", "في البيت قالولي نأجلها شوية."]))
     if not heard:  # moved by its own reconsideration (anchoring to its first view or model noise), not by anyone
         return (rng.choice(["فكرت فيها تاني، ممكن أجربها لو جت فرصة.", "رجعت أفكر، يمكن تستاهل التجربة."])
                 if final_intent > prev["intent"] else
