@@ -22,6 +22,7 @@ from services.population.data_sources import CATS, GOVS, NATIONAL, category_opti
 from services.population.personas import build_population, population_check
 from services.reporting.report import build_report
 from services.llm import get_provider, track
+from services.population.api import router as population_router
 from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_variant
 
 ROOT = Path(__file__).resolve().parents[3]          # repo root
@@ -33,6 +34,10 @@ APP_VERSION = "0.2.0"
 
 app = FastAPI(title="Sout El Share3")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+# M2 owns these routers; they are defined in services/population/ and services/trust/ and only
+# mounted here. See the PR note on cross-folder changes.
+app.include_router(population_router)
 
 
 def db():
