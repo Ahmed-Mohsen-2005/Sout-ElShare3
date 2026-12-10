@@ -1,0 +1,33 @@
+# services/analytics (owner: M3)
+
+Deterministic analysis of simulated reactions. Everything here is computed from the behaviour model's
+structured outputs; no LLM changes a number. All outputs are **simulated** and uncalibrated until real
+experiments exist (task M3-14).
+
+| Module | What it does |
+|---|---|
+| `analysis.py` | `summarize()` for one scenario (legacy keys kept), `measures()` (interest / stated intent / modelled conversion / actual purchases kept separate), `confidence()`, `recommend()` |
+| `stats.py` | Seeded helpers: quantiles, percentile bootstrap, exact-binomial share interval, paired difference |
+| `segments.py` | Segment table with 95% intervals, `MIN_N` support flag, governorate precision warning, largest supported gaps |
+| `pricing.py` | Acceptance curve with bootstrap bands, logistic fit (price at 50% acceptance), arc elasticity, revenue proxy with interval, WTP quantiles and histogram, `price_sweep()` (full re-simulation at several prices) |
+| `clustering.py` | Objection and motivation themes: TF-IDF char n-grams (or sentence-transformers with `SES_EMBEDDINGS=sentence-transformers`), spherical K-means, k by silhouette |
+| `sensitivity.py` | One-at-a-time +/-25% perturbation of behavioural coefficients on first-reaction stated intent |
+| `results.py` | `analysis_results()` and `comparison_results()`: every value as a shared-schema `AnalysisResult` row with interval and method |
+
+## Intervals
+* Shares (segments, themes, interest, headline): the bootstrap over agents resamples a Binomial(n, p), so the
+  percentile interval is computed exactly from that distribution (`stats.share_interval`): no Monte Carlo noise.
+* Price curve, revenue-maximising price and median WTP: percentile bootstrap, seeded.
+* Scenario differences: paired bootstrap over the same agents (common random numbers).
+
+## Honesty rules applied
+* Segments below `MIN_N = 10` agents are shown but marked unsupported; governorate rows always carry a warning
+  that spending is grounded at HIECS region level.
+* Brand preference needs a reference price for the current option; without one it is `missing`, not 0.
+* `actual_purchases` is always `null` with status `missing` until real sales data is loaded.
+* Modelled conversion carries status `assumption` (an assumed intent-to-purchase rate).
+
+## Summary keys added by M3-07 (additive; old clients keep working)
+`interest_ci`, `segment_gaps`, `pricing`, `brand_preference`, `themes`, `sensitivity`; segment rows gain
+`ci`, `interest_pct`, `median_wtp`, `top_objection`, `supported`, `warnings`; price curve points gain `lower`/`upper`.
+`summarize(..., deep=False)` skips themes and sensitivity for repeat runs that only need the headline.
