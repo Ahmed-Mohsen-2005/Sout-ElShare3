@@ -218,8 +218,19 @@ Update at the daily sync. Status: todo, doing, review, done, blocked.
 
 | ID | Owner | Status | PR |
 |---|---|---|---|
-| M3-04 (scenario engine v1: N scenarios, price/discount/channel/message, changed variables, repeats) | done 10 Dec, first version | done | main |
-| M3-03 (interest / stated intent / modelled conversion / actual purchases) | done 10 Dec | done | main |
+| M3-01 / M3-02 (behaviour model 2, transparent utility; LLM agents word reasons, never change numbers) | M3 | done | #23 |
+| M3-03 (interest / stated intent / modelled conversion / actual purchases) | M3 | done | #23 |
+| M3-04 (scenario engine v2: 16 scenario types, validation, paired comparison) | M3 | done | #32 |
+| M3-05 (social engine: typed homophily graph, Friedkin-Johnsen anchoring) | M3 | done | #26 |
+| M3-06 (social outputs for the Social Network Explorer) | M3 | done | #30 |
+| M3-07 (analytics with intervals, themes, sensitivity, AnalysisResult rows) | M3 | done | #35 |
+| M3-08 (business calculations with explicit assumptions) | M3 | done | #38 |
+| M3-09 (Decision Evidence Graph data, linked recommendations) | M3 | done | #40 |
+| M3-10 (unit tests of every M3 function family) | M3 | done (ongoing) | #48 |
+| M3-11 (creative and advertising intelligence) | M3 | done | #41 |
+| M3-12 (Parallel Egypt / alternate futures) | M3 | done | #43 |
+| M3-13 (video concept / storyboard input) | M3 | done | #44 |
+| M3-14 (fit response curves to real pilot data; waits for M2-18 data) | M3 | done (code); no pilot data yet | #46 |
 | M2-11 (confidence rubric v1, see docs/methodology/confidence.md; replace with benchmark-based version) | v1 10 Dec | doing | main |
 | M1-11 / M1-12 (decision report, 15 sections, browser print to PDF; server-side PDF still open) | v1 10 Dec | doing | main |
 | 3 word-of-mouth rounds by default | done 10 Dec | done | main |
