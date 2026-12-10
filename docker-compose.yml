@@ -1,0 +1,45 @@
+# Local stack (task M1-01): docker compose up --build
+#   web  http://localhost:8080   Next.js app (apps/web), /api proxied to the api service
+#   api  http://localhost:8000   FastAPI + legacy web-vite UI; ?demo=1 for the cached run
+# Secrets come from .env (never committed); ANTHROPIC_API_KEY is optional (rules engine without it).
+services:
+  api:
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SES_DATABASE_URL: postgresql+psycopg://ses:ses@db:5432/ses
+      SES_REDIS_URL: redis://redis:6379/0
+    volumes: ["api-state:/app/state"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    ports: ["8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: ses, POSTGRES_PASSWORD: ses, POSTGRES_DB: ses }
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ses -d ses"]
+      interval: 5s
+      retries: 10
+
+  # Job queue for the production runner (Celery, blueprint 12.2); the hackathon runner is in-process.
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  api-state:
+  db-data:
