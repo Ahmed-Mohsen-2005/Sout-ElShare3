@@ -22,9 +22,9 @@ export class ApiError extends Error {
 export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}) {
   let offline = mode === "mock";
 
-  async function call<T>(path: string, body?: unknown): Promise<T> {
+  async function call<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
     const r = await fetch(baseUrl + path, body === undefined ? {} : {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
@@ -73,7 +73,15 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
       study: (studyId: string) => call<V1.Study>(`/api/v1/studies/${studyId}`),
       design: (studyId: string) => call<V1.StudyDesign>(`/api/v1/studies/${studyId}/design`),
       scenarios: (studyId: string) => call<V1.Scenario[]>(`/api/v1/studies/${studyId}/scenarios`),
-      approve: (studyId: string) => call<V1.Study>(`/api/v1/studies/${studyId}/approve`, {}),
+      approve: (studyId: string, body: V1.ApproveRequest = {}) => call<V1.Study>(`/api/v1/studies/${studyId}/approve`, body),
+      // Research Studio (M4-03): brief agent v2, then a study built step by step and approved by a person.
+      brief: (text: string) => call<V1.BriefResult>("/api/v1/brief", { text }),
+      createStudy: (body: V1.StudyCreate) => call<V1.Study>("/api/v1/studies", body),
+      setAudience: (studyId: string, body: V1.AudienceCreate) => call<V1.AudienceDefinition>(`/api/v1/studies/${studyId}/audience`, body),
+      addScenario: (studyId: string, body: V1.ScenarioCreate) => call<V1.Scenario>(`/api/v1/studies/${studyId}/scenarios`, body),
+      proposeDesign: (studyId: string, engine = "auto") => call<V1.DesignProposal>(`/api/v1/studies/${studyId}/design/propose?engine=${engine}`, {}),
+      setDesign: (studyId: string, body: V1.StudyDesign) => call<V1.StudyDesign>(`/api/v1/studies/${studyId}/design`, body),
+      createRun: (studyId: string, body: V1.RunCreate) => call<V1.SimulationRun>(`/api/v1/studies/${studyId}/runs`, body),
       resume: (studyId: string, engine: "auto" | "llm" | "rules" = "auto", seed = 7) =>
         call<V1.PipelineState>(`/api/v1/pipeline/${studyId}/resume`, { engine, seed }),
       run: (runId: string) => call<V1.SimulationRun>(`/api/v1/runs/${runId}`),

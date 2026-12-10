@@ -44,6 +44,7 @@ export default function LiveRun() {
   const [design, setDesign] = useState<V1.StudyDesign | null>(null);
   const [scenarios, setScenarios] = useState<V1.Scenario[]>([]);
   const [engine, setEngine] = useState<"rules" | "auto">("rules");
+  const [reviewed, setReviewed] = useState(false);  // flagged briefs (M1-17) need a person's acknowledged review
   useEffect(() => { const p = readPrefs(); setEngine(p.engine); setSpeed(p.replaySpeed); }, []);
   const [events, setEvents] = useState<V1.RunEvent[]>([]); // everything received
   const [shown, setShown] = useState(0); // how many are revealed (paced for people watching)
@@ -130,12 +131,13 @@ export default function LiveRun() {
   async function approveAndRun() {
     if (!studyId) return;
     await step("run", async () => {
-      await api.v1.approve(studyId);
+      await api.v1.approve(studyId, { review_acknowledged: reviewed });
       setState(await api.v1.resume(studyId, engine, readPrefs().seed));
       setState((s) => s && { ...s, status: "running" });
     });
   }
 
+  const flaggedBrief = (state?.warnings ?? []).find((w) => w.startsWith("Flagged for human review"));
   const nodes: V1.NodeRecord[] = state?.nodes ?? Object.keys(NODE_LABEL).map((k) => ({ node: k, status: "pending" }));
   const offline = api.isOffline;
 
@@ -216,7 +218,10 @@ export default function LiveRun() {
                       <option value="auto">auto (LLM agents if a key is set)</option>
                     </select>
                   </label>
-                  <Btn onClick={approveAndRun} disabled={!!busy}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Approve and run</Btn>
+                  {flaggedBrief && (
+                    <label className="flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+                      A person has reviewed this flagged brief ({flaggedBrief.replace("Flagged for human review: ", "")}).</label>)}
+                  <Btn onClick={approveAndRun} disabled={!!busy || (!!flaggedBrief && !reviewed)}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Approve and run</Btn>
                 </div>
               )}
             </Card>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Trash2, Play } from "lucide-react";
-import type { ScenarioInput, StudyInput } from "@ses/api-client";
+import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
 import { Btn, Card, PageHeader, Prov } from "@/components/ui";
 import { api } from "@/lib/api";
 import { queryClient, useMeta, useRunId } from "@/lib/run";
@@ -29,6 +29,7 @@ export default function Studio() {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [approved, setApproved] = useState(false);
+  const [v1brief, setV1brief] = useState<V1.StudyBrief | null>(null);  // brief agent v2: gaps, contradictions, guardrails
   const set = <K extends keyof StudyInput>(k: K, v: StudyInput[K]) => { setF((x) => ({ ...x, [k]: v })); setApproved(false); };
   const setSc = (i: number, patch: Partial<ScenarioInput>) => set("scenarios", f.scenarios.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   useEffect(() => { if (meta.data && !meta.data.llm_available && f.engine === "llm") set("engine", "rules"); }, [meta.data]); // eslint-disable-line
@@ -37,7 +38,11 @@ export default function Studio() {
   const llm = f.engine === "llm" || (f.engine === "auto" && !!meta.data?.llm_available);
   const repeats = f.repeats || (llm ? 1 : 3);
   const calls = llm ? f.n * f.scenarios.length * (f.rounds + 1) * repeats : 0;
+  const flagged = !!v1brief?.guardrail?.requires_human_review;
   const missing = [
+    ...(v1brief?.missing_information ?? []).map((m) => `Missing (blocks approval): ${m}`),
+    ...(v1brief?.contradictions ?? []).map((c) => `Contradiction: ${c}`),
+    ...(v1brief?.guardrail?.findings ?? []).map((g) => `Flagged for human review: ${g.reason}`),
     !f.business_question && "Business question is empty: say what decision this study informs.",
     f.reference_price == null && "No reference price: what do people pay today for the closest alternative?",
     !llm && f.scenarios.some((s) => s.message) && "Ad messages are ignored by the rules engine; use the LLM engine to test them.",
@@ -48,20 +53,49 @@ export default function Studio() {
   const parse = async () => {
     setBusy("Brief agent is reading your idea…"); setMsg("");
     try {
-      const { parsed_by, ...p } = await api.parseBrief(brief);
-      setF((x) => ({ ...x, ...p, scenarios: [
-        { name: `Baseline: ${p.price_a} EGP`, price: Number(p.price_a), discount_pct: 0, channel: null, message: "" },
-        { name: `Alternative: ${p.price_b} EGP`, price: Number(p.price_b), discount_pct: 0, channel: null, message: "" }] }));
-      setMsg(parsed_by === "llm" ? "Extracted by the brief agent. Check every field." : `Extracted with simple rules (${parsed_by}). Check every field.`);
-    } catch (e) { setMsg(String(e)); }
+      // Brief agent v2 (API v1): responsible-use screen first, then extraction with gaps and contradictions.
+      const { brief: b } = await api.v1.brief(brief);
+      setV1brief(b);
+      const prices = [...new Set([b.price_range?.min, b.price_range?.max].filter((x): x is number => x != null))];
+      setF((x) => ({
+        ...x, product: b.product_service || x.product, business_question: b.primary_decision || b.business_problem,
+        category: b.category, governorate: b.geographic_scope ?? x.governorate, unit: b.price_range?.unit ?? x.unit, notes: b.business_problem,
+        scenarios: prices.length
+          ? prices.map((p, i) => ({ name: `${i ? "Alternative" : "Baseline"}: ${p} EGP`, price: p, discount_pct: 0, channel: null, message: "" }))
+          : x.scenarios,
+      }));
+      setMsg(b.parsed_by === "llm" ? "Extracted by the brief agent. Check every field." : "Extracted with simple rules. Check every field.");
+    } catch (e) { setV1brief(null); setMsg(String(e)); }
     setBusy(""); setApproved(false);
   };
   const run = async () => {
     setBusy(`Sampling ${f.n} synthetic households and running ${f.scenarios.length} scenarios × ${f.rounds} word-of-mouth rounds…`); setMsg("");
     try {
-      const r = await api.runStudy({ ...f, price_a: f.scenarios[0]?.price ?? f.price_a, price_b: f.scenarios[1]?.price ?? f.price_b });
+      // A v1 study, step by step: study + brief, audience, scenarios, the designer's plan with this sample size,
+      // a person's approval, then the run (so the council, next test and exports can read it).
+      const st = await api.v1.createStudy({ title: f.product, business_problem: f.business_question || f.product,
+        objective: f.business_question || "Compare the alternatives", brief: v1brief ?? undefined });
+      await api.v1.setAudience(st.id, { filters: { governorate: f.governorate, area: f.area }, target_sample_size: f.n });
+      for (const sc of f.scenarios) {
+        await api.v1.addScenario(st.id, { name: sc.name, offer: {
+          product: f.product, category: f.category, unit: f.unit, purchases_per_month: f.purchases_per_month, notes: f.notes,
+          channel: sc.channel ?? f.channel, reference_price: f.reference_price,
+          message: sc.message, discount_pct: sc.discount_pct, price: sc.price, list_price: sc.discount_pct ? sc.price : null } });
+      }
+      const prop = await api.v1.proposeDesign(st.id, f.engine);
+      await api.v1.setDesign(st.id, { ...prop.design, proposed_sample_size: f.n, rounds: f.rounds,
+        sample_size_rationale: f.n === prop.design.proposed_sample_size ? prop.design.sample_size_rationale
+          : `${f.n} agents chosen in Research Studio (the designer proposed ${prop.design.proposed_sample_size}: ${prop.design.sample_size_rationale})` });
+      await api.v1.approve(st.id, { review_acknowledged: flagged });
+      let run = await api.v1.createRun(st.id, { engine: f.engine, rounds: f.rounds, repeats: f.repeats, seed: f.seed });
+      while (run.status === "queued" || run.status === "running") {
+        await new Promise((res) => setTimeout(res, 1000));
+        run = await api.v1.run(run.id);
+      }
+      if (run.status !== "completed") throw new Error(`Run ${run.status}: ${run.error?.message ?? ""}`);
+      const runs = await api.runs();
       await queryClient.invalidateQueries({ queryKey: ["runs"] });
-      if (r.run_id) { queryClient.setQueryData(["run", r.run_id], r); setRunId(r.run_id); }
+      if (runs.length) setRunId(Math.max(...runs.map((x) => x.id)));
       router.push("/simulation/");
     } catch (e) { setMsg(String(e)); }
     setBusy("");
@@ -157,7 +191,7 @@ export default function Studio() {
           </Card>
           <Card title="5. Approve and run">
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
-              I checked the fields. Results are simulated screening evidence, not survey data.</label>
+              I checked the fields. Results are simulated screening evidence, not survey data.{flagged && " A person has reviewed the flagged brief."}</label>
             <Btn className="mt-3 w-full justify-center" disabled={!approved || !!busy || offline || f.scenarios.length < 1} onClick={run}><Play size={14} />Run study</Btn>
             {busy && <p className="mt-2 text-xs text-brand">{busy}</p>}
           </Card>
