@@ -314,3 +314,9 @@ class NextTestApprove(Schema):
     candidate_id: str
     approved_by: Optional[Id] = None
     engine: Literal["auto", "llm", "rules"] = "auto"
+
+class Upload(Schema):
+    id: Id
+    media_type: Literal["image/png", "image/jpeg", "image/webp"]
+    bytes: int
+    sha256: str
