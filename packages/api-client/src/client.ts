@@ -79,13 +79,49 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
       run: (runId: string) => call<V1.SimulationRun>(`/api/v1/runs/${runId}`),
       cancel: (runId: string) => call<V1.SimulationRun>(`/api/v1/runs/${runId}/cancel`, {}),
       eventsUrl: (runId: string, after = -1) => `${baseUrl}/api/v1/runs/${runId}/events?after=${after}`,
-      reportUrl: (reportId: string) => `${baseUrl}/api/v1/reports/${reportId}/download`,
+      reportUrl: (reportId: string, format: "html" | "xlsx" | "pptx" = "html") =>
+        `${baseUrl}/api/v1/reports/${reportId}/download?format=${format}`,
+      // Run-picker ids are legacy ids; council, next test, futures and reports need the v1 run behind them.
+      runForLegacy: (legacyId: number) => call<V1.SimulationRun>(`/api/v1/legacy-runs/${legacyId}/run`),
+      council: (runId: string) => call<V1.CouncilReport>(`/api/v1/runs/${runId}/council`),
+      nextTest: (runId: string) => call<V1.NextTestProposal>(`/api/v1/runs/${runId}/next-test`),
+      approveNextTest: (runId: string, candidateId: string, engine: "auto" | "llm" | "rules" = "auto") =>
+        call<V1.SimulationRun>(`/api/v1/runs/${runId}/next-test/approve`, { candidate_id: candidateId, engine }),
+      futures: (runId: string, body: V1.FuturesRequest = {}) => call<Futures>(`/api/v1/runs/${runId}/futures`, body),
+      createReport: (runId: string) => call<V1.Report>(`/api/v1/runs/${runId}/reports`, {}),
+      trustCenter: () => call<TrustCenter>("/api/v1/trust/center"),
     },
     runStudy: (study: StudyInput) => {
       if (offline) throw new ApiError(0, "Backend offline: start the API to run a new study");
       return call<Run>("/api/study", study);
     },
   };
+}
+
+// Responses passed through from M3 (futures) and M2 (trust center); only the fields the app reads are typed.
+export interface FutureRow {
+  future: string; name: string; label: string; status: string; changed_assumptions: string[];
+  stated_intent_pct: number; interest_pct: number; ci: [number, number]; vs_baseline?: Record<string, number> | null;
+  top_objection?: string | null; magnitude?: number | string | null;
+  sensitivity?: { points: { magnitude: number; stated_intent_pct: number }[]; unit: string; pts_per_unit: number | null; method: string };
+}
+export interface Futures {
+  futures: FutureRow[]; label: string; disclaimer: string; baseline_stated_intent_pct: number;
+  range_pts: [number, number] | null; most_harmful: string | null; most_helpful: string | null;
+}
+export interface TrustCenter {
+  benchmark: { questions_total: number; questions_scorable: number; source: string; split_rule: string; tuning_rule: string };
+  benchmark_results: {
+    headline: { mean_absolute_error: number; within_tolerance: number; within_tolerance_share: number; worst_question: string; worst_error: number };
+    questions: { key: string; question: string; response: string; observed: number; predicted: number; absolute_error: number;
+      within_tolerance: boolean; tolerance: number; scored: boolean; reason: string | null }[];
+  };
+  confidence: { ceiling?: { cap: string; reasons: string[] }; rubric: { version: string; scoring: string } };
+  bias_audit: { findings: { id: string; area: string; severity: string; status: string; finding: string; fix: string; owner: string }[]; open_findings: unknown[]; document: string };
+  data_safety: { automated_passed: boolean; failed: unknown[]; manual_outstanding: unknown[]; label: string };
+  human_validation: { studies_recorded: number; state: string };
+  calibration: { holdout_untouched: boolean };
+  limitations: string[];
 }
 
 export type ApiClient = ReturnType<typeof createClient>;
