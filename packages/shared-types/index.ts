@@ -165,6 +165,46 @@ export interface CostMetadata {
   first_error?: string | null;
 }
 
+export interface CouncilEvidence {
+  fact: string;
+  value: unknown;
+  /** Scenario the fact was read from */
+  ref?: string | null;
+}
+
+/** One analytical lens of the Adversarial Consumer Council (M1-14). A way of reading the evidence, not a measured population segment. */
+export interface CouncilLens {
+  lens: string;
+  label: string;
+  is_population_segment?: false;
+  argument: string;
+  evidence: CouncilEvidence[];
+  /** Rule: >= 30 high, >= 15 medium, on the share of agents affected (%); household budget lens: the larger of that and the poorest-richest quintile gap in stated intent (points) */
+  severity: "low" | "medium" | "high";
+  worded_by?: "rules" | "llm";
+}
+
+export interface CouncilObjection {
+  objection: string;
+  scenario: string;
+  /** Share of agents in that scenario, final round */
+  pct: number;
+}
+
+export interface CouncilReport {
+  run_id: string;
+  /** The scenario with the highest stated intent */
+  scenario_reviewed: string;
+  lenses: CouncilLens[];
+  strongest_objections: CouncilObjection[];
+  failure_conditions: string[];
+  contradictory_evidence: string[];
+  unanswered_questions: string[];
+  disproving_experiments: string[];
+  note?: string;
+  llm_usage?: Record<string, unknown> | null;
+}
+
 export interface DataCoverage {
   /** Checksum of every engine input file */
   dataset_version: string;
