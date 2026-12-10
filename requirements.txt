@@ -6,3 +6,4 @@ httpx
 pytest
 sqlalchemy>=2.0
 alembic>=1.13
+langgraph>=1.0,<2
