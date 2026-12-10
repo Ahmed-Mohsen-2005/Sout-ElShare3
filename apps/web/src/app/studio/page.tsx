@@ -14,10 +14,10 @@ const DEFAULT: StudyInput = {
   scenarios: [{ name: "Baseline: 10 EGP", price: 10, discount_pct: 0, channel: null, message: "" }, { name: "Lower fee: 5 EGP", price: 5, discount_pct: 0, channel: null, message: "" }],
 };
 
-const inp = "w-full rounded-md border border-line bg-panel px-2 py-1.5 text-sm";
+const inp = "w-full min-w-0 rounded-md border border-line bg-panel px-3 py-2 text-[13.5px] shadow-card outline-none transition-colors placeholder:text-faint hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15";
 
 function Field({ label, children, status }: { label: string; children: React.ReactNode; status?: "assumption" | "derived" }) {
-  return <label className="block text-xs text-muted"><span className="flex items-center gap-1">{label}{status && <Prov status={status} />}</span><div className="mt-1 text-ink">{children}</div></label>;
+  return <label className="block text-[12.5px] font-medium text-muted"><span className="flex items-center justify-between gap-2">{label}{status && <Prov status={status} />}</span><div className="mt-1.5 font-normal text-ink">{children}</div></label>;
 }
 
 export default function Studio() {
@@ -71,8 +71,8 @@ export default function Studio() {
     <>
       <PageHeader title="Research Studio" sub="Describe the offer in Arabic, English or Franco. The brief agent fills the study; you check, edit, approve and run." />
       {offline && <div className="mb-4 border-s-2 border-accent bg-panel p-3 text-sm">The API is offline, so parsing and running are disabled. Start it with <code>uvicorn services.api.app.main:app --port 8000</code>. The other screens show the cached demo run.</div>}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
           <Card title="1. Brief">
             <textarea dir="auto" className={`${inp} ar h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} />
             <div className="mt-2 flex items-center gap-3">
@@ -81,7 +81,7 @@ export default function Studio() {
             </div>
           </Card>
           <Card title="2. Study fields (editable)">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3">
               <Field label="Product / service"><input className={inp} dir="auto" value={f.product} onChange={(e) => set("product", e.target.value)} /></Field>
               <div className="md:col-span-2"><Field label="Business question"><input className={inp} value={f.business_question} onChange={(e) => set("business_question", e.target.value)} /></Field></div>
               <Field label="Spending category">
@@ -102,7 +102,7 @@ export default function Studio() {
             </div>
           </Card>
           <Card title="3. Audience and sample plan">
-            <div className="grid gap-3 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-4">
               <Field label="Governorate">
                 <select className={inp} value={f.governorate} onChange={(e) => set("governorate", e.target.value)}>
                   {meta.data?.governorates.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}
@@ -139,7 +139,7 @@ export default function Studio() {
             </table>
           </Card>
         </div>
-        <div className="space-y-4 lg:col-span-4">
+        <div className="space-y-6 lg:col-span-4">
           <Card title="Hypotheses">
             <p className="text-sm text-muted">The study designer agent (M1-09) will propose hypotheses here. For now the scenario matrix states them: each alternative tests whether its changed variable moves stated intent versus the baseline.</p>
           </Card>
