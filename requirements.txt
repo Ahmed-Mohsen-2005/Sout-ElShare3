@@ -6,3 +6,5 @@ httpx
 pytest
 sqlalchemy>=2.0
 alembic>=1.13
+python-pptx>=1.0
+openpyxl>=3.1

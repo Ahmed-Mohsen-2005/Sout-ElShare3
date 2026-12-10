@@ -2140,6 +2140,7 @@
           "reports"
         ],
         "summary": "Download Report",
+        "description": "html: the 15-section report. xlsx / pptx: workbook and slides built from the run's stored results (M1-13).",
         "operationId": "download_report_api_v1_reports__report_id__download_get",
         "parameters": [
           {
@@ -2166,11 +2167,12 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
+              "application/json": {
+                "schema": {}
+              },
+              "text/html": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "application/vnd.openxmlformats-officedocument.presentationml.presentation": {}
             }
           },
           "501": {
