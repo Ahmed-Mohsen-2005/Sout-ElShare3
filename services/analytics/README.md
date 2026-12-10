@@ -40,3 +40,12 @@ per 1,000 people reached; without unit or fixed costs, margin, break-even and pr
 cases use the stated-intent 95% bounds and an assumed conversion range. The readiness checklist's best verdict is
 "ready for a real-world test (not for launch)". Outputs carry status `assumption` and say they are not a market forecast.
 `run_scenarios(..., assumptions=...)` returns `business` next to `comparison`.
+
+## Decision Evidence Graph (M3-09, `evidence.py`)
+`evidence_graph(run_id, people, run_scenarios_result, context)` returns an `EvidenceGraph`-shaped dict covering
+every evidence kind of blueprint 5.4 (question, scenarios, population, data sources, model versions, segments,
+simulated personas and reactions, social changes, model outputs, stability, validation, assumptions) and
+structured `recommendations`, each with its own `recommendation` node and `supports` / `contradicts` / `uses` /
+`tested_in` edges. Recommendation text is generated from the same numbers that sit on its linked nodes (tested).
+Validation nodes stay `missing` until real data exists. `why(graph, recommendation_id)` returns the sub-graph
+for the "Why this recommendation?" view. `recommend()` in `analysis.py` keeps the legacy plain strings.
