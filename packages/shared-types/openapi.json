@@ -1513,6 +1513,291 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/playback": {
+      "post": {
+        "tags": [
+          "control room"
+        ],
+        "summary": "Create Playback",
+        "operationId": "create_playback_api_v1_runs__run_id__playback_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackCreate",
+                "default": {
+                  "speed": 20.0,
+                  "paused": false,
+                  "start_after": -1
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/playback/{session_id}": {
+      "post": {
+        "tags": [
+          "control room"
+        ],
+        "summary": "Control Playback",
+        "operationId": "control_playback_api_v1_runs__run_id__playback__session_id__post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackControl"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "control room"
+        ],
+        "summary": "Get Playback",
+        "operationId": "get_playback_api_v1_runs__run_id__playback__session_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/playback/{session_id}/events": {
+      "get": {
+        "tags": [
+          "control room"
+        ],
+        "summary": "Playback Events",
+        "description": "Events at the session's speed, honouring pause and steps. With close_when_idle the stream ends when\nnothing can be sent (paused with no steps left, or caught up with a finished run).",
+        "operationId": "playback_events_api_v1_runs__run_id__playback__session_id__events_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "close_when_idle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Close When Idle"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paced Server-Sent Events",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/snapshot": {
+      "get": {
+        "tags": [
+          "control room"
+        ],
+        "summary": "Snapshot",
+        "description": "Every agent's decision and reason in one scenario at one round (replay jump for stored runs).",
+        "operationId": "snapshot_api_v1_runs__run_id__snapshot_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "scenario_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "round_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Round Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trust/overview": {
       "get": {
         "tags": [
@@ -1833,6 +2118,51 @@
         ],
         "title": "AgentReaction",
         "type": "object"
+      },
+      "AgentSnapshot": {
+        "properties": {
+          "persona_id": {
+            "type": "string",
+            "title": "Persona Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "intent": {
+            "type": "integer",
+            "title": "Intent"
+          },
+          "objections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Objections"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "influenced_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Influenced By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "persona_id",
+          "decision",
+          "intent",
+          "objections",
+          "reason",
+          "influenced_by"
+        ],
+        "title": "AgentSnapshot"
       },
       "AnalysisResult": {
         "properties": {
@@ -3836,6 +4166,162 @@
         "title": "PipelineState",
         "description": "Explicit state passed between orchestrator nodes (M1-07); saved after every node."
       },
+      "PlaybackControl": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "step",
+              "replay",
+              "seek",
+              "speed"
+            ],
+            "title": "Action"
+          },
+          "steps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "description": "For step: how many events, or rounds with unit=round",
+            "default": 1
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "event",
+              "round"
+            ],
+            "title": "Unit",
+            "default": "event"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq",
+            "description": "For seek: continue after this event seq"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PlaybackControl"
+      },
+      "PlaybackCreate": {
+        "properties": {
+          "speed": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Speed",
+            "description": "Events per second while playing",
+            "default": 20
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "default": false
+          },
+          "start_after": {
+            "type": "integer",
+            "minimum": -1.0,
+            "title": "Start After",
+            "description": "Start after this event seq (-1 = from the beginning)",
+            "default": -1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlaybackCreate"
+      },
+      "PlaybackState": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "playing",
+              "paused"
+            ],
+            "title": "State"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "Seq of the last event delivered"
+          },
+          "speed": {
+            "type": "number",
+            "title": "Speed"
+          },
+          "pending_steps": {
+            "type": "integer",
+            "title": "Pending Steps"
+          },
+          "step_unit": {
+            "type": "string",
+            "enum": [
+              "event",
+              "round"
+            ],
+            "title": "Step Unit"
+          },
+          "latest_seq": {
+            "type": "integer",
+            "title": "Latest Seq"
+          },
+          "run_status": {
+            "type": "string",
+            "title": "Run Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "run_id",
+          "state",
+          "cursor",
+          "speed",
+          "pending_steps",
+          "step_unit",
+          "latest_seq",
+          "run_status"
+        ],
+        "title": "PlaybackState",
+        "description": "Control-room playback over a run's stored events (live or finished run). Playback never passes the\nlatest event the engine has produced."
+      },
       "PopulationPreview": {
         "properties": {
           "n": {
@@ -4281,6 +4767,43 @@
           "title"
         ],
         "title": "ReportSection"
+      },
+      "RoundSnapshot": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "round_number": {
+            "type": "integer",
+            "title": "Round Number"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RoundStat"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSnapshot"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "scenario_id",
+          "round_number",
+          "stats",
+          "agents"
+        ],
+        "title": "RoundSnapshot",
+        "description": "State of one scenario at one round, from stored reactions (replay jump)."
       },
       "RoundStat": {
         "properties": {
