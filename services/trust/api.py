@@ -14,6 +14,12 @@ from services.trust import (benchmarks, bias_audit, claims, confidence, dashboar
 
 router = APIRouter(prefix="/api/v1/trust", tags=["trust"])
 
+# GET /trust/overview, GET /trust/benchmarks and POST /trust/evaluations belong to the versioned
+# contract M1 owns (services/api/app/api/v1/trust_reports.py), where they are placeholders that
+# name M2-01, M2-09 and M2-10. These paths sit beside them instead of shadowing them; M1 should
+# consider pointing the placeholders at dashboard.overview(), benchmarks.split_card() and
+# evaluation.run() now that those exist.
+
 
 class EvaluationBody(BaseModel):
     n: int = Field(400, ge=50, le=2000)
@@ -42,13 +48,13 @@ class SegmentConfidenceBody(BaseModel):
     subgroup_gap: Optional[float] = None
 
 
-@router.get("/overview")
+@router.get("/center")
 def overview():
     """Everything the Trust & Validation Center shows (M2-13)."""
     return dashboard.overview()
 
 
-@router.get("/benchmarks")
+@router.get("/benchmark-suite")
 def benchmark_suite():
     """The hold-out suite and how the split was made (M2-09)."""
     return benchmarks.split_card()

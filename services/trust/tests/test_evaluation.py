@@ -169,14 +169,47 @@ def test_the_trust_agent_passes_a_report_whose_claims_all_trace_to_the_run(run_a
     assert a["checks"]["claims"]["claims_checked"] > 50
 
 
+def invented_percentage(run) -> float:
+    """A percentage this run does not contain, and cannot be a rounding of one it does.
+
+    Hard-coding a number here would make the test depend on luck: a fabricated 88.7% that happens
+    to sit within rounding distance of a real 89% is a supported claim, correctly. The mechanism
+    under test is "a number with no stored source fails the report", so the test asks the index
+    for a number with no stored source.
+    """
+    stored = claims._numbers_in(run)
+    for tenth in range(1, 1000):
+        value = tenth / 10
+        if claims._match(value, stored, 0.5, "%") is None:
+            return value
+    raise AssertionError("every percentage between 0.1 and 99.9 traces to this run")
+
+
 def test_a_claim_with_no_stored_source_fails_the_report(run_and_report, ev):
     """The acceptance criterion of M2-12."""
     run, html = run_and_report
-    doctored = html + "<p>Stated intent reached 91.3% among rural women.</p>"
+    invented = invented_percentage(run)
+    doctored = html + f"<p>Stated intent reached {invented}% among rural women.</p>"
     a = claims.audit(run, doctored, ev)
     assert a["passed"] is False and "claims" in a["failed_checks"]
     assert a["checks"]["claims"]["unsupported_count"] >= 1
-    assert any(u["value"] == 91.3 for u in a["checks"]["claims"]["unsupported"])
+    assert any(u["value"] == invented for u in a["checks"]["claims"]["unsupported"])
+
+
+def test_a_fabrication_within_rounding_distance_of_a_real_figure_is_not_flagged(run_and_report, ev):
+    """The limit of this check, stated rather than hidden.
+
+    The Trust Agent matches numbers, so it cannot tell a fabricated 88.7% from a rounding of a
+    real 89%. It catches invention, not a near miss, and the report says so.
+    """
+    run, html = run_and_report
+    stored = claims._numbers_in(run)
+    near = next((round(v - 0.3, 1) for v, paths in stored.items()
+                 if 1 < v < 100 and any("_pct" in p for p in paths)), None)
+    if near is None:
+        pytest.skip("this run has no percentage figure to sit next to")
+    a = claims.check_text(html + f"<p>Intent hit {near}% in Aswan.</p>", run)
+    assert not any(u["value"] == near for u in a["unsupported"])
 
 
 def test_forbidden_phrases_are_caught(run_and_report, ev):
@@ -263,9 +296,9 @@ def test_reproducibility_lists_what_a_replay_needs():
 
 # --------------------------------------------------------------------------- endpoints
 def test_trust_endpoints_return_real_numbers():
-    o = c.get("/api/v1/trust/overview").json()
+    o = c.get("/api/v1/trust/center").json()
     assert o["benchmark_results"]["headline"]["mean_absolute_error"] is not None
-    assert c.get("/api/v1/trust/benchmarks").json()["questions_total"] >= 20
+    assert c.get("/api/v1/trust/benchmark-suite").json()["questions_total"] >= 20
     ev = c.get("/api/v1/trust/evaluations").json()
     assert ev["questions_scored"] >= 10
     assert c.get("/api/v1/trust/confidence/rubric").json()["rubric"]["version"] == "v2"
@@ -278,8 +311,9 @@ def test_the_audit_endpoint_fails_a_doctored_report():
     html = c.get(f"/api/runs/{run['run_id']}/report").text
     ok = c.post("/api/v1/trust/audit", json={"run": run, "text": html}).json()
     assert ok["passed"] is True
+    invented = invented_percentage(run)
     bad = c.post("/api/v1/trust/audit",
-                 json={"run": run, "text": html + "<p>Intent hit 88.7% in Aswan.</p>"}).json()
+                 json={"run": run, "text": html + f"<p>Intent hit {invented}% in Aswan.</p>"}).json()
     assert bad["passed"] is False
     assert c.post("/api/v1/trust/audit", json={"run": {}, "text": ""}).status_code == 400
 

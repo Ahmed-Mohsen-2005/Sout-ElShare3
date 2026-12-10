@@ -16,6 +16,10 @@ from services.population.sampling import AudienceDefinition
 
 router = APIRouter(prefix="/api/v1/population", tags=["population"])
 
+# Paths here never collide with the versioned contract M1 owns in services/api/app/api/v1/.
+# GET /population/coverage and POST /population/preview are M1's; the richer registry and audience
+# endpoints below sit beside them under their own names rather than shadowing them.
+
 MAX_PREVIEW_N = 1000
 
 
@@ -62,7 +66,7 @@ class SaveBody(BaseModel):
     notes: str = ""
 
 
-@router.get("/coverage")
+@router.get("/registry")
 def coverage():
     """Data registry and ingestion status: what the Trust Center and the Explorer show (M2-01)."""
     cov = registry.coverage()
@@ -77,13 +81,13 @@ def filters():
     return audiences.filter_options()
 
 
-@router.post("/coverage/check")
+@router.post("/registry/check")
 def coverage_check(body: AudienceBody):
     """How much of the population an audience is, and whether it can carry a claim (M2-05)."""
     return sampling.coverage(body.to_audience())
 
 
-@router.post("/preview")
+@router.post("/audience/preview")
 def preview(body: PreviewBody):
     """Population Explorer payload for one audience (M2-08)."""
     try:
@@ -93,7 +97,7 @@ def preview(body: PreviewBody):
         raise HTTPException(400, str(e))
 
 
-@router.post("/compare")
+@router.post("/audience/compare")
 def compare(body: CompareBody):
     """Two audience definitions side by side, same seed and method (M2-08)."""
     try:

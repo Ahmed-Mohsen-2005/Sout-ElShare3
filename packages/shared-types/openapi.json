@@ -2944,6 +2944,56 @@
             "type": "string",
             "title": "Rubric",
             "description": "Rubric version, e.g. 'v1'"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Of",
+            "description": "Points available, so `points` reads as a fraction"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "What was scored: 'scenario', 'segment' or 'question'"
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks",
+            "description": "Each rubric check: whether it passed, and why"
+          },
+          "ceiling": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling",
+            "description": "Cap the evidence puts on the label, with its reason"
           }
         },
         "additionalProperties": false,
@@ -4396,6 +4446,53 @@
               }
             ],
             "title": "Url"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "derived",
+                  "modelled",
+                  "generated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer",
+            "description": "How the value came to exist, from source data to generator"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "How much weight this fact carries"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing",
+            "description": "True when no source gives this fact; shown as missing, never filled in"
           }
         },
         "additionalProperties": false,

@@ -220,7 +220,19 @@ Update at the daily sync. Status: todo, doing, review, done, blocked.
 |---|---|---|---|
 | M3-04 (scenario engine v1: N scenarios, price/discount/channel/message, changed variables, repeats) | done 10 Dec, first version | done | main |
 | M3-03 (interest / stated intent / modelled conversion / actual purchases) | done 10 Dec | done | main |
-| M2-11 (confidence rubric v1, see docs/methodology/confidence.md; replace with benchmark-based version) | v1 10 Dec | doing | main |
+| M2-01 / M2-02 / M2-03 (data registry, ingestion pipeline with weights and design effect, data dictionary) | M2 | done (microdata path tested on fixtures; waits on the ERF licence) | m2/M2-01-03-registry-ingestion |
+| M2-04 / M2-05 (weighted sampling engine, audience filters, coverage warnings) | M2 | done | m2/M2-04-05-sampling-filters |
+| M2-06 / M2-07 (persona engine v2, survey-grounded attitudes, immutable state, memory and replay) | M2 | done | m2/M2-06-07-persona-engine-v2 |
+| M2-08 (population preview, saved audiences, audience comparison) | M2 | done | m2/M2-08-population-preview |
+| M2-09 / M2-10 (Arab Barometer Wave IX hold-out, evaluation runner, metrics chosen for the data) | M2 | done: MAE 8.3 pts, 4 of 13 inside the survey MoE | m2/M2-09-13-trust-validation |
+| M2-11 (confidence rubric v2, benchmark-based, with ceilings) | M2 | done, replaces v1 | m2/M2-09-13-trust-validation |
+| M2-12 / M2-13 (Trust Agent claim checking, Trust Center dashboard) | M2 | done | m2/M2-09-13-trust-validation |
+| M2-14 (CPI vintage handling: both vintages on every money figure) | M2 | done | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-15 (sensitivity suite, calibration procedure) | M2 | done; ranking stable, level unstable below 400 agents | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-16 (methodology and data-governance docs) | M2 | done | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-17 (bias audit, Egyptian Arabic review) | M2 | done; B-05 open and owned by M3 (see docs/methodology/bias-audit.md) | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-18 (human validation loop) | M2 | scaffolding done; no human study has been run, so no comparison is stored | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-19 (data-safety checklist) | M2 | 9 automated items pass; 5 manual items outstanding, DS-13 legal review blocks commercial use | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M1-11 / M1-12 (decision report, 15 sections, browser print to PDF; server-side PDF still open) | v1 10 Dec | doing | main |
 | 3 word-of-mouth rounds by default | done 10 Dec | done | main |
 | (copy task IDs from section 5 as they start) | | | |

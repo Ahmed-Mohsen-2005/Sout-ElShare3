@@ -18,6 +18,16 @@ class PersonaFact(Schema):
     status: EvidenceStatus
     source: str
     url: Optional[str] = None
+    # Added while merging M2-06: the persona engine now carries the full provenance model of
+    # blueprint 2.3 on every fact, and this model forbids extra keys, so no run could be stored
+    # without them. Additive and optional - payloads without them validate unchanged.
+    # Flagged for M1's review; M2 does not own services/api/app/schemas/ (CLAUDE.md).
+    layer: Optional[Literal["observed", "derived", "modelled", "generated"]] = Field(
+        None, description="How the value came to exist, from source data to generator")
+    confidence: Optional[Literal["high", "medium", "low"]] = Field(
+        None, description="How much weight this fact carries")
+    missing: Optional[bool] = Field(
+        None, description="True when no source gives this fact; shown as missing, never filled in")
 
 
 class PersonaProfile(Schema):

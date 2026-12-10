@@ -36,7 +36,7 @@ import re
 from services.population import attitudes, personas
 from services.population.data_sources import NATIONAL
 from services.population.personas import build_population
-from services.simulation.simulate import rules_first_reaction, run_variant
+from services.simulation.simulate import first_reaction, run_variant
 
 BIAS_AUDIT_VERSION = "bias-audit-1"
 
@@ -200,17 +200,16 @@ def _counterfactual(p: dict, dimension: str) -> dict:
 
 def text_findings(people: list, brief: dict) -> dict:
     """Counterfactual probe: change one group membership, keep everything else, compare the line."""
-    import random as _random
     rows = _reasons(people, brief)
     seen = collections.Counter(_template(r["text"]) for r in rows)
     swaps = []
     for dim in ("gender", "region", "class"):
         for r in rows:
             p = r["persona"]
-            rng = _random.Random(int(p["id"][2:]) * 7919 + 11)
-            mine = _template(rules_first_reaction(p, brief, rng)["reason"])
-            rng = _random.Random(int(p["id"][2:]) * 7919 + 11)
-            theirs = _template(rules_first_reaction(_counterfactual(p, dim), brief, rng)["reason"])
+            # first_reaction derives every random draw from the agent id and the seed, so the two
+            # calls differ only in the attribute being swapped
+            mine = _template(first_reaction(p, brief, 11)[0]["reason"])
+            theirs = _template(first_reaction(_counterfactual(p, dim), brief, 11)[0]["reason"])
             if mine != theirs:
                 swaps.append({"dimension": dim, "agent": p["id"], "as_is": mine, "if_swapped": theirs})
     by_dim = collections.Counter(s["dimension"] for s in swaps)
@@ -329,19 +328,23 @@ def register() -> list:
                 "shapes wording only and can never change a computed number.",
          "owner": "M2"},
         {"id": "B-05", "area": "simulation", "severity": "high", "status": "open",
-         "finding": "services/simulation/simulate.py:_reason reaches the time-saving reason "
-                    "('I work and my time is short') only through p['employed_woman']. An employed "
-                    "man with the same job, hours and household gets the generic line. The "
-                    "generator is asserting that time pressure is a women's reason.",
-         "fix": "Requested of M3: gate that branch on employment, not on employment and gender. "
-                "M2 may not edit services/simulation/ (CLAUDE.md). The audit fails while it stands.",
+         "finding": "services/simulation/consumers/templates.py:82 reaches the time-saving reason "
+                    "('I work and my time is short') only through p['employed_woman'], and "
+                    "services/simulation/behavior/model.py scores the time_saving motivation and "
+                    "the online-channel fit on the same flag. An employed man with the same job, "
+                    "hours and household gets the generic line. The generator is asserting that "
+                    "time pressure is a women's reason.",
+         "fix": "Requested of M3: gate those on employment, not on employment and gender, or "
+                "label the gendered time-poverty assumption with a source. M2 may not edit "
+                "services/simulation/ (CLAUDE.md). The audit fails while it stands.",
          "owner": "M3"},
-        {"id": "B-06", "area": "simulation", "severity": "medium", "status": "open",
-         "finding": "services/simulation/simulate.py:_objection returns 'trust_quality' for every "
-                    "agent aged 50 or over and 'price_too_high' for everyone else, so distrust of "
-                    "a new product is modelled as a property of being older.",
-         "fix": "Requested of M3: make the objection depend on the offer and the agent's "
-                "circumstances, or label the age rule as an assumption with a source.",
+        {"id": "B-06", "area": "simulation", "severity": "medium", "status": "fixed",
+         "finding": "The first version of the simulation returned the 'trust_quality' objection "
+                    "for every agent aged 50 or over and 'price_too_high' for everyone else, so "
+                    "distrust of a new product was modelled as a property of being older.",
+         "fix": "Fixed by M3 in behaviour model 2: objections are now scored from the offer and "
+                "the agent's own trust, price and access scores, and no age threshold decides "
+                "one. Re-checked after merging their work.",
          "owner": "M3"},
         {"id": "B-07", "area": "benchmark", "severity": "medium", "status": "accepted",
          "finding": "The Wave IX hold-out shows a real gender gap on the top-challenge item (67% "

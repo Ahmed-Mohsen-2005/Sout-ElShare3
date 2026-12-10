@@ -113,7 +113,7 @@ def test_a_saved_audience_needs_a_name():
 
 # --------------------------------------------------------------------------- endpoints
 def test_coverage_endpoint_backs_the_trust_center_dataset_registry():
-    j = c.get("/api/v1/population/coverage").json()
+    j = c.get("/api/v1/population/registry").json()
     assert j["counts"]["total"] >= 8
     assert j["microdata_available"] is False
     assert j["sampling_method"] == "calibrated_aggregate"
@@ -128,7 +128,7 @@ def test_filters_endpoint_marks_modelled_filters():
 
 
 def test_preview_endpoint_backs_the_population_explorer():
-    r = c.post("/api/v1/population/preview", json={"audience": {"governorate": "giza"}, "n": 50})
+    r = c.post("/api/v1/population/audience/preview", json={"audience": {"governorate": "giza"}, "n": 50})
     assert r.status_code == 200
     j = r.json()
     assert j["n"] == 50 and j["distributions"]["Area"]
@@ -136,7 +136,7 @@ def test_preview_endpoint_backs_the_population_explorer():
 
 
 def test_compare_endpoint_returns_both_sides():
-    r = c.post("/api/v1/population/compare", json={
+    r = c.post("/api/v1/population/audience/compare", json={
         "a": {"governorate": "cairo"}, "b": {"governorate": "sohag"}, "n": 40})
     assert r.status_code == 200
     j = r.json()
@@ -146,11 +146,11 @@ def test_compare_endpoint_returns_both_sides():
 
 
 def test_bad_audiences_are_rejected_with_a_reason():
-    r = c.post("/api/v1/population/preview", json={"audience": {"governorate": "atlantis"}, "n": 20})
+    r = c.post("/api/v1/population/audience/preview", json={"audience": {"governorate": "atlantis"}, "n": 20})
     assert r.status_code == 400 and "governorate" in r.text
-    r = c.post("/api/v1/population/preview", json={"audience": {"education": ["phd"]}, "n": 20})
+    r = c.post("/api/v1/population/audience/preview", json={"audience": {"education": ["phd"]}, "n": 20})
     assert r.status_code == 400
-    assert c.post("/api/v1/population/preview", json={"audience": {}, "n": 100000}).status_code == 422
+    assert c.post("/api/v1/population/audience/preview", json={"audience": {}, "n": 100000}).status_code == 422
 
 
 def test_saved_audience_endpoints_round_trip():

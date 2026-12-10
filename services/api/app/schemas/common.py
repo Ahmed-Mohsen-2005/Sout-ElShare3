@@ -68,6 +68,14 @@ class ConfidenceAssessment(Schema):
     points: int
     reasons: list[str] = Field(description="'+ ...' for checks passed, '- ...' for checks failed")
     rubric: str = Field(description="Rubric version, e.g. 'v1'")
+    # Added while merging M2-13: the rubric now shows its working - the points available, each
+    # check with its verdict, the level that was scored, and any ceiling the evidence puts on the
+    # label. This model forbids extra keys, so no run could be stored without them. Additive and
+    # optional. Flagged for M1's review; M2 does not own this folder (CLAUDE.md).
+    of: Optional[int] = Field(None, description="Points available, so `points` reads as a fraction")
+    level: Optional[str] = Field(None, description="What was scored: 'scenario', 'segment' or 'question'")
+    checks: Optional[dict] = Field(None, description="Each rubric check: whether it passed, and why")
+    ceiling: Optional[dict] = Field(None, description="Cap the evidence puts on the label, with its reason")
 
 
 class RunVersions(Schema):

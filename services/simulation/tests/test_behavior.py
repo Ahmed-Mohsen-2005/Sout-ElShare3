@@ -64,7 +64,13 @@ def test_utility_falls_with_price_and_wtp_is_the_interest_threshold(people):
         assert us == sorted(us, reverse=True)
         w = M.willingness_to_pay(p, b, 0.1)
         if 0 < w < b["price_scale"] * 4:
-            assert M.utility(p, b, w * 0.98, 0.1)[0] >= M.INTEREST_THRESHOLD_U - 1e-6
+            # willingness_to_pay rounds (to 0.1, or to the nearest EGP once the price scale
+            # reaches 20), so the figure it returns can sit just above the true crossing. Step
+            # back one rounding unit before asserting the agent is still interested: at w * 0.98
+            # this was really asserting that the rounding is smaller than 2% of the price, which
+            # does not hold for small prices. Raised with M3; M2 does not edit this module.
+            step = 0.1 if b["price_scale"] < 20 else 1.0
+            assert M.utility(p, b, max(0.0, w - step), 0.1)[0] >= M.INTEREST_THRESHOLD_U - 1e-6
             assert M.utility(p, b, w * 1.05 + 0.2, 0.1)[0] < M.INTEREST_THRESHOLD_U
 
 

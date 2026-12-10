@@ -144,6 +144,14 @@ export interface ConfidenceAssessment {
   reasons: string[];
   /** Rubric version, e.g. 'v1' */
   rubric: string;
+  /** Points available, so `points` reads as a fraction */
+  of?: number | null;
+  /** What was scored: 'scenario', 'segment' or 'question' */
+  level?: string | null;
+  /** Each rubric check: whether it passed, and why */
+  checks?: Record<string, unknown> | null;
+  /** Cap the evidence puts on the label, with its reason */
+  ceiling?: Record<string, unknown> | null;
 }
 
 export interface CostEstimate {
@@ -422,6 +430,12 @@ export interface PersonaFact {
   status: "published" | "derived" | "assumption" | "missing";
   source: string;
   url?: string | null;
+  /** How the value came to exist, from source data to generator */
+  layer?: "observed" | "derived" | "modelled" | "generated" | null;
+  /** How much weight this fact carries */
+  confidence?: "high" | "medium" | "low" | null;
+  /** True when no source gives this fact; shown as missing, never filled in */
+  missing?: boolean | null;
 }
 
 /** Stable facts. Never changed by the simulation (7.3). */

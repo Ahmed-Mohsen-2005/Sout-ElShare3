@@ -158,11 +158,16 @@ def test_every_finding_says_what_was_done_and_who_owns_it():
 
 
 def test_findings_in_another_members_folder_are_raised_not_silently_edited():
+    """A finding in M3's folder stays theirs: M2 records it and may not patch it (CLAUDE.md).
+
+    B-06 has since been fixed by M3 and is kept in the register as fixed; B-05 is still open.
+    """
     sim = [f for f in B.register() if f["area"] == "simulation"]
     assert sim, "the audit found nothing in the simulation; check the probe still runs"
     for f in sim:
         assert f["owner"] == "M3"
-        assert f["status"] == "open"
+        assert f["status"] in {"open", "fixed"}
+    assert any(f["status"] == "open" for f in sim), "B-05 is still open in M3's folder"
 
 
 def test_the_audit_never_claims_to_prove_fairness():

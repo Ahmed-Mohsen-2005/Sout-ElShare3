@@ -70,18 +70,32 @@ IGNORE_EXACT = {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12
 # Model internals a report never quotes as a finding. A run carries one attitude probability and
 # one state score per persona, so leaving them in the index would let almost any percentage find a
 # "source" by coincidence and the check would stop catching anything.
-PATH_EXCLUDED = re.compile(r"^personas\[\d+\]\.(attitudes|state)\b")
+# Model internals are not quotable sources. A report sentence must trace to a result a reader
+# could see - a summary, a measure, a benchmark row - not to one agent's internal utility score or
+# one edge weight in the social graph. Without this the index holds tens of thousands of numbers
+# and almost any percentage finds a coincidental match, which would make the Trust Agent useless.
+PATH_EXCLUDED = re.compile(
+    r"^personas\[\d+\]\.(attitudes|state|tone|facts|money|weight)\b"
+    r"|^variants\[\d+\]\.rounds\[\d+\]\.[^.]+\.(scores|objections|motivations|info_needs|drivers"
+    r"|traits|state|raw_intent|wtp_egp|intent)\b"
+    r"|\bsocial_graph\.(edges|nodes)\b"
+    r"|^run_data\.sources\b")
 
 
 def _numbers_in(value, path: str = "", out: dict | None = None) -> dict:
-    """Every number a report could legitimately be quoting, with the path it came from."""
+    """Every number a report could legitimately be quoting, with every path it came from.
+
+    One value usually sits at several paths. Keeping only the first would let an unrelated path
+    (an agent's age, say) stand in for the real one and then fail the percentage filter in
+    `_quotable`, so every path is kept and a claim is supported if any of them could hold it.
+    """
     out = {} if out is None else out
     if path and PATH_EXCLUDED.match(path):
         return out
     if isinstance(value, bool):
         return out
     if isinstance(value, (int, float)):
-        out.setdefault(round(float(value), 4), path)
+        out.setdefault(round(float(value), 4), []).append(path)
         return out
     if isinstance(value, dict):
         for k, v in value.items():
@@ -92,26 +106,48 @@ def _numbers_in(value, path: str = "", out: dict | None = None) -> dict:
     elif isinstance(value, str):
         for m in NUMBER.finditer(value):
             try:
-                out.setdefault(round(float(m.group(1).replace(",", "")), 4), path)
+                out.setdefault(round(float(m.group(1).replace(",", "")), 4), []).append(path)
             except ValueError:
                 pass
     return out
 
 
-def _match(value: float, known: dict, tolerance: float) -> str | None:
+PERCENT_UNITS = {"%", "percent", "pt", "pts", "point", "points"}
+# Paths whose value could be read as a percentage or a share. A claim written as "88.7%" may only
+# be matched against one of these. Without that filter a run holds hundreds of unrelated numbers -
+# ages, prices, seeds, household sizes - and a fabricated percentage finds a coincidental match
+# almost every time, which is how a Trust Agent quietly stops working.
+PERCENTISH = re.compile(
+    r"(_pct|_rate|_share|percent|probability|interested|stated|conversion|ci\[|upper|lower"
+    r"|target|sample|observed|predicted|error|accuracy|within|sd|mean|median|gap|spread"
+    r"|confidence|score|value)\b|\bci\b", re.I)
+
+
+def _quotable(path: str, unit: str) -> bool:
+    """May a claim with this unit be matched against a number stored at this path?"""
+    if unit in PERCENT_UNITS:
+        return bool(PERCENTISH.search(path))
+    return True
+
+
+def _match(value: float, known: dict, tolerance: float, unit: str = "") -> str | None:
     """Find a stored number this claim could be reporting, allowing for rounding.
 
     A claim written as "45%" may be stored as 45 or as 0.45, so both scales are tried. The
     tolerance is scaled with the candidate: without that, dividing by 100 would make every small
-    number in the run a match for every claim.
+    number in the run a match for every claim. A percentage claim is only matched against a path
+    that could hold a percentage (see `_quotable`).
     """
     for base, tol in ((value, tolerance), (value / 100, tolerance / 100), (value * 100, tolerance * 100)):
         # a stored magnitude may legitimately be rendered with a sign, e.g. a drop of 0.30
         # written as "-30%", so both signs of the same magnitude count as the same claim
         for candidate in (base, -base):
-            for k, path in known.items():
-                if abs(k - candidate) <= tol:
-                    return path
+            for k, paths in known.items():
+                if abs(k - candidate) > tol:
+                    continue
+                for path in paths:
+                    if _quotable(path, unit):
+                        return path
     return None
 
 
@@ -141,7 +177,7 @@ def check_text(text: str, result: dict, label: str = "report") -> dict:
             ignored += 1
             continue
         tol = 0.5 if c["unit"] in ("%", "percent", "pt", "pts", "point", "points") else max(1.0, abs(c["value"]) * 0.01)
-        path = _match(c["value"], known, tol)
+        path = _match(c["value"], known, tol, c["unit"])
         (supported if path else unsupported).append({**c, "source_path": path})
     checked = len(supported) + len(unsupported)
 
