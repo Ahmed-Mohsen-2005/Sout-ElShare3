@@ -6,6 +6,101 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/brief": {
+      "post": {
+        "tags": [
+          "brief"
+        ],
+        "summary": "Parse Brief",
+        "description": "Extract a brief without saving it (Research Studio preview).",
+        "operationId": "parse_brief_api_v1_brief_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/studies/{study_id}/brief": {
+      "post": {
+        "tags": [
+          "brief"
+        ],
+        "summary": "Set Brief",
+        "description": "Extract a brief and store it on the study. A new brief withdraws any approval: the plan must be\napproved again, and approval stays blocked while missing_information is not empty.",
+        "operationId": "set_brief_api_v1_studies__study_id__brief_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/studies": {
       "get": {
         "tags": [
@@ -2044,6 +2139,49 @@
           "source"
         ],
         "title": "Benchmark"
+      },
+      "BriefRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Text",
+            "description": "The idea in Egyptian Arabic, English or Franco-Arabic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "BriefRequest"
+      },
+      "BriefResult": {
+        "properties": {
+          "brief": {
+            "$ref": "#/components/schemas/StudyBrief",
+            "description": "Every field is editable; missing_information blocks approval"
+          },
+          "llm_usage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Usage",
+            "description": "Tokens, cost and prompt version when an LLM was used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "BriefResult"
       },
       "ConfidenceAssessment": {
         "properties": {

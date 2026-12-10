@@ -141,3 +141,12 @@ class TrustOverview(Schema):
     benchmark_status: str
     confidence_rubric: str
     known_limitations: list[str]
+
+
+class BriefRequest(Schema):
+    text: str = Field(min_length=3, description="The idea in Egyptian Arabic, English or Franco-Arabic")
+
+
+class BriefResult(Schema):
+    brief: StudyBrief = Field(description="Every field is editable; missing_information blocks approval")
+    llm_usage: Optional[dict[str, Any]] = Field(None, description="Tokens, cost and prompt version when an LLM was used")
