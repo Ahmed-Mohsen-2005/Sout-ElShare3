@@ -1,0 +1,225 @@
+{
+ "_source": {
+  "name": "CAPMAS Census 2017 (urban/rural population by governorate, via Wikipedia 'Demographics of Egypt')",
+  "url": "https://en.wikipedia.org/wiki/Demographics_of_Egypt"
+ },
+ "_region_note": "HIECS strata: metropolitan (Cairo, Alexandria, Port Said, Suez), Lower Egypt, Upper Egypt (incl. Giza), Frontier governorates.",
+ "governorates": {
+  "alexandria": {
+   "name": "Alexandria",
+   "name_ar": "الإسكندرية",
+   "capital_ar": "الإسكندرية",
+   "hiecs_region": "metropolitan",
+   "urban_share": 0.987,
+   "population_2017": 5163750
+  },
+  "aswan": {
+   "name": "Aswan",
+   "name_ar": "أسوان",
+   "capital_ar": "أسوان",
+   "hiecs_region": "upper",
+   "urban_share": 0.411,
+   "population_2017": 1473975
+  },
+  "asyut": {
+   "name": "Asyut",
+   "name_ar": "أسيوط",
+   "capital_ar": "أسيوط",
+   "hiecs_region": "upper",
+   "urban_share": 0.259,
+   "population_2017": 4383289
+  },
+  "beheira": {
+   "name": "Beheira",
+   "name_ar": "البحيرة",
+   "capital_ar": "دمنهور",
+   "hiecs_region": "lower",
+   "urban_share": 0.182,
+   "population_2017": 6171613
+  },
+  "beni_suef": {
+   "name": "Beni Suef",
+   "name_ar": "بني سويف",
+   "capital_ar": "بني سويف",
+   "hiecs_region": "upper",
+   "urban_share": 0.201,
+   "population_2017": 3154100
+  },
+  "cairo": {
+   "name": "Cairo",
+   "name_ar": "القاهرة",
+   "capital_ar": "القاهرة",
+   "hiecs_region": "metropolitan",
+   "urban_share": 1.0,
+   "population_2017": 9539673
+  },
+  "dakahlia": {
+   "name": "Dakahlia",
+   "name_ar": "الدقهلية",
+   "capital_ar": "المنصورة",
+   "hiecs_region": "lower",
+   "urban_share": 0.283,
+   "population_2017": 6492381
+  },
+  "damietta": {
+   "name": "Damietta",
+   "name_ar": "دمياط",
+   "capital_ar": "دمياط",
+   "hiecs_region": "lower",
+   "urban_share": 0.394,
+   "population_2017": 1496765
+  },
+  "faiyum": {
+   "name": "Faiyum",
+   "name_ar": "الفيوم",
+   "capital_ar": "الفيوم",
+   "hiecs_region": "upper",
+   "urban_share": 0.23,
+   "population_2017": 3596954
+  },
+  "gharbia": {
+   "name": "Gharbia",
+   "name_ar": "الغربية",
+   "capital_ar": "طنطا",
+   "hiecs_region": "lower",
+   "urban_share": 0.281,
+   "population_2017": 4999633
+  },
+  "giza": {
+   "name": "Giza",
+   "name_ar": "الجيزة",
+   "capital_ar": "الجيزة",
+   "hiecs_region": "upper",
+   "urban_share": 0.611,
+   "population_2017": 8632021
+  },
+  "ismailia": {
+   "name": "Ismailia",
+   "name_ar": "الإسماعيلية",
+   "capital_ar": "الإسماعيلية",
+   "hiecs_region": "lower",
+   "urban_share": 0.445,
+   "population_2017": 1303993
+  },
+  "kafr_el_sheikh": {
+   "name": "Kafr el-Sheikh",
+   "name_ar": "كفر الشيخ",
+   "capital_ar": "كفر الشيخ",
+   "hiecs_region": "lower",
+   "urban_share": 0.239,
+   "population_2017": 3362185
+  },
+  "luxor": {
+   "name": "Luxor",
+   "name_ar": "الأقصر",
+   "capital_ar": "الأقصر",
+   "hiecs_region": "upper",
+   "urban_share": 0.404,
+   "population_2017": 1250209
+  },
+  "matruh": {
+   "name": "Matruh",
+   "name_ar": "مطروح",
+   "capital_ar": "مرسى مطروح",
+   "hiecs_region": "frontier",
+   "urban_share": 0.627,
+   "population_2017": 425624
+  },
+  "minya": {
+   "name": "Minya",
+   "name_ar": "المنيا",
+   "capital_ar": "المنيا",
+   "hiecs_region": "upper",
+   "urban_share": 0.18,
+   "population_2017": 5497095
+  },
+  "monufia": {
+   "name": "Monufia",
+   "name_ar": "المنوفية",
+   "capital_ar": "شبين الكوم",
+   "hiecs_region": "lower",
+   "urban_share": 0.207,
+   "population_2017": 4301601
+  },
+  "new_valley": {
+   "name": "New Valley",
+   "name_ar": "الوادي الجديد",
+   "capital_ar": "الخارجة",
+   "hiecs_region": "frontier",
+   "urban_share": 0.46,
+   "population_2017": 241247
+  },
+  "north_sinai": {
+   "name": "North Sinai",
+   "name_ar": "شمال سيناء",
+   "capital_ar": "العريش",
+   "hiecs_region": "frontier",
+   "urban_share": 0.629,
+   "population_2017": 450328
+  },
+  "port_said": {
+   "name": "Port Said",
+   "name_ar": "بورسعيد",
+   "capital_ar": "بورسعيد",
+   "hiecs_region": "metropolitan",
+   "urban_share": 1.0,
+   "population_2017": 749371
+  },
+  "qalyubia": {
+   "name": "Qalyubia",
+   "name_ar": "القليوبية",
+   "capital_ar": "بنها",
+   "hiecs_region": "lower",
+   "urban_share": 0.427,
+   "population_2017": 5627420
+  },
+  "qena": {
+   "name": "Qena",
+   "name_ar": "قنا",
+   "capital_ar": "قنا",
+   "hiecs_region": "upper",
+   "urban_share": 0.188,
+   "population_2017": 3164281
+  },
+  "red_sea": {
+   "name": "Red Sea",
+   "name_ar": "البحر الأحمر",
+   "capital_ar": "الغردقة",
+   "hiecs_region": "frontier",
+   "urban_share": 0.965,
+   "population_2017": 359888
+  },
+  "sharqia": {
+   "name": "Sharqia",
+   "name_ar": "الشرقية",
+   "capital_ar": "الزقازيق",
+   "hiecs_region": "lower",
+   "urban_share": 0.249,
+   "population_2017": 7163824
+  },
+  "sohag": {
+   "name": "Sohag",
+   "name_ar": "سوهاج",
+   "capital_ar": "سوهاج",
+   "hiecs_region": "upper",
+   "urban_share": 0.212,
+   "population_2017": 4967409
+  },
+  "south_sinai": {
+   "name": "South Sinai",
+   "name_ar": "جنوب سيناء",
+   "capital_ar": "الطور",
+   "hiecs_region": "frontier",
+   "urban_share": 0.535,
+   "population_2017": 102018
+  },
+  "suez": {
+   "name": "Suez",
+   "name_ar": "السويس",
+   "capital_ar": "السويس",
+   "hiecs_region": "metropolitan",
+   "urban_share": 1.0,
+   "population_2017": 728180
+  }
+ }
+}

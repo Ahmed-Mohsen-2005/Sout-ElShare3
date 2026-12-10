@@ -1,0 +1,93 @@
+{
+ "_note": "Share of monthly household spending per category, used to size each persona's category budget.",
+ "categories": {
+  "food": {
+   "label": "Food & groceries",
+   "label_ar": "أكل وبقالة",
+   "share": 0.393,
+   "status": "published",
+   "source": "HIECS 2021/22 food share",
+   "cpi": "food"
+  },
+  "restaurants": {
+   "label": "Restaurants, cafes & food delivery",
+   "label_ar": "مطاعم وتوصيل أكل",
+   "share": 0.05,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify against CAPMAS CPI weights table)",
+   "cpi": "restaurants"
+  },
+  "housing": {
+   "label": "Housing, water, electricity, gas",
+   "label_ar": "سكن ومرافق",
+   "share": 0.19,
+   "status": "published",
+   "source": "Urban CPI weight ~19% (CAPMAS 10th series, weights from HIECS 2017/18, as reported by Trading Economics)",
+   "cpi": "housing"
+  },
+  "health": {
+   "label": "Health & pharmacy",
+   "label_ar": "صحة وأدوية",
+   "share": 0.08,
+   "status": "published",
+   "source": "Urban CPI weight ~8% medical care (as reported by Trading Economics)",
+   "cpi": "health"
+  },
+  "transport": {
+   "label": "Transport & mobility",
+   "label_ar": "مواصلات",
+   "share": 0.07,
+   "status": "published",
+   "source": "Urban CPI weight ~7% transportation (as reported by Trading Economics)",
+   "cpi": "transport"
+  },
+  "communication": {
+   "label": "Mobile, internet & telecom",
+   "label_ar": "موبايل وإنترنت",
+   "share": 0.03,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "communication"
+  },
+  "education": {
+   "label": "Education & tutoring",
+   "label_ar": "تعليم ودروس",
+   "share": 0.05,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "education"
+  },
+  "clothing": {
+   "label": "Clothing & shoes",
+   "label_ar": "هدوم وجزم",
+   "share": 0.05,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "clothing"
+  },
+  "furnishings": {
+   "label": "Home appliances & furniture",
+   "label_ar": "أجهزة منزلية وعفش",
+   "share": 0.045,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "furnishings"
+  },
+  "recreation": {
+   "label": "Entertainment & recreation",
+   "label_ar": "ترفيه",
+   "share": 0.02,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "recreation"
+  },
+  "personal": {
+   "label": "Personal care & other goods/services",
+   "label_ar": "عناية شخصية وخدمات أخرى",
+   "share": 0.045,
+   "status": "assumption",
+   "source": "Approximate CPI weight (to verify)",
+   "cpi": "misc"
+  }
+ }
+}

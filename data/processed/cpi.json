@@ -1,0 +1,61 @@
+{
+ "_source": {
+  "name": "CAPMAS Annual CPI Bulletin FY indices (base FY2018/19=100) as tabulated in EGYMOD Table 3.3; CBE CPI press release Oct 2026",
+  "url": "https://www.cbe.org.eg/en/news-publications/news/2026/11/09/08/58/cpi-press-release-october-2026"
+ },
+ "base_fy": "2021/22",
+ "latest_fy": "2025/26 (estimate)",
+ "index": {
+  "overall": [
+   121.0,
+   276.6
+  ],
+  "food": [
+   116.3,
+   312.1
+  ],
+  "clothing": [
+   111.2,
+   222.2
+  ],
+  "housing": [
+   117.7,
+   209.1
+  ],
+  "furnishings": [
+   109.6,
+   250.0
+  ],
+  "health": [
+   121.1,
+   259.3
+  ],
+  "transport": [
+   126.2,
+   300.2
+  ],
+  "communication": [
+   104.2,
+   128.1
+  ],
+  "recreation": [
+   137.0,
+   367.7
+  ],
+  "education": [
+   190.4,
+   296.9
+  ],
+  "restaurants": [
+   122.5,
+   330.8
+  ],
+  "misc": [
+   121.0,
+   242.1
+  ]
+ },
+ "latest_yoy": 0.127,
+ "latest_yoy_month": "October 2026",
+ "months_after_latest_fy_mid": 11
+}

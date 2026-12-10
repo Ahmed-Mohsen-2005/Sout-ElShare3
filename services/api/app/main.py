@@ -1,0 +1,249 @@
+"""Sout El Share3 API (FastAPI). Run from the repo root:  uvicorn services.api.app.main:app --port 8000
+
+Generic: any offer, any of Egypt's 27 governorates (or all Egypt), any sample size (default 50).
+Every number used in a run is reported back with its source in `run_data`."""
+import asyncio
+import json
+import os
+import re
+import sqlite3
+import time
+from pathlib import Path
+from typing import Literal, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from services.analytics.analysis import recommend, summarize
+from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
+from services.population.personas import build_population, population_check
+from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_variant
+
+ROOT = Path(__file__).resolve().parents[3]          # repo root
+DB = Path(os.environ.get("SES_DB", ROOT / "runs.sqlite"))
+DEMO = ROOT / "services" / "api" / "demo_run.json"
+DIST = ROOT / "apps" / "web-vite" / "dist"
+MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
+
+app = FastAPI(title="Sout El Share3")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+def db():
+    c = sqlite3.connect(DB)
+    c.execute("create table if not exists runs (id integer primary key, created real, title text, payload text)")
+    return c
+
+
+Unit = Literal["per_purchase", "per_month", "one_time"]
+Channel = Literal["online", "delivery", "store", "any"]
+Area = Literal["mix", "urban", "rural"]
+
+
+class Study(BaseModel):
+    product: str = "تطبيق توصيل بقالة (Grocery delivery app)"
+    category: str = "food"
+    governorate: str = "dakahlia"          # one of 27 keys, or "egypt"
+    area: Area = "mix"
+    city: str = ""                         # optional label; defaults to the governorate name
+    notes: str = ""
+    price_a: float = 10
+    price_b: float = 5
+    unit: Unit = "per_purchase"
+    purchases_per_month: float = 4
+    channel: Channel = "online"
+    reference_price: Optional[float] = None
+    n: int = Field(50, ge=5)
+    rounds: int = Field(2, ge=0, le=5)
+    engine: Literal["auto", "llm", "rules"] = "auto"
+    seed: int = 7
+
+
+class BriefText(BaseModel):
+    text: str
+
+
+def _place_label(s: Study):
+    if s.city:
+        return s.city
+    if s.governorate == NATIONAL:
+        return "كل مصر (عينة موزونة بالسكان)"
+    g = GOVS[s.governorate]
+    return {"urban": f"{g['capital_ar']} (حضر)", "rural": f"ريف {g['name_ar']}"}.get(s.area, f"{g['name_ar']} (حضر وريف)")
+
+
+@app.get("/api/meta")
+def meta():
+    return {"llm_available": llm_available(), "model": os.environ.get("SES_MODEL", "claude-haiku-5-5"),
+            "governorates": governorate_options(), "categories": category_options(),
+            "units": [{"key": "per_purchase", "label": "per purchase / order"}, {"key": "per_month", "label": "per month (subscription)"},
+                      {"key": "one_time", "label": "one-time price"}],
+            "channels": [{"key": "online", "label": "Online / app"}, {"key": "delivery", "label": "Delivery (phone or app)"},
+                         {"key": "store", "label": "Physical store"}, {"key": "any", "label": "Any channel"}],
+            "max_agents": MAX_N, "herding": {"lambda": LAMBDA, "max_step": MAX_STEP},
+            "inflators": {k: round(inflator(v["cpi"]), 2) for k, v in CATS.items()}}
+
+
+# ---------------------------------------------------------------- brief agent
+CAT_WORDS = {
+    "restaurants": ["restaurant", "food delivery", "meal", "cafe", "coffee", "مطعم", "وجبات", "كافيه", "أكل جاهز", "talabat"],
+    "food": ["grocery", "groceries", "supermarket", "بقالة", "سوبر ماركت", "خضار", "food", "أكل"],
+    "health": ["pharmacy", "clinic", "doctor", "health", "medicine", "صيدلية", "دكتور", "عيادة", "دوا", "أدوية", "دواء", "علاج", "تحاليل"],
+    "education": ["course", "school", "tutor", "lesson", "education", "كورس", "دروس", "مدرسة", "سنتر", "تعليم"],
+    "communication": ["internet", "mobile", "data", "telecom", "sim", "باقة", "نت", "موبايل", "اتصالات"],
+    "transport": ["ride", "taxi", "bus", "transport", "uber", "مواصلات", "توصيلة", "تاكسي", "أوبر", "ميكروباص"],
+    "clothing": ["clothes", "clothing", "shoes", "fashion", "لبس", "هدوم", "جزم", "ملابس"],
+    "furnishings": ["appliance", "furniture", "fridge", "washing machine", "أجهزة", "غسالة", "تلاجة", "أثاث"],
+    "housing": ["rent", "electricity", "water", "gas", "solar", "إيجار", "كهربا", "شقة", "عداد"],
+    "recreation": ["game", "cinema", "streaming", "netflix", "gym", "club", "سينما", "جيم", "نادي", "اشتراك ألعاب"],
+    "personal": ["salon", "barber", "cosmetic", "laundry", "كوافير", "حلاق", "مكوجي", "مغسلة"],
+}
+
+
+def regex_brief(text: str) -> dict:
+    t = text.lower()
+    out = Study().model_dump()
+    out.update(product=text.strip().split("\n")[0][:120] or out["product"], notes=text.strip()[:500], city="")
+    nums = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*(?:egp|le|l\.e|جنيه|ج\b|pound)", t)] or \
+           [float(x) for x in re.findall(r"\d+(?:\.\d+)?", t) if 0 < float(x) < 10_000_000]
+    if nums:
+        out["price_a"] = nums[0]
+        out["price_b"] = nums[1] if len(nums) > 1 else round(nums[0] / 2, 2)
+    for k, g in GOVS.items():
+        if g["name"].lower() in t or g["name_ar"] in text or g["capital_ar"] in text or k.replace("_", " ") in t:
+            out["governorate"] = k
+            break
+    else:
+        if any(w in t for w in ("egypt", "مصر", "national")):
+            out["governorate"] = NATIONAL
+    for cat, words in CAT_WORDS.items():
+        if any(w in t for w in words):
+            out["category"] = cat
+            break
+    if any(w in t for w in ("month", "subscription", "شهري", "اشتراك", "في الشهر")):
+        out["unit"] = "per_month"
+    elif any(w in t for w in ("one-time", "one time", "device", "appliance", "مرة واحدة", "جهاز")):
+        out["unit"] = "one_time"
+    if any(w in t for w in ("store", "shop", "branch", "محل", "فرع")):
+        out["channel"] = "store"
+    elif any(w in t for w in ("app", "online", "website", "أبلكيشن", "تطبيق", "اونلاين", "أونلاين", "موقع")):
+        out["channel"] = "online"
+    elif any(w in t for w in ("delivery", "توصيل", "دليفري")):
+        out["channel"] = "delivery"
+    if any(w in t for w in ("village", "rural", "ريف", "قرى", "قرية")) and not any(w in t for w in ("city", "urban", "مدينة")):
+        out["area"] = "rural"
+    return out
+
+
+@app.post("/api/brief")
+async def parse_brief(b: BriefText):
+    """Brief agent: free text (Arabic/English/Franco) -> structured offer. Regex fallback without a key."""
+    out = regex_brief(b.text)
+    out["parsed_by"] = "regex"
+    if llm_available():
+        try:
+            import anthropic
+            gov_keys = [NATIONAL] + list(GOVS)
+
+            class Parsed(BaseModel):
+                product: str = Field(description="Short name of the product or service")
+                category: Literal[tuple(CATS)] = Field(description="Household budget category the purchase comes from")
+                governorate: Literal[tuple(gov_keys)] = Field(description="Target governorate key; 'egypt' if national or not stated")
+                area: Area
+                price_a: float = Field(description="Proposed price in EGP")
+                price_b: float = Field(description="Alternative price to compare; if none given, a meaningful lower price")
+                unit: Unit
+                purchases_per_month: float = Field(description="Typical uses per month for per_purchase; 1 otherwise")
+                channel: Channel
+                reference_price: Optional[float] = Field(description="What people pay today for the closest alternative, if stated; else null")
+                notes: str
+
+            r = await anthropic.AsyncAnthropic().messages.parse(
+                model=os.environ.get("SES_BRIEF_MODEL", "claude-opus-5-5"), max_tokens=4096,
+                messages=[{"role": "user", "content": "Extract a price-test brief for a simulated Egyptian consumer panel. Brief:\n" + b.text}],
+                output_format=Parsed)
+            out.update(r.parsed_output.model_dump())
+            out["parsed_by"] = "llm"
+        except Exception as e:
+            out["parsed_by"] = f"regex ({type(e).__name__})"
+    return out
+
+
+# ---------------------------------------------------------------- study
+@app.post("/api/study")
+async def study(s: Study):
+    if s.governorate != NATIONAL and s.governorate not in GOVS:
+        raise HTTPException(400, f"Unknown governorate '{s.governorate}'")
+    if s.category not in CATS:
+        raise HTTPException(400, f"Unknown category '{s.category}'")
+    if s.n > MAX_N:
+        raise HTTPException(400, f"Sample size above {MAX_N}; raise SES_MAX_AGENTS to allow it")
+    if s.price_a < 0 or s.price_b < 0:
+        raise HTTPException(400, "Prices must be zero or more")
+    engine = "llm" if (s.engine == "llm" or (s.engine == "auto" and llm_available())) else "rules"
+    if engine == "llm" and not llm_available():
+        raise HTTPException(400, "No Claude credentials set; use engine=rules")
+    t0 = time.time()
+    people = build_population(n=s.n, governorate=s.governorate, area=s.area, category=s.category, seed=s.seed)
+    base = {"product": s.product, "category": s.category, "category_label": CATS[s.category]["label"],
+            "city": _place_label(s), "unit": s.unit, "purchases_per_month": s.purchases_per_month if s.unit == "per_purchase" else 1,
+            "channel": s.channel, "reference_price": s.reference_price, "notes": s.notes,
+            "price_scale": max(s.price_a, s.price_b, 1)}
+    ba, bb = {**base, "price": s.price_a}, {**base, "price": s.price_b}
+    # same population, same seed: only the price changes
+    try:
+        va, vb = await asyncio.gather(run_variant(people, ba, s.rounds, engine, seed=s.seed),
+                                      run_variant(people, bb, s.rounds, engine, seed=s.seed))
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+    sa, sb = summarize(people, va, ba), summarize(people, vb, bb)
+    result = {
+        "study": s.model_dump(), "engine": engine, "seconds": round(time.time() - t0, 1),
+        "personas": people, "population_check": population_check(people),
+        "run_data": run_data(s.governorate, s.area, s.category, people),
+        "variants": [{"brief": ba, "summary": sa, "rounds": va["rounds"]}, {"brief": bb, "summary": sb, "rounds": vb["rounds"]}],
+        "recommendations": recommend(sa, sb, ba, bb),
+        "llm_calls": va["llm_calls"] + vb["llm_calls"], "llm_fallbacks": va["llm_fallbacks"] + vb["llm_fallbacks"],
+        "llm_first_error": va["llm_first_error"] or vb["llm_first_error"],
+        "model": os.environ.get("SES_MODEL", "claude-haiku-5-5") if engine == "llm" else None,
+    }
+    gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
+    with db() as c:
+        cur = c.execute("insert into runs (created, title, payload) values (?,?,?)",
+                        (time.time(), f"{s.product[:50]} | {gname} | {s.price_a:g} vs {s.price_b:g} EGP | n={s.n} | {engine}",
+                         json.dumps(result, ensure_ascii=False)))
+        result["run_id"] = cur.lastrowid
+    return result
+
+
+@app.get("/api/runs")
+def runs():
+    with db() as c:
+        return [{"id": i, "created": t, "title": ti} for i, t, ti in c.execute("select id, created, title from runs order by id desc limit 30")]
+
+
+@app.get("/api/runs/{rid}")
+def run(rid: int):
+    with db() as c:
+        row = c.execute("select payload from runs where id=?", (rid,)).fetchone()
+    if not row:
+        raise HTTPException(404)
+    return json.loads(row[0])
+
+
+@app.get("/api/demo")
+def demo():
+    if not DEMO.exists():
+        raise HTTPException(404, "No cached demo run yet")
+    return json.loads(DEMO.read_text())
+
+
+if DIST.exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}")
+    def spa(path: str):
+        return FileResponse(DIST / "index.html")

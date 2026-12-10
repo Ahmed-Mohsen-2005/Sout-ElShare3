@@ -1,0 +1,20 @@
+{
+ "_source": {
+  "name": "Arab Barometer Wave VII Food Insecurity Report (Egypt) and Wave IX Egypt report",
+  "url": "https://www.arabbarometer.org/wp-content/uploads/ABVII_Food_Insecurity_Report-ENG.pdf",
+  "url2": "https://www.arabbarometer.org/wp-content/uploads/Arab-Barometer-Wave-9-Egypt-Public-Opinion-Report-En-.pdf"
+ },
+ "ran_out_of_food_2022": 0.68,
+ "ran_out_women_2022": 0.71,
+ "ran_out_men_2022": 0.65,
+ "worry_food_2022": 0.67,
+ "women_housewives_2022": 0.72,
+ "women_employed_2022": 0.15,
+ "no_internet_2022": 0.43,
+ "no_internet_2025": 0.32,
+ "online_daily_2025": 0.59,
+ "news_tv_2025": 0.45,
+ "news_social_2025": 0.43,
+ "top_issue_cost_of_living_2025": 0.45,
+ "economy_bad_2025": 0.72
+}

@@ -1,0 +1,23 @@
+{
+ "_source": {
+  "name": "CAPMAS HIECS 2021/22 (ERF Harmonized V3) as published in UNU-WIDER EGYMOD v1.0 Country Report, Sec. 3",
+  "url": "https://www.wider.unu.edu/sites/default/files/Publications/Report/PDF/CR-EGYMOD-v1.0.pdf"
+ },
+ "year": "2021/22",
+ "mean_monthly_hh_exp": 6517,
+ "median_monthly_hh_exp": 5733,
+ "mean_hh_size": 4.02,
+ "food_share_national": 0.393,
+ "food_share_metro": 0.379,
+ "food_share_frontier": 0.422,
+ "poverty_headcount": 0.335,
+ "pc_exp_national": 1931,
+ "pc_exp_by_stratum": {
+  "metropolitan": 2658,
+  "lower_urban": 2084,
+  "upper_urban": 1974,
+  "lower_rural": 1735,
+  "upper_rural": 1551,
+  "frontier": 1415
+ }
+}

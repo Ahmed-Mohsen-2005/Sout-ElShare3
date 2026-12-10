@@ -1,0 +1,24 @@
+"""Run the reference study and cache it as the video fallback (from the repo root):
+    python -m scripts.make_demo [--engine llm|rules]"""
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from services.api.app import main as A
+
+ROOT = Path(__file__).resolve().parents[1]
+engine = sys.argv[sys.argv.index("--engine") + 1] if "--engine" in sys.argv else "auto"
+c = TestClient(A.app)
+r = c.post("/api/study", json={"engine": engine})
+r.raise_for_status()
+run = r.json()
+run["meta"] = c.get("/api/meta").json()
+run.pop("run_id", None)
+out = ROOT / "services" / "api" / "demo_run.json"
+out.write_text(json.dumps(run, ensure_ascii=False))
+shutil.copy(out, ROOT / "apps" / "web-vite" / "src" / "demo_run.json")
+v = run["variants"]
+print(run["engine"], [x["summary"]["final"] for x in v], [len(x["summary"]["switched"]) for x in v])
