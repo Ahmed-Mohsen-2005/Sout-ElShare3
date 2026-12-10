@@ -7,6 +7,8 @@ import { Badge, Btn, Card, DEC_AR, DEC_COLOR, DEC_TEXT, PageHeader, SimLabel } f
 import { api } from "@/lib/api";
 import { t, useLang } from "@/lib/i18n";
 import { readPrefs } from "@/lib/prefs";
+import { useRunId } from "@/lib/run";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Decision } from "@ses/api-client";
 
 const SAMPLE = "تطبيق توصيل بقالة في المنصورة، رسوم التوصيل 10 جنيه للطلب. قارن مع 5 جنيه.";
@@ -87,6 +89,14 @@ export default function LiveRun() {
     return { seq: e.seq, scenario: e.scenario_id ?? "", round: e.round_number ?? 0, persona: e.persona_id ?? "", name: String(p.name ?? e.persona_id), decision: p.decision as Decision, intent: Number(p.intent), reason: String(p.reason ?? ""), influenced_by: (p.influenced_by as string[]) ?? [] };
   }), [visible]);
   const done = visible.some((e) => e.type === "run_completed");
+  const qc = useQueryClient();
+  const { setRunId } = useRunId();
+  useEffect(() => {
+    if (!done) return;
+    qc.fetchQuery({ queryKey: ["runs"], queryFn: () => api.runs(), staleTime: 0 }).then((rs) => {
+      if (rs.length) setRunId(Math.max(...rs.map((r) => r.id)));
+    }).catch(() => {});
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const failed = visible.find((e) => e.type === "run_failed");
 
   const scen = scenarios[tab];
