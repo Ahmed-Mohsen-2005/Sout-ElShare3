@@ -1,0 +1,60 @@
+# services/simulation (owner: M3)
+
+Consumer simulation: behaviour model, consumer agents, social influence, scenarios and creative tests.
+Blueprint sections 7.4-7.6, 7.9, 9.4, 10. Every number here is simulated and uncalibrated until benchmarks
+and pilot data exist (M2-09/M2-18); outputs say so.
+
+## Layers (blueprint 10.1)
+
+| Layer | Module | Who decides |
+|---|---|---|
+| 3. Individual decision | `behavior/model.py` | Transparent score model (behaviour model 2) |
+| 4. Social influence | `simulate.py` (word-of-mouth rounds) | Explicit update rule with herding control |
+| 6. Explanation | `consumers/templates.py`, `consumers/explain.py` | Rule templates, or Claude through `services.llm` |
+
+The engine name (`rules` / `llm`) only chooses who writes the words. Numbers are identical for both engines
+with the same seed; `tests/test_explain.py::test_llm_text_cannot_change_any_number` enforces it.
+
+## Behaviour model 2
+
+```
+u = fit(persona, offer) + noise - pain(persona, offer, price) + extra_terms(persona, offer)
+pain = price_sensitivity x (0.9 price/scale + 2.5 burden + 0.8 gap)
+stated intent = clamp(round(3 + 1.1 u), 1, 5)      interested <=> intent >= 4
+```
+
+- With only the original offer fields (price, unit, channel, reference price), `u` equals behaviour model 1
+  exactly (`test_model_2_equals_model_1_on_the_original_offer_fields`).
+- `extra_terms` covers the scenario variables of blueprint 7.4: delivery fee and speed, return policy,
+  pack size (with a liquidity penalty for food-insecure households), quality claim, product feature,
+  packaging, brand familiarity, competitor price, income and price-level shocks, positioning and creative
+  quality. Each term is zero when its variable is not set; signs are unit-tested.
+- Every coefficient is in `Coefficients`, with the reason next to it. All are **assumptions** (status
+  `assumption`), not estimates. `with_coefficients(...)` perturbs them for sensitivity analysis.
+- Persona traits (price sensitivity, trust propensity, convenience preference, quality/value priority,
+  category familiarity, susceptibility) are model variables with their formula in `TRAIT_METHODS`; they map
+  to the `PersonaState` / `StateVariable` schema through `traits_state()`.
+- Scores (0-1): interest, perceived value, quality, trust, comprehension (only with a creative), brand
+  preference / switching (only with a current alternative), retention (not for one-time purchases).
+  A score the model cannot support is `null`, never invented.
+- Objections and motivations are ranked from the model's own terms (driver decomposition), so the
+  explanation always matches the numbers.
+- Willingness to pay: bisection on the utility for the highest price that keeps intent >= 4; method,
+  evidence and `uncalibrated` status travel with every value (blueprint 10.2).
+- Randomness: `rng.stream(seed, ...)`; stream keys never include the scenario, so every scenario of a run
+  uses the same draws per agent (common random numbers, blueprint 10.3).
+
+## LLM explanation layer (M3-02)
+
+`consumers/explain.py` sends agents in batches (`SES_EXPLAIN_BATCH`, default 8) to the `consumer` role
+(Claude Haiku 5.5) through `services.llm.get_provider()`, so cost, tokens and prompt versions are tracked by
+M1-10. Round 0 explains every agent; later rounds explain only agents whose intent changed. Explanations
+are cached per persona and computed result. The mismatch check rejects text that contradicts the computed
+decision, commits to the opposite action, or cites a number absent from the agent's prompt; a rejected text
+is replaced by the rule template and flagged in `text_flags`.
+
+## Contract (M3-01)
+
+Each round stores a compact reaction per agent (legacy keys + `scores`, `objections`, `motivations`,
+`info_needs`, `flags`, `text_engine`, `state`). `consumers/contract.py` converts it to the shared v1
+`StructuredResponse`, `AgentReaction` and `OpinionState` without re-deriving anything.
