@@ -97,3 +97,15 @@ is replaced by the rule template and flagged in `text_flags`.
 Each round stores a compact reaction per agent (legacy keys + `scores`, `objections`, `motivations`,
 `info_needs`, `flags`, `text_engine`, `state`). `consumers/contract.py` converts it to the shared v1
 `StructuredResponse`, `AgentReaction` and `OpinionState` without re-deriving anything.
+
+## Creative intelligence (M3-11, `creative/`)
+`assess(creative, engine="rules"|"llm")` returns the `brief["creative"]` dict the behaviour model reads.
+Step 1, observations: rules cues from text (benefit, proof, superlative, emotion, urgency, jargon, price, Latin and
+Franco-Arabic mixing, long sentences); with `engine="llm"` Claude also lists claims (supported or not), confusing
+phrases, interpretations, image observations (vision content block) and copy suggestions. Step 2, numbers: a fixed
+rubric (`score`, version `creative-rubric-1.0`) turns observation counts into 0-1 dimensions, so the LLM never sets a
+score. `memorability_proxy` is a labelled proxy. `apply_fatigue(a, exposures)` shrinks persuasive dimensions toward
+neutral (assumed wear-out rate). `compare_creatives(people, base_offer, creatives, context)` runs 2-6 creatives as
+scenarios on the same population and random draws and returns dimensions, stated intent with intervals, paired
+differences, segment reaction (intent and comprehension), confusing phrases, interpretations, suggestions and
+limitations.
