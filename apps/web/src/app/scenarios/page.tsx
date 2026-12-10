@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { Download, Save } from "lucide-react";
+import { exportRunJson, exportScenarioCsv } from "@/lib/export";
 import type { Run } from "@ses/api-client";
 import { Badge, Btn, Card, DecisionBar, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
@@ -46,7 +47,7 @@ export default function ScenarioLab() {
     <>
       <PageHeader title="Scenario Lab"
         sub={`${run.variants.length} scenarios on the same ${run.study.n} synthetic agents and the same seed (${run.study.seed}); only the variables listed below change.`}
-        right={<div className="flex items-center gap-2"><SimLabel /><Btn onClick={save}><Save size={14} />Save scenario version</Btn></div>} />
+        right={<div className="flex items-center gap-2"><SimLabel /><Btn variant="ghost" onClick={() => exportScenarioCsv(run)}><Download size={14} />CSV</Btn><Btn variant="ghost" onClick={() => exportRunJson(run)}><Download size={14} />JSON</Btn><Btn onClick={save}><Save size={14} />Save scenario version</Btn></div>} />
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
