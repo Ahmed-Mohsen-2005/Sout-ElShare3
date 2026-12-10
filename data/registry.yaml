@@ -243,7 +243,7 @@ sources:
       microdata access is granted (hiecs_2021_22_microdata, arab_barometer_microdata).
     url: ""
     file: data/processed/priors.json
-    checksum: e6f68d6b5a5194aa4ba426a56e49ec84f1a81a90b5a2ea97204131ff05b0e28a
+    checksum: 3d338122dd399a54d473537923660be34d3a19243df444b6f9123187a965b537
     sampling_design: n/a
     weight_variables: []
     variables: [hh_size_shape, age_bands, education, employment, attitude_gradients]

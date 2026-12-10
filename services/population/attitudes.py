@@ -45,7 +45,7 @@ EDU_ORDINAL = {"none": 0, "basic": 1, "secondary": 2, "tertiary": 3}
 REF = {"urban": 0.43, "female": 0.5, "age": 42, "education": 1.6, "employed": 0.5,
        "food_insecure": AB["ran_out_of_food_2022"]}
 
-ATTITUDE_MODEL_VERSION = "attitudes-1"
+ATTITUDE_MODEL_VERSION = "attitudes-2"   # v2: unsupported gender coefficients removed (bias audit B-01)
 
 
 def _logit(p: float) -> float:
@@ -181,7 +181,19 @@ def tone(persona: dict) -> dict:
 
     These shape wording only. They may never change a computed number (blueprint principle 8).
     """
-    formality = "formal" if persona.get("education") == "tertiary" and persona["age"] >= 40 else "colloquial"
+    # Formality is drawn, not decided. Deciding it by education alone made register a class
+    # marker: every agent without a degree spoke the same way (bias audit B-04). Education and age
+    # still shift the odds, but every level contains both registers, and the draw is seeded by the
+    # agent id so it stays reproducible.
+    odds = 0.18
+    if persona.get("education") == "tertiary":
+        odds += 0.3
+    elif persona.get("education") in ("secondary", "post_secondary"):
+        odds += 0.12
+    if persona["age"] >= 40:
+        odds += 0.1
+    formality = ("formal" if random.Random(f"{persona['id']}|tone").random() < odds
+                 else "colloquial")
     if persona["age"] >= 60:
         register = "older speaker, slower, more proverbs"
     elif persona["age"] < 30:
@@ -196,8 +208,48 @@ def tone(persona: dict) -> dict:
         "register": register,
         "literacy_note": "avoid written-only vocabulary" if persona.get("education") == "none" else "",
         "status": "assumption",
-        "method": "set from age, education, stratum and urban/rural; affects wording only, never a computed number",
+        "formality_odds": round(odds, 2),
+        "method": "set from age, education, stratum and urban/rural; formality is drawn from those "
+                  "odds rather than decided by education, so register is not a class marker "
+                  "(bias audit B-04); affects wording only, never a computed number",
     }
+
+
+# Which persona feature carries which subgroup claim. A subgroup difference may only be reported
+# as a finding about that group when the coefficient behind it is published evidence, not our
+# structural guess (bias audit B-01, docs/methodology/bias-audit.md).
+SUBGROUP_FEATURE = {"gender": "female_c", "area": "urban_c", "education": "education_c",
+                    "class": "quintile_c", "employment": "employed_c"}
+
+
+def coefficient_evidence(key: str, feature: str) -> dict:
+    """Evidence status and source for one coefficient of one item."""
+    ev = MODEL.get("coefficient_evidence", {})
+    published = ev.get("published", {}).get(key, {}).get(feature)
+    if published:
+        return {**published, "feature": feature, "item": key,
+                "value": MODEL["items"][key]["coefficients"].get(feature, 0.0)}
+    default = ev.get("defaults", {}).get(feature, {"status": "assumption", "source": "unlabelled"})
+    return {**default, "feature": feature, "item": key,
+            "value": MODEL["items"][key]["coefficients"].get(feature, 0.0)}
+
+
+def subgroup_reportable(key: str, group: str) -> dict:
+    """May a difference between levels of `group` on item `key` be shown to a user as a finding?"""
+    feature = SUBGROUP_FEATURE.get(group)
+    if feature is None:
+        return {"reportable": False, "why": f"no modelled feature carries a {group} difference"}
+    ev = coefficient_evidence(key, feature)
+    if ev["value"] == 0:
+        return {"reportable": False, "status": ev["status"], "coefficient": 0.0,
+                "why": f"the model has no {group} term for this item, so any difference between "
+                       "the groups in a sample is sampling noise"}
+    if ev["status"] == "published":
+        return {"reportable": True, "status": "published", "coefficient": ev["value"],
+                "why": ev["source"]}
+    return {"reportable": False, "status": ev["status"], "coefficient": ev["value"],
+            "why": f"the {group} difference on this item comes from a structural assumption, not "
+                   f"a published figure: {ev['source']}"}
 
 
 def model_card() -> dict:
@@ -215,8 +267,14 @@ def model_card() -> dict:
         "items": [{"key": k, "label": MODEL["items"][k]["label"], "intercept_kind": ints[k]["kind"],
                    "anchor": ints[k]["anchor"], "anchor_value": ints[k]["anchor_value"],
                    "method": ints[k]["method"],
-                   "national_prior": round(_sigmoid(ints[k]["value"]), 4)}
+                   "national_prior": round(_sigmoid(ints[k]["value"]), 4),
+                   "coefficients": MODEL["items"][k]["coefficients"],
+                   "coefficient_evidence": {f: coefficient_evidence(k, f)["status"]
+                                            for f in MODEL["items"][k]["coefficients"]}}
                   for k in MODEL["items"]],
+        "coefficient_evidence_method": MODEL.get("coefficient_evidence", {}).get("_method", ""),
+        "subgroup_reporting": {g: {k: subgroup_reportable(k, g)["reportable"] for k in MODEL["items"]}
+                               for g in SUBGROUP_FEATURE},
         "tuning_rule": "intercepts and coefficients are set before scoring and are never fitted on hold-out results",
         "status": "assumption",
     }

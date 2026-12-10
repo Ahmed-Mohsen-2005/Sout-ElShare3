@@ -100,7 +100,7 @@ def test_attitudes_are_labelled_modelled_not_observed():
 
 def test_the_attitude_model_card_explains_every_intercept():
     card = attitudes_model.model_card()
-    assert card["version"] == "attitudes-1"
+    assert card["version"] == attitudes_model.ATTITUDE_MODEL_VERSION
     assert card["price_pressure"]["beta"] == 1.0
     kinds = {i["intercept_kind"] for i in card["items"]}
     assert kinds == {"anchored", "prior"}

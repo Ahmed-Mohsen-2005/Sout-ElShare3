@@ -20,7 +20,7 @@ from services.population import attitudes, registry, sampling
 from services.population.data_sources import CATS, PRIORS
 from services.population.ingestion import pipeline
 from services.population.persona_state import STATE_SCHEMA_VERSION
-from services.trust import benchmarks, confidence, evaluation, sensitivity
+from services.trust import benchmarks, bias_audit, confidence, evaluation, sensitivity
 
 DASHBOARD_VERSION = "trust-overview-1"
 
@@ -179,6 +179,12 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N,
         "stability": None if not ev else ev["stability"],
         "diversity": None if not ev else ev["diversity"],
         "confidence": {"rubric": confidence.rubric_card(), "ceiling": cap},
+        "bias_audit": {"version": bias_audit.BIAS_AUDIT_VERSION,
+                       "findings": bias_audit.register(),
+                       "open_findings": [f["id"] for f in bias_audit.register() if f["status"] == "open"],
+                       "document": "docs/methodology/bias-audit.md",
+                       "note": "the checks themselves run at GET /api/v1/trust/bias-audit; they "
+                               "build a population and are not run on every overview"},
         "missingness": missingness(),
         "assumptions": assumptions(),
         "versions": {
@@ -187,6 +193,7 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N,
             "confidence_rubric": confidence.RUBRIC_VERSION,
             "evaluation_code": evaluation.EVALUATION_CODE_VERSION,
             "sensitivity_code": sensitivity.SENSITIVITY_CODE_VERSION,
+            "bias_audit": bias_audit.BIAS_AUDIT_VERSION,
             "sampling_method": method,
             "sampling_method_meta": method_meta,
             "registry_version": registry.load()["registry_version"],

@@ -221,7 +221,7 @@
      "food_insecure": 0.9,
      "quintile_c": -0.35,
      "urban_c": 0.1,
-     "female_c": 0.3,
+     "female_c": 0.0,
      "age_decades_c": 0.05,
      "education_c": -0.05,
      "employed_c": -0.25
@@ -235,7 +235,7 @@
      "food_insecure": 0.55,
      "quintile_c": -0.25,
      "urban_c": 0.0,
-     "female_c": 0.35,
+     "female_c": 0.0,
      "age_decades_c": 0.0,
      "education_c": -0.2,
      "employed_c": -0.2
@@ -249,7 +249,7 @@
      "food_insecure": 0.45,
      "quintile_c": 0.05,
      "urban_c": 0.2,
-     "female_c": -0.7,
+     "female_c": 0.0,
      "age_decades_c": -0.55,
      "education_c": 0.35,
      "employed_c": -0.2
@@ -263,7 +263,7 @@
      "food_insecure": 0.1,
      "quintile_c": -0.05,
      "urban_c": -0.1,
-     "female_c": 0.25,
+     "female_c": 0.0,
      "age_decades_c": 0.0,
      "education_c": -0.3,
      "employed_c": 0.0
@@ -278,7 +278,7 @@
      "food_insecure": 2.2,
      "quintile_c": -0.45,
      "urban_c": -0.1,
-     "female_c": 0.15,
+     "female_c": 0.28,
      "age_decades_c": 0.0,
      "education_c": -0.35,
      "employed_c": -0.25
@@ -293,7 +293,7 @@
      "food_insecure": 0.5,
      "quintile_c": -0.3,
      "urban_c": 0.05,
-     "female_c": 0.05,
+     "female_c": 0.0,
      "age_decades_c": 0.05,
      "education_c": 0.1,
      "employed_c": -0.1
@@ -308,7 +308,7 @@
      "food_insecure": -0.35,
      "quintile_c": 0.15,
      "urban_c": 0.0,
-     "female_c": -0.05,
+     "female_c": 0.0,
      "age_decades_c": -0.1,
      "education_c": 0.1,
      "employed_c": 0.15
@@ -323,7 +323,7 @@
      "food_insecure": -0.3,
      "quintile_c": 0.1,
      "urban_c": 0.0,
-     "female_c": 0.05,
+     "female_c": 0.0,
      "age_decades_c": 0.05,
      "education_c": 0.05,
      "employed_c": 0.1
@@ -338,7 +338,7 @@
      "food_insecure": 0.55,
      "quintile_c": -0.2,
      "urban_c": 0.05,
-     "female_c": 0.15,
+     "female_c": 0.0,
      "age_decades_c": 0.0,
      "education_c": 0.05,
      "employed_c": -0.1
@@ -368,7 +368,7 @@
      "food_insecure": 0.35,
      "quintile_c": -0.15,
      "urban_c": 0.1,
-     "female_c": 0.05,
+     "female_c": 0.0,
      "age_decades_c": -0.05,
      "education_c": 0.2,
      "employed_c": 0.0
@@ -383,7 +383,7 @@
      "food_insecure": 0.4,
      "quintile_c": -0.2,
      "urban_c": 0.05,
-     "female_c": 0.1,
+     "female_c": 0.0,
      "age_decades_c": 0.1,
      "education_c": 0.15,
      "employed_c": 0.0
@@ -402,6 +402,48 @@
      "age_decades_c": 0.0,
      "education_c": -0.05,
      "employed_c": 0.0
+    }
+   }
+  },
+  "coefficient_evidence": {
+   "_method": "Evidence status for every coefficient in this model, checked by the bias audit (services/trust/bias_audit.py). 'published' means a published figure in a construction-wave source gives the gradient; 'assumption' means it is a structural choice of ours. A subgroup difference that rests on an assumption coefficient may not be reported to a user as a finding about that group (docs/methodology/bias-audit.md).",
+   "defaults": {
+    "food_insecure": {
+     "status": "assumption",
+     "source": "Structural: a household that ran out of food reports hardship items more often. Direction is near-certain, size is ours."
+    },
+    "quintile_c": {
+     "status": "assumption",
+     "source": "Structural: HIECS gives the spending distribution, not attitudes by quintile. Direction is near-certain, size is ours."
+    },
+    "urban_c": {
+     "status": "assumption",
+     "source": "No published urban/rural attitude split in the construction wave."
+    },
+    "female_c": {
+     "status": "assumption",
+     "source": "No published gendered attitude figure in the construction wave. Set to zero wherever it is unsupported, so the model never asserts a gender gap it cannot source (bias audit finding B-01)."
+    },
+    "age_decades_c": {
+     "status": "assumption",
+     "source": "Structural: age gradients are ours."
+    },
+    "education_c": {
+     "status": "assumption",
+     "source": "Structural: education gradients are ours."
+    },
+    "employed_c": {
+     "status": "assumption",
+     "source": "Structural: employment gradients are ours."
+    }
+   },
+   "published": {
+    "could_not_afford_food_30d": {
+     "female_c": {
+      "status": "published",
+      "source": "Arab Barometer Wave VII Egypt: 71% of women and 65% of men ran out of food, a logit gap of 0.28.",
+      "registry_id": "arab_barometer_vii_egypt_published"
+     }
     }
    }
   }

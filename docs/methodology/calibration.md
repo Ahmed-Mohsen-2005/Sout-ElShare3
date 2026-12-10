@@ -26,7 +26,7 @@ anything.
    refuses to load a suite whose source is also marked as a construction source, so the split
    cannot quietly collapse.
 2. **Fix the model.** Intercepts and coefficients are written into `data/processed/priors.json`
-   with the reason for each value, and the model version (`attitudes-1`) is stamped on every
+   with the reason for each value, and the model version (`attitudes-2`) is stamped on every
    result.
 3. **Score once, change nothing.** `python -m services.trust.evaluation` produces the hold-out
    result. If the result is poor, the honest moves are to say so, to add evidence, or to change

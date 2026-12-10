@@ -55,34 +55,56 @@ limitation is printed with the result instead of a familiar metric computed on t
 
 ## 4. Results
 
-Run: 600 agents, 3 repeat populations, attitude model `attitudes-1`, benchmark
+Run: 600 agents, 3 repeat populations, attitude model `attitudes-2`, benchmark
 `ab9_egypt_holdout_v1`. Reproduce with `python -m services.trust.evaluation`.
 
 | Question | Observed | Predicted | Error | Inside ±3pp | Intercept |
 |---|---|---|---|---|---|
-| gap between rich and poor is a great problem | 49% | 69% | 20.2 pts | no | prior |
+| gap between rich and poor is a great problem | 49% | 69% | 20.3 pts | no | prior |
 | satisfied with electricity provision | 87% | 68% | 19.3 pts | no | prior |
-| uninterested in politics | 76% | 92% | 15.7 pts | no | anchored |
-| economy is the most important challenge | 60% | 71% | 11.2 pts | no | anchored |
-| children's quality of life will be better | 69% | 59% | 10.0 pts | no | prior |
-| has thought about emigrating | 22% | 30% | 8.0 pts | no | anchored |
-| dissatisfied with healthcare | 58% | 51% | 6.7 pts | no | prior |
+| uninterested in politics | 76% | 90% | 14.5 pts | no | anchored |
+| economy is the most important challenge | 60% | 72% | 11.7 pts | no | anchored |
+| children's quality of life will be better | 69% | 58% | 10.7 pts | no | prior |
+| has thought about emigrating | 22% | 30% | 7.8 pts | no | anchored |
+| dissatisfied with healthcare | 58% | 51% | 7.0 pts | no | prior |
 | dissatisfied with housing | 68% | 75% | 6.7 pts | no | prior |
 | government doing badly at keeping prices down | 85% | 89% | 3.7 pts | no | prior |
-| economic situation is bad or very bad | 72% | 74% | 2.0 pts | **yes** | anchored |
-| could not afford enough food in 30 days | 60% | 62% | 1.5 pts | **yes** | prior |
-| economy will improve in the next few years | 47% | 46% | 1.2 pts | **yes** | prior |
+| could not afford enough food in 30 days | 60% | 62% | 2.0 pts | **yes** | prior |
+| economic situation is bad or very bad | 72% | 74% | 1.8 pts | **yes** | anchored |
+| economy will improve in the next few years | 47% | 46% | 1.5 pts | **yes** | prior |
 | dissatisfied with the education system | 58% | 57% | 0.5 pts | **yes** | prior |
 
-**Mean absolute error 8.2 points. RMSE 10.5 points. Bias +2.4 points (the model leans
-pessimistic). 4 of 13 questions land inside the survey's own margin of error.**
+**Mean absolute error 8.3 points. RMSE 10.5 points. Bias +2.3 points (the model leans
+pessimistic). 4 of 13 questions land inside the survey's own margin of error.** By intercept kind:
+anchored items 9.0 points over 4 questions, prior items 8.0 points over 9.
 
-Subgroups: economy as top challenge, women 67% observed against 77% predicted (10.1 points); men
-54% against 65% (11.5 points); could not afford food among the tertiary-educated 38% against 42%
-(4.1 points). The model gets the *direction* of the gender gap right and the *level* wrong.
+Repeat-run stability: the worst question moves by 5.2 points in range (SD 2.2 points) across three
+independently drawn populations, so the large errors above are model error, not sampling noise.
 
-Repeat-run stability: the worst question moves by 2.3 points across independently drawn
-populations, so the errors above are model error, not sampling noise.
+### Model version note: attitudes-1 to attitudes-2
+
+The first scored run used `attitudes-1`, which carried a gender coefficient on eleven of the
+thirteen items with no published gendered figure behind any of them. The bias audit
+([bias-audit.md](bias-audit.md), finding B-01) removed every unsupported gender coefficient and
+kept the one that a construction-wave figure supports. That change was made because the model was
+asserting a difference it could not source, **not** to improve this benchmark, and it barely moved
+it: mean absolute error went from 8.2 to 8.3 points, bias from +2.4 to +2.3, and the same four
+questions land inside the margin of error. The only visible change is in the subgroup rows below.
+
+### Subgroups
+
+| Subgroup | Observed | Predicted | Error |
+|---|---|---|---|
+| economy as top challenge, women | 67% | 75% | 8.4 pts |
+| economy as top challenge, men | 54% | 68% | 14.1 pts |
+| could not afford food, tertiary-educated | 38% | 42% | 4.1 pts |
+
+The hold-out shows a real 13-point gender gap on the top-challenge item. Since `attitudes-2` the
+model has no gender term on that item, so it predicts almost no gap and is 14 points out on men.
+This is left as it is. Adding a gender coefficient now would be fitting on the hold-out, which
+would destroy the only out-of-sample measurement we have; the gradient should be estimated from
+licensed respondent-level data (M2-02), not guessed from the answer sheet. Recorded as bias-audit
+finding B-07.
 
 ## 5. Where the model is poor, and why
 

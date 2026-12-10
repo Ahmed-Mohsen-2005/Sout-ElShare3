@@ -9,7 +9,8 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.trust import benchmarks, claims, confidence, dashboard, evaluation, sensitivity
+from services.trust import (benchmarks, bias_audit, claims, confidence, dashboard, evaluation,
+                            sensitivity)
 
 router = APIRouter(prefix="/api/v1/trust", tags=["trust"])
 
@@ -85,6 +86,12 @@ def sensitivity_history():
 def run_sensitivity(body: SensitivityBody):
     return sensitivity.run(n=body.n, engine=body.engine, seed=body.seed,
                            category=body.category, store=body.store)
+
+
+@router.get("/bias-audit")
+def bias():
+    """Bias audit and Egyptian Arabic review (M2-17)."""
+    return bias_audit.audit()
 
 
 @router.get("/confidence/rubric")
