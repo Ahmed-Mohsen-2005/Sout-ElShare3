@@ -137,6 +137,9 @@ async def node_simulation(ctx: dict) -> dict:
     from services.api.app.api.v1.deps import engine_for
     req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=body.seed))
     req.engine = engine_for(req.engine)  # organisation privacy setting (M1-23)
+    from services.api.app.api.v1.collaboration import check_quota
+    with db.session() as qs:
+        check_quota(qs, req.n)  # plan limits (M1-21)
     engine = legacy.resolve_engine(req.engine)
     repeats = req.repeats or (3 if engine == "rules" else 1)
     rid = _queue(db, req.model_dump(), sid, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)

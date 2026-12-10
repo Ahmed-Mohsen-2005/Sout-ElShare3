@@ -116,7 +116,23 @@ def actor_from_token(db: Database, token: str | None) -> Actor | None:
         return Actor(user.id, user.organization_id, user.role) if user else None
 
 
+API_KEY_PREFIX = "ses_key_"
+
+
+def actor_from_api_key(db: Database, key: str | None) -> Actor | None:
+    if not key or not key.startswith(API_KEY_PREFIX):
+        return None
+    with db.session() as s:
+        row = s.query(M.ApiKey).filter_by(key_hash=token_hash(key)).first()
+        if row is None or row.revoked_at is not None:
+            return None
+        row.last_used_at = now()
+        return Actor(f"apikey:{row.id}", row.organization_id, row.role, via="api_key")
+
+
 def request_token(request: Request) -> str | None:
+    if request.headers.get("x-api-key"):
+        return request.headers["x-api-key"].strip()
     h = request.headers.get("authorization", "")
     if h.lower().startswith("bearer "):
         return h[7:].strip()
@@ -131,7 +147,8 @@ async def bind_actor(request: Request) -> Actor:
     read-only (403 on any write)."""
     db = database()
     if auth_enabled():
-        a = actor_from_token(db, request_token(request))
+        token = request_token(request)
+        a = actor_from_api_key(db, token) or actor_from_token(db, token)
         if a is None:
             raise HTTPException(401, "Log in first: POST /api/v1/auth/session", headers={"WWW-Authenticate": "Bearer"})
     else:
