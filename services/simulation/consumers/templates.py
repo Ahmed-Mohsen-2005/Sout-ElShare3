@@ -79,8 +79,8 @@ def first_reason(p, brief, ev, rng):
         return pick(f"الاسم ده معروف وبثق فيه، فـ{prod} بـ{pr} مش هخسر فيه.", f"عارفين الماركة دي، يبقى أجرب {prod}.")
     if mot == "quality" and ev["intent"] >= 4:
         return pick(f"شكل الجودة كويسة، و{pr} يستاهل لو طلع زي ما بيقولوا.", f"أنا بدور على الجودة، و{prod} شكله كويس.")
-    if p["employed_woman"]:
-        return pick(f"أنا شغالة ووقتي ضيق، {prod} بـ{pr} هيوفر عليا وقت ومجهود.",
+    if p["employed"]:  # time pressure follows from work, for any gender (bias audit B-05)
+        return pick(f"أنا {g('شغال', 'شغالة')} ووقتي ضيق، {prod} بـ{pr} هيوفر عليا وقت ومجهود.",
                     f"برجع من الشغل متأخر، فـ{prod} يستاهل {pr}.")
     if n >= 5:
         return pick(f"إحنا {n} أفراد، {prod} هيفرق معانا و{pr} معقول.",

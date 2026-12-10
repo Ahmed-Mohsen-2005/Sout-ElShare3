@@ -35,7 +35,7 @@ class Coefficients:
     fit_base: float = 0.9
     fit_top_quintiles: float = 0.25       # quintile 4-5 can afford new services
     online_daily: float = 0.3             # online/delivery channel, daily internet user
-    online_employed_woman: float = 0.4    # online/delivery channel, employed woman (time-poor)
+    online_employed: float = 0.4          # online/delivery channel, employed (time-poor); assumption, any gender (bias audit B-05)
     online_urban: float = 0.35            # online/delivery channel, urban
     online_rural: float = -0.55           # online/delivery channel, rural (coverage, habits)
     online_older: float = -0.4            # online/delivery channel, age 60+
@@ -81,7 +81,7 @@ DEFAULT = Coefficients()
 
 CATEGORY_TERMS = {  # extra relevance by category, from persona facts (assumptions)
     "food": lambda p: 0.35 * (p["hh_size"] >= 5),
-    "restaurants": lambda p: 0.4 * p["urban"] + 0.3 * (p["age"] < 35) + 0.3 * p["employed_woman"] - 0.3 * (p["age"] >= 60),
+    "restaurants": lambda p: 0.4 * p["urban"] + 0.3 * (p["age"] < 35) + 0.3 * p["employed"] - 0.3 * (p["age"] >= 60),
     "health": lambda p: 0.4 * (p["age"] >= 45),
     "education": lambda p: 0.8 * (p["children"] > 0) - 0.6 * (p["children"] == 0),
     "communication": lambda p: 0.4 * (p["age"] < 35) + 0.3 * p["online_daily"],
@@ -140,7 +140,7 @@ def traits(p, category=None, coef=DEFAULT):
         + coef.sens_low_quintile * (q <= 2) + coef.sens_top_quintile * (q == 5),
         "trust_propensity": clamp(0.5 + 0.1 * p["online_daily"] - 0.1 * (p["age"] >= 60) - 0.05 * p["food_insecure"]
                                   + 0.05 * (q >= 4), 0.05, 0.95),
-        "convenience_preference": clamp(0.35 + 0.25 * p["employed_woman"] + 0.15 * p["urban"] + 0.1 * (p["hh_size"] >= 5)
+        "convenience_preference": clamp(0.35 + 0.25 * p["employed"] + 0.15 * p["urban"] + 0.1 * (p["hh_size"] >= 5)
                                         + 0.1 * (q >= 4) + 0.05 * p["online_daily"], 0.0, 1.0),
         "quality_value_priority": clamp(0.3 + 0.1 * (q - 1), 0.0, 1.0),
         "category_familiarity": clamp(0.5 + 0.4 * cat_term, 0.0, 1.0),
@@ -187,7 +187,7 @@ def _fit(p, brief, o, coef):
     ch = brief["channel"]
     f = coef.fit_base + CATEGORY_TERMS.get(brief["category"], lambda _: 0.0)(p)
     if ch in ("online", "delivery"):
-        f += (coef.online_daily * p["online_daily"] + coef.online_employed_woman * p["employed_woman"]
+        f += (coef.online_daily * p["online_daily"] + coef.online_employed * p["employed"]
               + (coef.online_urban if p["urban"] else coef.online_rural * (1 - o["access_improvement"]))
               + coef.online_older * (p["age"] >= 60))
     elif ch == "store":
@@ -403,7 +403,7 @@ def _motivations(p, brief, o, t, intent, fit, scores, appeal):
         "household_needs": CATEGORY_TERMS.get(brief["category"], lambda _: 0.0)(p) if p["hh_size"] >= 4 or p["children"] else 0.0,
         "quality": max(0.0, scores["quality"] - 0.4),
         "trusted_brand": o["brand_familiarity"] or 0.0,
-        "time_saving": 0.5 * (p["employed_woman"] and remote),
+        "time_saving": 0.5 * (p["employed"] and remote),
         "promotion": 0.5 if (brief.get("discount_pct") or 0) > 0 else 0.0,
         "relevant_need": max(0.0, fit - 1.1),
         "appealing_message": max(0.0, appeal),
