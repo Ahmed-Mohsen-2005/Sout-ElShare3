@@ -38,29 +38,25 @@ def stability(values):
     return {"runs": len(values), "values": values, "mean": round(m, 1), "sd": round(sd, 1), "min": min(values), "max": max(values)}
 
 
-def confidence(summary, stab, n, category_status, engine, message_untested):
-    """Confidence rubric v1 (docs/methodology/confidence.md). Points, not decoration:
-    +1 sample >= 100 agents; +1 repeat-run SD <= 5 points; +1 budget share is published data;
-    +1 no herding flag; +1 bootstrap interval narrower than 20 points.
-    -2 when the scenario's message cannot be evaluated by the engine used.
-    5 = higher, 3-4 = moderate, <= 2 = low. Never higher until a hold-out benchmark exists (M2-09)."""
-    reasons, pts = [], 0
-    ci = summary["interested_ci"]
-    for ok, good, bad in [
-        (n >= 100, f"{n} agents", f"only {n} agents (sampling noise)"),
-        (stab["sd"] <= 5, f"stable across {stab['runs']} runs (SD {stab['sd']} pts)", f"varies across {stab['runs']} runs (SD {stab['sd']} pts)"),
-        (category_status == "published", "budget share from published data", "budget share is an assumption"),
-        (not summary["herding"]["flag"], "no herding collapse", "herding flag raised"),
-        (ci[1] - ci[0] < 20, f"95% interval {ci[0]}-{ci[1]}%", f"wide 95% interval {ci[0]}-{ci[1]}%"),
-    ]:
-        pts += ok
-        reasons.append(("+ " if ok else "- ") + (good if ok else bad))
-    if message_untested:
-        pts -= 2
-        reasons.append("- the rules engine does not read ad messages; run with LLM agents to test wording")
-    reasons.append("- no hold-out benchmark yet, so the label is capped at moderate")
-    label = "moderate" if pts >= 3 else "low"
-    return {"label": label, "points": pts, "reasons": reasons, "rubric": "v1"}
+def confidence(summary, stab, n, category_status, engine, message_untested,
+               evaluation=None, sampling_method="calibrated_aggregate", audience_warnings=None):
+    """Confidence label for one scenario result.
+
+    The rubric itself is owned by M2 and lives in `services/trust/confidence.py` (task M2-11), so
+    the product has one rubric rather than two that can drift apart. This wrapper keeps the call
+    shape the analytics layer already used, and passes the hold-out benchmark result through.
+    """
+    from services.trust import confidence as rubric
+    from services.trust import evaluation as validation
+
+    if evaluation is None:
+        try:
+            evaluation = validation.cached()
+        except Exception:               # a missing benchmark lowers the label; it never breaks a run
+            evaluation = None
+    return rubric.for_scenario(summary, stab, n, category_status, engine, message_untested,
+                               evaluation=evaluation, sampling_method=sampling_method,
+                               audience_warnings=audience_warnings)
 
 
 def _pct(n, d):
