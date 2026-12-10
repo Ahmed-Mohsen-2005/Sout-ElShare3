@@ -1,7 +1,7 @@
 # apps/web: Sout El Share3 web app (M4)
 
 Next.js 16 (App Router, static export), TypeScript, Tailwind 4, TanStack Query, Recharts, React Flow.
-Replaces `apps/web-vite` once it reaches parity (M4-11). Until then the API keeps serving web-vite.
+The only web app since M4-11 (`apps/web-vite` was retired). `npm run build` writes `apps/web/out`, which the API serves.
 
 ```bash
 cd apps/web

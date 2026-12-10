@@ -10,7 +10,7 @@ docker compose up --build
 | Service | URL | What |
 |---|---|---|
 | web | http://localhost:8080 | Next.js app (`apps/web`, static export on nginx); `/api` is proxied to `api` |
-| api | http://localhost:8000 | FastAPI (`/api/*`, `/api/v1/*`, `/docs`) and the legacy web-vite UI |
+| api | http://localhost:8000 | FastAPI (`/api/*`, `/api/v1/*`, `/docs`) and the same Next.js app |
 | db | internal | PostgreSQL 16, used through `SES_DATABASE_URL` by the v1 API (M1-03) |
 | redis | internal | Reserved for the production job queue; the hackathon runner is in-process |
 
@@ -26,7 +26,7 @@ docker compose up --build
 |---|---|
 | backend (Python 3.11 and 3.12) | lint for syntax errors and undefined names (ruff E9, F63, F7, F82), `pytest`, shared types up to date |
 | postgres | migrations, demo import, `/api/v1` flow and orchestrator pipeline on PostgreSQL 16 (`services/api/tests/test_postgres.py`) |
-| web | `next build` (apps/web) and the legacy web-vite build |
+| web | `next build` (apps/web) and the API serving the build |
 | docker | builds both images, starts the stack, smoke-tests the API, the web app and the `/api` proxy |
 
 Run the PostgreSQL tests locally against a disposable database:

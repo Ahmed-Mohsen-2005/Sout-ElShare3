@@ -9,9 +9,9 @@ Four team members work in parallel, each with their own Claude account. Read the
 
 ## Run and test (from the repo root)
 - `pip install -r requirements.txt`
-- `uvicorn services.api.app.main:app --port 8000` then open http://localhost:8000 (`?demo=1` = cached run)
+- `uvicorn services.api.app.main:app --port 8000` then open http://localhost:8000 (`?run=demo` = cached run; build the web app first, see below)
 - `python -m pytest -q` must pass. Develop on `SES_ENGINE=rules` (free); use the LLM engine only for integration checks.
-- Web (current): `cd apps/web-vite && npm ci && npm run build` (served by the API from `apps/web-vite/dist`).
+- Web: `cd apps/web && npm ci && npm run build` (static export in `apps/web/out`, served by the API; `npm run dev` on :3000 talks to the API on :8000). Without Node: `docker compose up`, which builds it.
 - Re-cache the demo run: `python -m scripts.make_demo --engine rules|llm`
 
 ## Non-negotiable product rules (blueprint 2.3, 24)
