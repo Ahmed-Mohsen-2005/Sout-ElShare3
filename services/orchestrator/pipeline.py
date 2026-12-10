@@ -17,7 +17,7 @@ from services.api.app import schemas as S
 from services.api.app.db import Database, get, list_, save
 from services.api.app.db import models as M
 
-from .brief import extract_brief
+from .brief import screened_brief
 from .design import propose
 
 SIM_NODES = ["population_sampling", "persona_construction", "individual_simulation", "social_rounds", "scenario_comparison"]
@@ -53,6 +53,7 @@ def _mark(db, state: S.PipelineState, node: str, status: str, detail: str = ""):
 async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n: int) -> S.PipelineState:
     from services.api.app.api.v1 import studies as api  # endpoint functions reused as plain functions
 
+    brief, usages = await screened_brief(text, use_llm=use_llm)  # blocked uses raise 422 before anything is stored
     with db.session() as s:
         study = api.create_study(S.StudyCreate(title=title or text.strip()[:80], business_problem=text.strip()[:2000],
                                                objective="Compare the alternatives in the brief"), s=s)
@@ -61,9 +62,9 @@ async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n
 
     # brief
     _mark(db, state, "brief", "running")
-    brief, usage = await extract_brief(text, use_llm=use_llm)
-    if usage:
-        state.llm_usage.append({"node": "brief", **usage})
+    state.llm_usage += [{"node": "brief", **u} for u in usages]
+    if brief.guardrail and brief.guardrail.requires_human_review:
+        state.warnings.append("Flagged for human review: " + "; ".join(f.reason for f in brief.guardrail.findings))
     with db.session() as s:
         st = get(s, S.Study, study.id)
         save(s, st.model_copy(update={"brief": brief, "title": title or brief.study_name, "updated_at": _now()}))
@@ -90,9 +91,11 @@ async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n
 
     # approval gate
     blocked = brief.missing_information
+    review = brief.guardrail and brief.guardrail.requires_human_review
     _mark(db, state, "user_approval", "waiting",
           "approve with POST /api/v1/studies/{id}/approve, then resume"
-          + (f"; approval is blocked until the brief states: {', '.join(blocked)}" if blocked else ""))
+          + (f"; approval is blocked until the brief states: {', '.join(blocked)}" if blocked else "")
+          + ("; flagged for human review: approve with review_acknowledged=true" if review else ""))
     state.status = "awaiting_approval"
     save_state(db, state)
     return state

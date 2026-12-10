@@ -18,6 +18,21 @@ class PriceRange(Schema):
     unit: PriceUnit = "per_purchase"
 
 
+class GuardrailFinding(Schema):
+    category: str
+    decision: Literal["block", "flag"]
+    reason: str
+    source: Literal["rules", "llm"]
+
+
+class GuardrailResult(Schema):
+    """Responsible-use screen of a brief (M1-17). block: nothing is stored or run; flag: allowed, but approval
+    needs an explicit human-review acknowledgement."""
+    decision: Literal["allow", "flag", "block"]
+    findings: list[GuardrailFinding] = []
+    requires_human_review: bool = False
+
+
 class StudyBrief(Schema):
     """Fields the Brief Agent extracts (M1-08). Every field is editable by the user before approval."""
     study_name: str
@@ -40,6 +55,7 @@ class StudyBrief(Schema):
     missing_information: list[str] = Field([], description="Critical gaps; the run is blocked until they are filled")
     contradictions: list[str] = []
     parsed_by: Literal["llm", "regex", "user"] = "user"
+    guardrail: Optional[GuardrailResult] = None
 
 
 class Hypothesis(Schema):

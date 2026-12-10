@@ -163,8 +163,13 @@ BRIEF_TEMPLATE = "Extract a price-test brief for a simulated Egyptian consumer p
 @app.post("/api/brief")
 async def parse_brief(b: BriefText):
     """Brief agent: free text (Arabic/English/Franco) -> structured offer. Regex fallback without a key."""
+    from services.orchestrator.guardrails import blocked_detail, rule_screen, decide
+    g = decide(rule_screen(b.text))
+    if g.decision == "block":
+        raise HTTPException(422, blocked_detail(g))
     out = regex_brief(b.text)
     out["parsed_by"] = "regex"
+    out["guardrail"] = g.model_dump(mode="json")
     if llm_available():
         try:
             gov_keys = [NATIONAL] + list(GOVS)
@@ -220,6 +225,10 @@ async def execute_study(s: Study, progress=None) -> dict:
     {"type": "population_built"} and {"type": "variant_completed", "scenario_index", "repeat", "rounds"}; it is
     also passed to the engine (run_variant), which may report finer progress."""
     emit = progress or (lambda event: None)
+    from services.orchestrator.guardrails import blocked_detail, decide, rule_screen
+    g = decide(rule_screen(" ".join([s.product, s.business_question, s.notes, *(x.message for x in s.scenarios)])))
+    if g.decision == "block":
+        raise HTTPException(422, blocked_detail(g))
     if s.governorate != NATIONAL and s.governorate not in GOVS:
         raise HTTPException(400, f"Unknown governorate '{s.governorate}'")
     if s.category not in CATS:

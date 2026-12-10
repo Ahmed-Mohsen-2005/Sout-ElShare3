@@ -29,6 +29,7 @@ class StudyUpdate(Schema):
 
 class ApproveRequest(Schema):
     approved_by: Optional[Id] = None
+    review_acknowledged: bool = Field(False, description="Required when the brief was flagged for human review (M1-17)")
 
 
 class AudienceCreate(Schema):
