@@ -18,6 +18,7 @@ cd apps/web && npm ci && npm run dev      # open http://localhost:3000
 - Pick the **Cached demo run** in the header run picker for the walkthrough (4 scenarios, Dakahlia, n=50,
   rules engine, seed 7). Do one live run in the Studio first so the run picker has a fresh entry as backup.
 - Browser zoom 90% on a 1080p screen fits the control room in one view.
+- Defaults for Live Run (engine, seed, replay speed) are in **Workspace Settings**.
 
 ## Story
 
@@ -27,6 +28,7 @@ cd apps/web && npm ci && npm run dev      # open http://localhost:3000
 
 | # | Screen | What to do | What to say |
 |---|--------|------------|-------------|
+| 0 | Live Run | Keep the sample Arabic brief, press **Design the study**, read the proposed plan (scenarios, sample size and why, hypotheses marked *proposed*), press **Approve and run**. Let the pipeline stepper and the agent dots fill; open the report when "The decision report is ready" appears (about 25 s with the rules engine). | "From one sentence to a decision report: the study designer proposes, a person approves, and the run streams in live." |
 | 1 | Research Studio | Show the Arabic brief, press **Extract study**, point at the filled fields, the scenario matrix and the missing-information panel. Tick approval. (Run it, or skip to the cached run.) | "A brief in plain Egyptian Arabic becomes a structured study. Nothing runs until a person approves it." |
 | 2 | Population Explorer | Filter Area = Rural, open one persona, hover a provenance badge. | "Fifty synthetic households drawn from HIECS 2021/22 and Census 2017. Every fact says if it is published, derived or our assumption." |
 | 3 | Simulation Lab (control room) | Baseline tab, **Start**, let round 0 fill, then **Finish round** through R3. Click an agent in the feed. | "Each dot is a simulated household reacting in Egyptian Arabic. Rounds 1 to 3 are word of mouth under an explicit, testable model." |
@@ -36,9 +38,18 @@ cd apps/web && npm ci && npm run dev      # open http://localhost:3000
 | 7 | Trust & Validation | Confidence **moderate** and its reasons; benchmark and calibration shown as missing. | "We cap confidence until a hold-out benchmark exists. No accuracy claim before it is measured." |
 | 8 | Decision Reports | **Why this recommendation?** opens the evidence graph; then back to the 15-section report. | "Recommendation: shortlist the 5 EGP fee and test it with real customers, e.g. a two-week pilot with a WhatsApp ordering option for offline households." |
 
+Optional, if an LLM key is set on the server: **Creative Studio** compares two ad messages on the same households (the rules engine does not read ad text, so the page is disabled without a key).
+
 Close with the positioning line: *a screening tool to decide what to test with real customers, not a survey replacement.*
 
 ## Numbers quoted above
 
 All from `services/api/demo_run.json` (rules engine, n=50, seed 7, 3 repeats). Re-check them on screen if the
 demo run is regenerated (`python -m scripts.make_demo`).
+
+## Rehearsal log
+
+10 Dec 2026, rules engine, local API on :8000 and Next dev on :3000, automated walkthrough of steps 0 to 8 run twice:
+both passes completed with no console errors (Live Run about 27 s from idea to report, full walkthrough about 40 s
+without narration). With the API blocked, Overview, Scenario Lab, Simulation Lab and Reports showed the offline banner
+and the cached run; Live Run showed the offline notice.
