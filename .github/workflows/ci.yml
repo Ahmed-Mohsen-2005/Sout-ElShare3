@@ -81,7 +81,7 @@ jobs:
         run: pip install pip-audit && pip-audit -r requirements.txt --progress-spinner off
       - run: docker build -f infrastructure/docker/api.Dockerfile -t ses-api:ci .
       - name: Container image (Trivy, fixable HIGH/CRITICAL, report only for now)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ses-api:ci
           severity: HIGH,CRITICAL
