@@ -1,6 +1,7 @@
 "use client";
 import clsx from "clsx";
 import type { Decision, Provenance } from "@ses/api-client";
+import { NAV, useLang } from "@/lib/i18n";
 
 export const DEC_COLOR: Record<Decision, string> = { interested: "#1f8a5b", maybe: "#d39b1a", no: "#c0392b" };
 export const DEC_AR: Record<Decision, string> = { interested: "مهتم", maybe: "ممكن", no: "لأ" };
@@ -54,10 +55,12 @@ export function Stat({ label, value, unit, status, method, hint }: {
 }
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
+  const { lang } = useLang();
+  const ar = lang === "ar" ? (title === "Live Simulation Control Room" ? "غرفة التحكم في المحاكاة" : NAV.find((n) => title.startsWith(n.en))?.ar) : undefined;
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{ar ? <span className="ar">{ar}</span> : title}{ar && <span className="ms-2 text-sm font-normal text-muted">{title}</span>}</h1>
         {sub && <p className="mt-1 max-w-3xl text-sm text-muted">{sub}</p>}
       </div>
       {right}
