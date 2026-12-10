@@ -8,6 +8,7 @@ depends on the model noticing them. Without credentials, a rules extractor fills
 import re
 from typing import Literal, Optional
 
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from services.api.app import schemas as S
@@ -132,3 +133,20 @@ async def extract_brief(text: str, use_llm: bool) -> tuple[S.StudyBrief, Optiona
     pr = _price_range(d.pop("price_min"), d.pop("price_max"), d.pop("price_unit"))
     brief = _finish({**d, "price_range": pr, "input_language": detect_language(text)}, parsed_by="llm")
     return brief, usage.report()
+
+
+async def screened_brief(text: str, use_llm: bool) -> tuple[S.StudyBrief, list[dict]]:
+    """Responsible-use screen first (M1-17): a blocked brief raises 422 with the reasons and nothing is extracted.
+    A flagged brief is extracted, carries the screen result and is marked high risk."""
+    from .guardrails import blocked_detail, screen
+    result, screen_usage = await screen(text, use_llm=use_llm)
+    if result.decision == "block":
+        raise HTTPException(422, blocked_detail(result))
+    brief, usage = await extract_brief(text, use_llm=use_llm)
+    update = {"guardrail": result}
+    if result.decision == "flag":
+        update["risk_level"] = "high"
+    usages = [{"step": "safety", **screen_usage}] if screen_usage else []
+    if usage:
+        usages.append({"step": "brief", **usage})
+    return brief.model_copy(update=update), usages

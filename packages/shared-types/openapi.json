@@ -152,7 +152,7 @@
           "brief and design"
         ],
         "summary": "Parse Brief",
-        "description": "Extract a brief without saving it (Research Studio preview).",
+        "description": "Screen and extract a brief without saving it (Research Studio preview). Blocked uses return 422 with reasons.",
         "operationId": "parse_brief_api_v1_brief_post",
         "requestBody": {
           "content": {
@@ -600,7 +600,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ApproveRequest",
-                "default": {}
+                "default": {
+                  "review_acknowledged": false
+                }
               }
             }
           }
@@ -2274,6 +2276,12 @@
               }
             ],
             "title": "Approved By"
+          },
+          "review_acknowledged": {
+            "type": "boolean",
+            "title": "Review Acknowledged",
+            "description": "Required when the brief was flagged for human review (M1-17)",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3136,6 +3144,76 @@
           "label"
         ],
         "title": "EvidenceNode"
+      },
+      "GuardrailFinding": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "block",
+              "flag"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "decision",
+          "reason",
+          "source"
+        ],
+        "title": "GuardrailFinding"
+      },
+      "GuardrailResult": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "flag",
+              "block"
+            ],
+            "title": "Decision"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailFinding"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
+          },
+          "requires_human_review": {
+            "type": "boolean",
+            "title": "Requires Human Review",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "GuardrailResult",
+        "description": "Responsible-use screen of a brief (M1-17). block: nothing is stored or run; flag: allowed, but approval\nneeds an explicit human-review acknowledgement."
       },
       "HTTPValidationError": {
         "properties": {
@@ -6190,6 +6268,16 @@
             ],
             "title": "Parsed By",
             "default": "user"
+          },
+          "guardrail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardrailResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

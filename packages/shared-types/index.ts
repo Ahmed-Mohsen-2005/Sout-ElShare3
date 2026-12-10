@@ -49,6 +49,8 @@ export interface AnalysisResult {
 
 export interface ApproveRequest {
   approved_by?: string | null;
+  /** Required when the brief was flagged for human review (M1-17) */
+  review_acknowledged?: boolean;
 }
 
 export interface AudienceCreate {
@@ -212,6 +214,20 @@ export interface EvidenceNode {
   /** Id of the stored object this node points to */
   ref?: string | null;
   status?: "published" | "derived" | "assumption" | "missing" | null;
+}
+
+export interface GuardrailFinding {
+  category: string;
+  decision: "block" | "flag";
+  reason: string;
+  source: "rules" | "llm";
+}
+
+/** Responsible-use screen of a brief (M1-17). block: nothing is stored or run; flag: allowed, but approval needs an explicit human-review acknowledgement. */
+export interface GuardrailResult {
+  decision: "allow" | "flag" | "block";
+  findings?: GuardrailFinding[];
+  requires_human_review?: boolean;
 }
 
 export interface HTTPValidationError {
@@ -758,6 +774,7 @@ export interface StudyBrief {
   missing_information?: string[];
   contradictions?: string[];
   parsed_by?: "llm" | "regex" | "user";
+  guardrail?: GuardrailResult | null;
 }
 
 export interface StudyCreate {
