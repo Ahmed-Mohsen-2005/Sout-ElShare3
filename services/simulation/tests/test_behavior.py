@@ -21,7 +21,8 @@ def _v1_fit(p, b):
     f = 0.9 + {"food": 0.35 * (p["hh_size"] >= 5),
                "education": 0.8 * (p["children"] > 0) - 0.6 * (p["children"] == 0)}.get(c, 0.0)
     if ch in ("online", "delivery"):
-        f += 0.3 * p["online_daily"] + 0.4 * p["employed_woman"] + (0.35 if p["urban"] else -0.55) - 0.4 * (p["age"] >= 60)
+        # one change since model 1: the time-poor term follows employment, not gender (bias audit B-05)
+        f += 0.3 * p["online_daily"] + 0.4 * p["employed"] + (0.35 if p["urban"] else -0.55) - 0.4 * (p["age"] >= 60)
     elif ch == "store":
         f += 0.15 if p["urban"] else -0.2
     return f + 0.25 * (p["quintile"] >= 4)
