@@ -118,3 +118,8 @@ variables and plain-language assumptions and is labelled "hypothetical, not a fo
 is reported separately and is the same in every future. Each future with a magnitude is re-run at 0.5x and 1.5x
 (sensitivity). The price scale is pinned to the study's price so the baseline does not depend on the futures
 chosen. A real-income fall raises price pain by (1/budget multiplier)^`income_price_elasticity` (0.5, assumption).
+## Video concept / storyboard (M3-13, `creative/storyboard.py`)
+A creative may carry `storyboard` (scenes with on-screen `text`, `voiceover`, `visual`, `duration_s`) and up to six
+key `frames` (images, read by Claude vision with `engine="llm"`). Storyboard words feed the text cues; timing cues
+(brand first appearing late or never, voiceover faster than 2.5 words a second, length over 30 s) adjust the
+rubric (`+storyboard-1.0`) and add suggestions. Video files are not read: the concept is tested as storyboarded.
