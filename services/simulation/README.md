@@ -59,6 +59,20 @@ change records its cause (word of mouth from named agents, household discussion,
 in `state.change_reason`, and its wording is rewritten. Constants are in `dynamics.CONSTANTS`; each term
 has a unit test with hand-built personas (`tests/test_social.py`).
 
+## Scenario engine v2 (M3-04)
+
+`scenarios/types.py` registers the 16 scenario types of blueprint 7.4 and the offer variables each one owns.
+`validate()` rejects out-of-range values, changes to study-defining fields (product, category, unit, use
+frequency), and any changed variable that the declared types do not own: non-tested variables stay fixed.
+`scenarios/engine.py`:
+
+    briefs = build_briefs(base_offer, scenarios, context)      # validated, content-hash versioned
+    result = await run_scenarios(people, briefs, rounds=3, repeats=3, seed=7)
+
+runs every scenario on the same population with common random numbers, repeats each with new behavioural
+seeds (mean, SD, min, max per metric), compares each alternative with the baseline by a paired bootstrap over
+the same agents, and ranks scenarios by mean stated intent with the share of repeats that agree on the top.
+
 ## Social outputs (M3-06)
 
 `social/metrics.py` computes, from stored rounds and the graph only: initial vs final sentiment and intent,
