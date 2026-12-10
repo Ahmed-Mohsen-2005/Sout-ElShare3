@@ -77,7 +77,7 @@ export interface Persona {
 
 export interface RunDataRow {
   fact: string;
-  value: string;
+  value: string | number;
   status: Provenance;
   source: string;
   url?: string;

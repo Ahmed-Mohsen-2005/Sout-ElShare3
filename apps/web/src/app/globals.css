@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --bg: #f6f4ef;
   --panel: #ffffff;
   --ink: #14212b;
