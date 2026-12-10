@@ -67,18 +67,39 @@ export function Card({ title, sub, right, children, className, flush }: {
   );
 }
 
-export function Stat({ label, value, unit, status, method, hint }: {
+const TINT = { none: "bg-panel", blue: "bg-[#eef4fd]", violet: "bg-[#f3f1fb]", green: "bg-[#edf7f1]", gray: "bg-[#f4f4f5]" } as const;
+
+// Small line of the per-round values, drawn in the tile's ink (ByeWind-style KPI tile: big number plus mini chart).
+export function Spark({ values, color = "#171717", height = 28 }: { values: number[]; color?: string; height?: number }) {
+  if (values.length < 2) return null;
+  const w = 96, max = Math.max(...values, 1), min = Math.min(...values, 0);
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, height - 3 - ((v - min) / (max - min || 1)) * (height - 6)]);
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  return (
+    <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} aria-hidden className="overflow-visible">
+      <path d={`${d} L${w},${height} L0,${height} Z`} fill={color} opacity={0.06} />
+      <path d={d} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={2.5} fill={color} />
+    </svg>
+  );
+}
+
+export function Stat({ label, value, unit, status, method, hint, tint = "none", spark, sparkLabel }: {
   label: string; value: React.ReactNode; unit?: string; status: Provenance; method?: string; hint?: string;
+  tint?: keyof typeof TINT; spark?: number[]; sparkLabel?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-panel px-5 py-4 shadow-card" title={method}>
+    <div className={clsx("min-w-0 rounded-xl px-5 py-4", tint === "none" ? "border border-line shadow-card" : "", TINT[tint])} title={method}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-muted">{label}</span>
+        <span className="text-[13px] font-medium text-ink/80">{label}</span>
         <Prov status={status} source={method} />
       </div>
-      <div className="num mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em]">
-        {value ?? <span className="text-faint">—</span>}
-        {value !== null && value !== undefined && unit ? <span className="ms-0.5 text-[18px] font-medium text-faint">{unit}</span> : null}
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="num text-[30px] font-semibold leading-none tracking-[-0.03em]">
+          {value ?? <span className="text-faint">—</span>}
+          {value !== null && value !== undefined && unit ? <span className="ms-0.5 text-[17px] font-medium text-faint">{unit}</span> : null}
+        </div>
+        {spark && <div className="flex flex-col items-end" title={sparkLabel}><Spark values={spark} />{sparkLabel && <span className="mt-0.5 text-[10.5px] text-faint">{sparkLabel}</span>}</div>}
       </div>
       {hint && <div className="mt-2.5 truncate text-[12.5px] text-muted">{hint}</div>}
     </div>
