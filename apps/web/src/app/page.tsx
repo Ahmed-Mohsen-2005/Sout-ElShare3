@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, FileText, GitCompare, PenLine, Radio, Zap } from "lucide-react";
 import { Badge, Card, DecisionBar, DecisionLegend, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
+import { useQuery } from "@tanstack/react-query";
 import { useRun, useRunId, useRuns } from "@/lib/run";
+import { api } from "@/lib/api";
 import { bestVariant } from "@/lib/derive";
 import { t, useLang } from "@/lib/i18n";
 
@@ -11,6 +13,7 @@ const CONF_TONE: Record<string, "green" | "amber" | "red" | "gray"> = { high: "g
 export default function Overview() {
   const q = useRun();
   const runs = useRuns();
+  const studies = useQuery({ queryKey: ["studies"], queryFn: () => api.v1.studies(), enabled: !api.isOffline, retry: false });
   const { setRunId } = useRunId();
   const { lang } = useLang();
   if (!q.data) return <Loading q={q} />;
@@ -142,6 +145,24 @@ export default function Overview() {
               ))}
             </ul>
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">No saved runs yet. Showing the cached demo run.</p>}
+        </Card>
+
+        <Card title={t(lang, "Studies", "الدراسات")} sub="From Live Run, newest first" className="lg:col-span-3" flush
+          right={<a href="/live/" className="text-[13px] font-medium text-brand hover:underline">New live run</a>}>
+          {studies.data?.length ? (
+            <table className="w-full text-[13.5px]">
+              <thead><tr className="border-b border-line text-[12px] text-faint"><th className="px-5 py-2.5 text-start font-medium">Study</th><th className="px-3 py-2.5 text-start font-medium">Status</th><th className="px-5 py-2.5 text-end font-medium">Updated</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {studies.data.slice(0, 5).map((st) => (
+                  <tr key={st.id}>
+                    <td className="max-w-0 px-5 py-3"><div dir="auto" className="truncate">{st.title}</div><div className="mono text-[11.5px] text-faint">{st.id}</div></td>
+                    <td className="px-3 py-3"><Badge tone={st.status === "completed" ? "green" : st.status === "failed" ? "red" : st.status === "designed" ? "amber" : "blue"}>{String(st.status).replace(/_/g, " ")}</Badge></td>
+                    <td className="num px-5 py-3 text-end text-muted">{new Date(st.updated_at).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="px-5 py-4 text-[13.5px] text-muted">{api.isOffline ? "Needs the API." : "No studies yet. Start one in Live Run."}</p>}
         </Card>
 
         <Card title={t(lang, "Why this confidence", "ليه مستوى الثقة ده")} sub={`Rubric ${base.confidence.rubric}`}>

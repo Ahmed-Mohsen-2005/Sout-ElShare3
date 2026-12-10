@@ -65,6 +65,9 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
     },
     // ---- API v1 (generated shared types, packages/shared-types). Live only: never faked offline.
     v1: {
+      studies: () => call<V1.Study[]>("/api/v1/studies"),
+      coverage: () => call<V1.DataCoverage>("/api/v1/population/coverage"),
+      trust: () => call<V1.TrustOverview>("/api/v1/trust/overview"),
       startPipeline: (text: string, title?: string) => call<V1.PipelineState>("/api/v1/pipeline", { text, title }),
       pipeline: (studyId: string) => call<V1.PipelineState>(`/api/v1/pipeline/${studyId}`),
       study: (studyId: string) => call<V1.Study>(`/api/v1/studies/${studyId}`),
