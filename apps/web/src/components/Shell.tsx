@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import * as Icons from "lucide-react";
 import { NAV, t, useLang } from "@/lib/i18n";
-import { useRun, useRunId, useRuns } from "@/lib/run";
+import { useMeta, useRun, useRunId, useRuns } from "@/lib/run";
 import { api } from "@/lib/api";
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -12,6 +12,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { lang, setLang } = useLang();
   const run = useRun();
   const runs = useRuns();
+  const meta = useMeta();
+  const offline = meta.isSuccess && api.isOffline;
   const { runId, setRunId } = useRunId();
   return (
     <div className="flex min-h-screen">
@@ -53,8 +55,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </span>
           )}
           <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-medium",
-            api.isOffline ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800")}>
-            {api.isOffline ? "offline: cached fixture" : "API connected"}
+            offline ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800")}>
+            {meta.isLoading ? "connecting…" : offline ? "offline: cached fixture" : "API connected"}
           </span>
           <div className="ms-auto flex items-center gap-1 rounded-lg border border-line bg-panel p-0.5 text-xs">
             {(["en", "ar"] as const).map((l) => (

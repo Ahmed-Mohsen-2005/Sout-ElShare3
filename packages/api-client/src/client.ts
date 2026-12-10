@@ -42,7 +42,9 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
       return await call<T>(path);
     } catch (e) {
       if (mode === "auto" && !(e instanceof ApiError)) {
-        offline = true;
+        // Only an unreachable /api/meta means the backend is down; other failures
+        // (e.g. a 500 without CORS headers) fall back without flagging offline.
+        if (path === "/api/meta") offline = true;
         return fallback();
       }
       throw e;
