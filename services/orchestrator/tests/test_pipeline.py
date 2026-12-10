@@ -17,8 +17,10 @@ c = TestClient(app)
 IDEA = "Grocery delivery app in Mansoura for families: delivery fee 10 EGP or 5 EGP per order?"
 
 
-@pytest.fixture(autouse=True)
-def db(tmp_path):
+@pytest.fixture(autouse=True, params=["graph", "plain"])
+def db(tmp_path, request, monkeypatch):
+    """Every pipeline test runs on the LangGraph graph (M1-16) and on the plain driver: same behaviour."""
+    monkeypatch.setenv("SES_ORCHESTRATOR", request.param)
     set_database(Database(f"sqlite:///{tmp_path / 'p.sqlite'}").migrate())
     yield
     set_database(None)
@@ -69,3 +71,12 @@ def test_failed_run_marks_the_simulation_nodes_failed():
     nodes = {n["node"]: n for n in st["nodes"]}
     assert st["status"] == "failed" and nodes["individual_simulation"]["status"] == "failed"
     assert "engine down" in nodes["population_sampling"]["detail"] and nodes["decision_report"]["status"] == "pending"
+
+
+def test_graph_has_the_blueprint_edges():
+    from services.orchestrator.graph import graph
+    g = graph().get_graph()
+    edges = {(e.source, e.target) for e in g.edges}
+    assert {("brief", "study_design"), ("study_design", "user_approval"), ("user_approval", "simulation"),
+            ("user_approval", "__end__"), ("simulation", "statistical_analysis"), ("simulation", "__end__"),
+            ("statistical_analysis", "trust_checks"), ("trust_checks", "decision_report")} <= edges
