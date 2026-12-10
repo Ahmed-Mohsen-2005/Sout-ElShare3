@@ -27,13 +27,16 @@ KNOWN_LIMITATIONS = [
 
 def m2_benchmark() -> dict | None:
     """The hold-out benchmark result from the Trust & Validation Center (M2-09/M2-10), or None if unavailable."""
-    try:
-        from services.trust import dashboard
-        d = dashboard.overview()
-        h, b = d["benchmark_results"]["headline"], d["benchmark"]
+    try:  # the same sources the Trust Center uses, without its repository checks (which need a git checkout)
+        from services.population import sampling
+        from services.trust import benchmarks, confidence, evaluation
+        ev = evaluation.cached()
+        if not ev:
+            return None
+        h, b = ev["headline"], benchmarks.split_card()
         return {"mae_pts": round(100 * h["mean_absolute_error"], 1), "within": h["within_tolerance"],
-                "scored": b["questions_scorable"], "total": b["questions_total"], "ceiling": d["confidence"].get("ceiling", {}),
-                "rubric": d["confidence"]["rubric"]["version"]}
+                "scored": b["questions_scorable"], "total": b["questions_total"],
+                "ceiling": confidence.ceiling(ev, sampling.available_method()[0]), "rubric": confidence.RUBRIC_VERSION}
     except Exception:
         return None
 

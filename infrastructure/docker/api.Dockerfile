@@ -21,6 +21,8 @@ COPY scripts ./scripts
 COPY data/processed ./data/processed
 COPY data/registry.yaml ./data/registry.yaml
 COPY infrastructure ./infrastructure
+# the data-safety checks of the Trust Center (M2-19) read the repository's ignore rules
+COPY .gitignore ./.gitignore
 COPY --from=web /repo/apps/web/out ./apps/web/out
 
 RUN useradd --create-home --uid 10001 ses && mkdir -p /app/state && chown ses /app/state
