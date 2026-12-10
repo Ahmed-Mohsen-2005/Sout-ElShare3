@@ -1,4 +1,4 @@
-"""Loads every number the engine uses from backend/data/*.json and reports, per run,
+"""Loads every number the engine uses from data/processed/*.json and reports, per run,
 exactly which facts were used and where they came from.
 
 status:
@@ -23,8 +23,10 @@ HIECS = _load("hiecs.json")
 CPI = _load("cpi.json")
 AB = _load("arab_barometer.json")
 CATS = _load("categories.json")["categories"]
+PRIORS = _load("priors.json")  # modelling choices, not data; every block carries _status and _method
 
-SIGMA_WITHIN_REGION = 0.46  # derived: HIECS median/mean household spending 5733/6517 -> sigma 0.506 incl. between-region spread
+# derived: HIECS median/mean household spending 5733/6517 -> sigma 0.506 including between-region spread
+SIGMA_WITHIN_REGION = PRIORS["spending_spread"]["within_stratum_sigma"]
 NATIONAL = "egypt"
 
 
