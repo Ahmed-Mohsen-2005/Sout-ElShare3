@@ -79,10 +79,10 @@ function BI({ run }: { run: Run }) {
     <>
       <PageHeader title="Business Intelligence" sub="Decision view of the simulated panel. Simulation numbers are derived; money numbers are your assumptions applied to them."
         right={<SimLabel />} />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div role="tablist" className="mb-4 flex flex-wrap border-b border-line">
         {run.variants.map((x, i) => (
           <button key={x.brief.scenario_id} onClick={() => setVi(i)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${i === vi ? "border-brand bg-brand text-white" : "border-line bg-panel"}`}>{x.brief.scenario_name}</button>
+            role="tab" aria-selected={i === vi} className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${i === vi ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{x.brief.scenario_name}</button>
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-5">
@@ -118,11 +118,11 @@ function BI({ run }: { run: Run }) {
             {Object.keys(s.segments).map((k) => <option key={k}>{k}</option>)}</select>}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={s.segments[segKey]} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-              <CartesianGrid stroke="#eee9de" vertical={false} />
+              <CartesianGrid stroke="#e0e0e0" vertical={false} />
               <XAxis dataKey="segment" tick={{ fontSize: 11 }} />
               <YAxis unit="%" tick={{ fontSize: 11 }} />
               <Tooltip formatter={(val, _n, p) => [`${val}% (n=${(p.payload as { n: number }).n})`, "would buy"]} />
-              <Bar dataKey="interested_pct" fill="#0f4c5c" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="interested_pct" fill="#0043ce" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           <p className="text-[11px] text-muted">Small segments (n &lt; 10) are noisy: {s.segments[segKey].filter((r) => r.n < 10).map((r) => `${r.segment} n=${r.n}`).join(", ") || "none here"}.</p>
@@ -130,12 +130,12 @@ function BI({ run }: { run: Run }) {
         <Card className="lg:col-span-6" title={<>WTP distribution, final round <Prov status="derived" /></>}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={wtp} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-              <CartesianGrid stroke="#eee9de" vertical={false} />
+              <CartesianGrid stroke="#e0e0e0" vertical={false} />
               <XAxis dataKey="bin" tick={{ fontSize: 10 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(val) => [`${val} agents`, "WTP (EGP)"]} />
               <Bar dataKey="n" radius={[4, 4, 0, 0]}>
-                {wtp.map((b) => <Cell key={b.bin} fill={b.lo >= price ? "#1f8a5b" : "#d9d4c7"} />)}
+                {wtp.map((b) => <Cell key={b.bin} fill={b.lo >= price ? "#198038" : "#c6c6c6"} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>

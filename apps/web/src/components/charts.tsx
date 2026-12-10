@@ -2,7 +2,7 @@
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Run } from "@ses/api-client";
 
-export const SCEN_COLORS = ["#0f4c5c", "#e0a526", "#7a4fd0", "#c0392b", "#1f8a5b", "#5d6b76"];
+export const SCEN_COLORS = ["#6929c4", "#1192e8", "#005d5d", "#9f1853", "#fa4d56", "#570408"]; // Carbon categorical sequence
 
 /** Price response: share of agents whose WTP covers each price (derived from the simulation). */
 export function PriceResponse({ run, only }: { run: Run; only?: number }) {
@@ -15,7 +15,7 @@ export function PriceResponse({ run, only }: { run: Run; only?: number }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
       <LineChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
-        <CartesianGrid stroke="#eee9de" />
+        <CartesianGrid stroke="#e0e0e0" />
         <XAxis dataKey="price" tick={{ fontSize: 11 }} unit=" EGP" />
         <YAxis tick={{ fontSize: 11 }} unit="%" domain={[0, 100]} />
         <Tooltip formatter={(v) => `${v}%`} labelFormatter={(l) => `price ${l} EGP`} />

@@ -49,7 +49,7 @@ function Pop({ run }: { run: Run }) {
           ))}
           <input className="rounded-md border border-line bg-panel px-2 py-1 text-sm" placeholder="search name, id, job" value={search} onChange={(e) => setSearch(e.target.value)} />
           <span className="text-sm">{nFiltered} of {run.personas.length} agents</span>
-          {nFiltered < 10 && nFiltered > 0 && <span className="rounded bg-rose-50 px-2 py-0.5 text-xs text-no">Precision warning: under 10 agents, do not read results for this segment.</span>}
+          {nFiltered < 10 && nFiltered > 0 && <span className="border-s-2 border-no ps-2 text-xs text-no">Precision warning: under 10 agents, do not read results for this segment.</span>}
         </div>
         <p className="mt-2 text-[11px] text-muted">Counts are unweighted agent counts. Agents are drawn in proportion to Census 2017 population and urban share, so no extra weights are applied here; weighted segment totals come with M2-08.</p>
       </Card>
@@ -59,11 +59,11 @@ function Pop({ run }: { run: Run }) {
             <Card key={d.key} title={<>{d.label} <Prov status="derived" source="count of sampled synthetic agents" /></>}>
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={dist(d)} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                  <CartesianGrid stroke="#eee9de" vertical={false} />
+                  <CartesianGrid stroke="#e0e0e0" vertical={false} />
                   <XAxis dataKey="k" tick={{ fontSize: 10 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
                   <Tooltip formatter={(v) => [`${v} agents`, d.label]} />
-                  <Bar dataKey="n" fill="#0f4c5c" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="n" fill="#0043ce" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Card>

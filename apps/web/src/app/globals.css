@@ -1,17 +1,21 @@
 @import "tailwindcss";
 
+/* Neutrals and data colours follow IBM Carbon (carbondesignsystem.com, data-visualization/color-palettes). */
 :root {
   color-scheme: light;
-  --bg: #f6f4ef;
+  --bg: #f4f4f4;
   --panel: #ffffff;
-  --ink: #14212b;
-  --muted: #5d6b76;
-  --line: #e3ded3;
-  --brand: #0f4c5c;
-  --accent: #e0a526;
-  --yes: #1f8a5b;
-  --maybe: #d39b1a;
-  --no: #c0392b;
+  --ink: #161616;
+  --muted: #525252;
+  --faint: #8d8d8d;
+  --line: #e0e0e0;
+  --line-strong: #c6c6c6;
+  --brand: #0043ce;
+  --accent: #b28600;
+  --yes: #198038;
+  --maybe: #b28600;
+  --no: #da1e28;
+  --sim: #6929c4;
 }
 
 @theme inline {
@@ -19,20 +23,40 @@
   --color-panel: var(--panel);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-yes: var(--yes);
   --color-maybe: var(--maybe);
   --color-no: var(--no);
-  --font-sans: "Segoe UI", "Noto Sans Arabic", "Tahoma", system-ui, sans-serif;
+  --color-sim: var(--sim);
+  --font-sans: var(--font-plex), var(--font-plex-ar), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --radius-xl: 4px;
+  --radius-lg: 4px;
+  --radius-md: 3px;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
-.ar { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+/* Arabic: script-designed face, taller line height, never letter-spaced (W3C alreq; Arabic UI type guides). */
+.ar, [dir="rtl"] body {
+  font-family: var(--font-plex-ar), var(--font-plex), sans-serif;
+  letter-spacing: 0;
+}
+.ar { line-height: 1.75; font-size: 1.04em; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
 .react-flow__attribution { display: none; }

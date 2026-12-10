@@ -70,7 +70,7 @@ export default function Studio() {
   return (
     <>
       <PageHeader title="Research Studio" sub="Describe the offer in Arabic, English or Franco. The brief agent fills the study; you check, edit, approve and run." />
-      {offline && <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">The API is offline, so parsing and running are disabled. Start it with <code>uvicorn services.api.app.main:app --port 8000</code>. The other screens show the cached demo run.</div>}
+      {offline && <div className="mb-4 border-s-2 border-accent bg-panel p-3 text-sm">The API is offline, so parsing and running are disabled. Start it with <code>uvicorn services.api.app.main:app --port 8000</code>. The other screens show the cached demo run.</div>}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <Card title="1. Brief">

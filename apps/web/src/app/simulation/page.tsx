@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play, RotateCcw, SkipForward, StepForward } from "lucide-react";
 import type { Decision, Reaction, Run } from "@ses/api-client";
-import { Btn, Card, DEC_AR, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
+import { Btn, Card, Prov, DEC_AR, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
 import { personaMap } from "@/lib/derive";
 
@@ -84,53 +84,53 @@ function Room({ run }: { run: Run }) {
         sub={<>Replay of the stored, seeded run: <b>{v.brief.product}</b> in {v.brief.city}. Each dot is a synthetic household agent; word-of-mouth rounds follow the explicit social model ({String(run.versions.social_model)}).</>}
         right={<SimLabel />} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div role="tablist" className="mb-4 flex flex-wrap border-b border-line">
         {run.variants.map((x, i) => (
           <button key={x.brief.scenario_id} onClick={() => setVi(i)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${i === vi ? "border-brand bg-brand text-white" : "border-line bg-panel"}`}>
+            role="tab" aria-selected={i === vi} className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${i === vi ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
             {x.brief.scenario_name}
           </button>
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-[#0f2a33] p-3 text-white">
-        <Btn variant="ghost" className="!bg-white/10 !text-white !border-white/20" onClick={() => setPlaying((p) => !p)} disabled={pos >= total && !playing}>
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3">
+        <Btn variant="ghost" onClick={() => setPlaying((p) => !p)} disabled={pos >= total && !playing}>
           {playing ? <><Pause size={14} /> Pause</> : <><Play size={14} /> {pos === 0 ? "Start" : "Resume"}</>}
         </Btn>
-        <Btn variant="ghost" className="!bg-white/10 !text-white !border-white/20" onClick={() => { setPlaying(false); setPos((p) => Math.min(total, p + 1)); }}>
+        <Btn variant="ghost" onClick={() => { setPlaying(false); setPos((p) => Math.min(total, p + 1)); }}>
           <StepForward size={14} /> Step agent
         </Btn>
-        <Btn variant="ghost" className="!bg-white/10 !text-white !border-white/20" onClick={() => { setPlaying(false); finishRound(); }}>
+        <Btn variant="ghost" onClick={() => { setPlaying(false); finishRound(); }}>
           <SkipForward size={14} /> Finish round
         </Btn>
-        <Btn variant="ghost" className="!bg-white/10 !text-white !border-white/20" onClick={() => { setPos(0); setPlaying(true); }}>
+        <Btn variant="ghost" onClick={() => { setPos(0); setPlaying(true); }}>
           <RotateCcw size={14} /> Replay
         </Btn>
-        <label className="ms-2 flex items-center gap-2 text-xs text-slate-300">speed
+        <label className="ms-2 flex items-center gap-2 text-xs text-muted">speed
           <input type="range" min={2} max={60} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
         </label>
         <div className="ms-auto flex items-center gap-4 text-sm">
-          <span>Round <b className="text-accent">{round}</b> / {v.rounds.length - 1}
-            <span className="ms-1 text-xs text-slate-400">({round === 0 ? "first reactions" : "word of mouth"})</span></span>
-          <span className="tabular-nums text-slate-300">{pos}/{total} reactions</span>
-          <span className="text-xs text-slate-400">LLM calls {run.llm_calls} · engine {run.engine}</span>
+          <span>Round <b className="num text-ink">{round}</b> / {v.rounds.length - 1}
+            <span className="ms-1 text-xs text-faint">({round === 0 ? "first reactions" : "word of mouth"})</span></span>
+          <span className="tabular-nums text-muted">{pos}/{total} reactions</span>
+          <span className="text-xs text-faint">LLM calls {run.llm_calls} · engine {run.engine}</span>
         </div>
-        <div className="h-1 w-full overflow-hidden rounded bg-white/10">
-          <div className="h-full bg-accent transition-all" style={{ width: `${(100 * pos) / total}%` }} />
+        <div className="h-1 w-full overflow-hidden rounded-sm bg-line">
+          <div className="h-full bg-brand transition-all" style={{ width: `${(100 * pos) / total}%` }} />
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-3">
-          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0f4c5c" />
+          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0043ce" />
           <Metric label="Stated intent (would buy, ≥ 4/5)" value={metrics.intent} color={DEC_COLOR.interested} />
-          <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#e0a526" />
+          <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#b28600" />
           <Card title="Interested share by round">
             <div className="flex h-24 items-end gap-2">
               {v.summary.herding.per_round.map((h) => (
                 <div key={h.round} className="flex flex-1 flex-col items-center gap-1">
                   <div className="w-full rounded-t" title={`${h.interested_pct}%`}
-                    style={{ height: `${Math.max(4, h.interested_pct * 2)}px`, background: h.round <= round && pos > 0 ? DEC_COLOR.interested : "#d9d4c7" }} />
+                    style={{ height: `${Math.max(4, h.interested_pct * 2)}px`, background: h.round <= round && pos > 0 ? DEC_COLOR.interested : "#c6c6c6" }} />
                   <span className="text-[10px] text-muted">R{h.round}</span>
                 </div>
               ))}
@@ -148,7 +148,7 @@ function Room({ run }: { run: Run }) {
               return (
                 <button key={id} onClick={() => setSel(id)} title={`${people[id]?.name} (${id})`}
                   className={`relative aspect-square rounded-md border text-[9px] transition ${sel === id ? "ring-2 ring-ink" : ""}`}
-                  style={{ background: r ? DEC_COLOR[r.decision] : "#ece8de", borderColor: r ? "transparent" : "#ddd6c8", color: "white" }}>
+                  style={{ background: r ? DEC_COLOR[r.decision] : "#f4f4f4", borderColor: r ? "transparent" : "#e0e0e0", color: "white" }}>
                   {justNow && <motion.span layoutId="pulse" className="absolute inset-0 rounded-md ring-4 ring-accent" />}
                   {people[id]?.urban ? "" : "·"}
                 </button>
@@ -206,9 +206,9 @@ function Room({ run }: { run: Run }) {
 
 function Metric({ label, value, color }: { label: string; value: number | null; color: string }) {
   return (
-    <div className="rounded-xl border border-line bg-panel p-4 shadow-sm">
-      <div className="flex justify-between text-xs text-muted"><span>{label}</span><span className="rounded border border-sky-200 bg-sky-50 px-1 text-[10px] uppercase text-sky-800">derived</span></div>
-      <div className="mt-1 text-3xl font-semibold tabular-nums" style={{ color }}>{value ?? "—"}{value !== null && "%"}</div>
+    <div className="rounded-md border border-line bg-panel p-4">
+      <div className="flex justify-between text-xs text-muted"><span>{label}</span><Prov status="derived" /></div>
+      <div className="num mt-1.5 text-[28px] font-medium leading-none" style={{ color }}>{value ?? "—"}{value !== null && "%"}</div>
       <div className="mt-2 h-1.5 rounded bg-line"><motion.div className="h-full rounded" style={{ background: color }} animate={{ width: `${value ?? 0}%` }} /></div>
     </div>
   );
@@ -230,7 +230,7 @@ export function AgentPanel({ run, vi, id, upTo, onClose }: { run: Run; vi: numbe
   if (!p) return null;
   const hist = v.rounds.map((r) => r[id]).filter((r) => r && (upTo === undefined || r.round <= upTo));
   return (
-    <div className="mt-4 rounded-xl border border-brand/30 bg-bg p-3">
+    <div className="mt-4 rounded-md border border-brand/30 bg-bg p-3">
       <div className="flex items-start justify-between">
         <div>
           <div className="ar font-semibold">{p.name} <span className="text-xs font-normal text-muted">({p.id}, synthetic persona)</span></div>

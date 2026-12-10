@@ -4,26 +4,26 @@ import { useMemo } from "react";
 import { Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
 import type { Provenance, Run } from "@ses/api-client";
 import { bestVariant } from "@/lib/derive";
+import { Prov } from "@/components/ui";
 
 type EvData = { title: string; body: string; kind: "decision" | "evidence" | "input" | "model"; status?: Provenance };
 
 const KIND_STYLE: Record<EvData["kind"], string> = {
-  decision: "border-brand bg-brand text-white",
-  evidence: "border-sky-300 bg-sky-50",
-  model: "border-violet-300 bg-violet-50",
-  input: "border-emerald-300 bg-emerald-50",
+  decision: "border-ink bg-ink text-white",
+  evidence: "border-line-strong bg-white",
+  model: "border-line-strong bg-bg",
+  input: "border-line-strong bg-white",
 };
-const STATUS_TXT: Record<Provenance, string> = { published: "published", derived: "derived", assumption: "assumption", missing: "missing" };
 
 function EvNode({ data }: NodeProps<Node<EvData>>) {
   return (
-    <div className={`w-56 rounded-lg border-2 px-3 py-2 text-xs shadow-sm ${KIND_STYLE[data.kind]} ${data.status === "assumption" ? "!border-amber-400 !bg-amber-50" : ""} ${data.status === "missing" ? "!border-rose-300 !bg-rose-50" : ""}`}>
+    <div className={`w-56 rounded-lg border-2 px-3 py-2 text-xs ${KIND_STYLE[data.kind]} ${data.status === "assumption" ? "!border-amber-400 !bg-amber-50" : ""} ${data.status === "missing" ? "!border-rose-300 !bg-rose-50" : ""}`}>
       <Handle type="target" position={Position.Left} style={{ opacity: 0 }} />
       <div className="flex items-center justify-between gap-2 font-semibold">
         <span>{data.title}</span>
-        {data.status && <span className="rounded bg-white/70 px-1 text-[9px] uppercase text-ink">{STATUS_TXT[data.status]}</span>}
+        {data.status && <Prov status={data.status} compact />}
       </div>
-      <div className="mt-0.5 leading-snug opacity-90">{data.body}</div>
+      <div className="mt-0.5 leading-snug text-muted [.bg-ink_&]:text-white/80">{data.body}</div>
       <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
     </div>
   );
@@ -41,7 +41,7 @@ export function EvidenceGraph({ run, vi }: { run: Run; vi?: number }) {
     const add = (id: string, x: number, y: number, d: EvData) => nodes.push({ id, type: "ev", position: { x, y }, data: d });
     const link = (a: string, c: string, label?: string) => edges.push({
       id: `${a}>${c}`, source: a, target: c, label, labelStyle: { fontSize: 9 },
-      markerEnd: { type: MarkerType.ArrowClosed }, style: { stroke: "#8a96a0" },
+      markerEnd: { type: MarkerType.ArrowClosed }, style: { stroke: "#8d8d8d" },
     });
 
     // Column 0: data inputs
@@ -81,7 +81,7 @@ export function EvidenceGraph({ run, vi }: { run: Run; vi?: number }) {
   }, [run, vi]);
 
   return (
-    <div className="h-[640px] rounded-xl border border-line" style={{ background: "#fffdf8" }}>
+    <div className="h-[640px] rounded-md border border-line bg-panel">
       <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.2} nodesConnectable={false}>
         <Controls showInteractive={false} />
       </ReactFlow>
