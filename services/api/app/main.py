@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from services.api.app.api.v1 import router as v1_router
+from services.api.app.ops import install as install_ops
 from services.api.app.security import install as install_security
 from services.analytics.analysis import DEFAULT_CONVERSION, confidence, recommend, stability, summarize
 from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
@@ -37,6 +38,7 @@ APP_VERSION = "0.2.0"
 
 app = FastAPI(title="Sout El Share3")
 install_security(app)  # CORS from SES_CORS_ORIGINS, body limit, rate limits, security headers (M1-19)
+install_ops(app)  # request ids, structured logs, error handler, /healthz, /readyz, SES_ENV checks (M1-22)
 app.include_router(v1_router)  # /api/v1 (M1-04); registered before the SPA catch-all route at the end
 
 # M2 owns these routers; they are defined in services/population/ and services/trust/ and only

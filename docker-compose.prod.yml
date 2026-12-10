@@ -1,0 +1,21 @@
+# Production overlay (task M1-22): docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# The API refuses to start if a production setting is unsafe (services/api/app/ops.py).
+# Required in .env: SES_CORS_ORIGINS, POSTGRES_PASSWORD (and ANTHROPIC_API_KEY for live LLM agents).
+services:
+  api:
+    environment:
+      SES_ENV: production
+      SES_AUTH: "on"
+      SES_LOG_FORMAT: json
+      SES_RATE_LIMIT_PER_MIN: "30"
+      SES_CORS_ORIGINS: ${SES_CORS_ORIGINS:?set SES_CORS_ORIGINS to the web origin, e.g. https://demo.example.org}
+      SES_DATABASE_URL: postgresql+psycopg://ses:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/ses
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
