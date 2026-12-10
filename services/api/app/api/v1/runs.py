@@ -259,3 +259,15 @@ def evidence(run_id: str, s: Session = Depends(session)):
             node(f"stab:{sid}", "stability", f"{res.stability.runs} repeated runs, SD {res.stability.sd:g} points", ref=sid)
             edges.append(S.EvidenceEdge(source=f"stab:{sid}", target=f"out:{sid}", relation="supports"))
     return S.EvidenceGraph(run_id=run_id, nodes=nodes, edges=edges)
+
+
+@router.get("/runs/{run_id}/council", response_model=S.CouncilReport, tags=["council"])
+async def council(run_id: str, s: Session = Depends(session)):
+    """Adversarial Consumer Council: analytical lenses, strongest objections, failure conditions, contradictory
+    evidence, unanswered questions and experiments that could disprove the proposition (blueprint 7.10)."""
+    from services.orchestrator.council import convene
+    from services.simulation.simulate import llm_available
+    run = must_get(s, S.SimulationRun, run_id)
+    if run.status != "completed":
+        raise HTTPException(409, f"Run is {run.status}; the council reviews completed runs")
+    return await convene(s, run_id, use_llm=llm_available())

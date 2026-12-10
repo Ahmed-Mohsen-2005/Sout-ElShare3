@@ -247,3 +247,42 @@ class RoundSnapshot(Schema):
     round_number: int
     stats: RoundStat
     agents: list[AgentSnapshot]
+
+
+class CouncilEvidence(Schema):
+    fact: str
+    value: Any
+    ref: Optional[Id] = Field(None, description="Scenario the fact was read from")
+
+
+class CouncilLens(Schema):
+    """One analytical lens of the Adversarial Consumer Council (M1-14). A way of reading the evidence, not a
+    measured population segment."""
+    lens: str
+    label: str
+    is_population_segment: Literal[False] = False
+    argument: str
+    evidence: list[CouncilEvidence]
+    severity: Literal["low", "medium", "high"] = Field(description="Rule: >= 30 high, >= 15 medium, on the share of agents "
+                                                                    "affected (%); household budget lens: the larger of that and "
+                                                                    "the poorest-richest quintile gap in stated intent (points)")
+    worded_by: Literal["rules", "llm"] = "rules"
+
+
+class CouncilObjection(Schema):
+    objection: str
+    scenario: str
+    pct: float = Field(description="Share of agents in that scenario, final round")
+
+
+class CouncilReport(Schema):
+    run_id: Id
+    scenario_reviewed: Id = Field(description="The scenario with the highest stated intent")
+    lenses: list[CouncilLens]
+    strongest_objections: list[CouncilObjection]
+    failure_conditions: list[str]
+    contradictory_evidence: list[str]
+    unanswered_questions: list[str]
+    disproving_experiments: list[str]
+    note: str = "Analytical lenses applied to simulated results, not measured segments or real consumers."
+    llm_usage: Optional[dict[str, Any]] = None
