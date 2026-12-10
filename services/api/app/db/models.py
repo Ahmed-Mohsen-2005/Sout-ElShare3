@@ -19,13 +19,13 @@ class Base(DeclarativeBase):
 
 
 def fk(target, nullable=False, **kw):
-    return mapped_column(String(64), ForeignKey(target, ondelete="CASCADE"), nullable=nullable, index=True, **kw)
+    return mapped_column(String(255), ForeignKey(target, ondelete="CASCADE"), nullable=nullable, index=True, **kw)
 
 
 # --------------------------------------------------------------------------- workspace
 class Organization(Base):
     __tablename__ = "organizations"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     plan: Mapped[str] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -33,7 +33,7 @@ class Organization(Base):
 
 class User(Base):
     __tablename__ = "users"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     organization_id: Mapped[str] = fk("organizations.id")
     email: Mapped[str] = mapped_column(String(320), unique=True)
     display_name: Mapped[str] = mapped_column(String(200))
@@ -43,12 +43,12 @@ class User(Base):
 
 class AuditEvent(Base):
     __tablename__ = "audit_events"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    organization_id: Mapped[str] = mapped_column(String(64), index=True)
-    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(255), index=True)
+    user_id: Mapped[str] = mapped_column(String(255), index=True)
     action: Mapped[str] = mapped_column(String(80))
     resource_type: Mapped[str] = mapped_column(String(40))
-    resource_id: Mapped[str] = mapped_column(String(64))
+    resource_id: Mapped[str] = mapped_column(String(255))
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", Json)
 
@@ -56,9 +56,9 @@ class AuditEvent(Base):
 # --------------------------------------------------------------------------- study and audience
 class Study(Base):
     __tablename__ = "studies"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    organization_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
-    created_by: Mapped[Optional[str]] = mapped_column(String(64))
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
+    created_by: Mapped[Optional[str]] = mapped_column(String(255))
     title: Mapped[str] = mapped_column(String(300))
     business_problem: Mapped[str] = mapped_column(Text)
     objective: Mapped[str] = mapped_column(Text)
@@ -72,7 +72,7 @@ class Study(Base):
 
 class AudienceDefinition(Base):
     __tablename__ = "audience_definitions"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     study_id: Mapped[str] = fk("studies.id")
     name: Mapped[Optional[str]] = mapped_column(String(200))
     filters: Mapped[dict[str, Any]] = mapped_column(Json)
@@ -85,11 +85,11 @@ class AudienceDefinition(Base):
 
 class Scenario(Base):
     __tablename__ = "scenarios"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     study_id: Mapped[Optional[str]] = fk("studies.id", nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     is_baseline: Mapped[bool] = mapped_column(Boolean)
-    baseline_id: Mapped[Optional[str]] = mapped_column(String(64))
+    baseline_id: Mapped[Optional[str]] = mapped_column(String(255))
     scenario_types: Mapped[list[Any]] = mapped_column(Json)
     offer: Mapped[dict[str, Any]] = mapped_column(Json)
     changed_variables: Mapped[dict[str, Any]] = mapped_column(Json)
@@ -101,9 +101,9 @@ class Scenario(Base):
 # --------------------------------------------------------------------------- runs
 class SimulationRun(Base):
     __tablename__ = "simulation_runs"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     study_id: Mapped[Optional[str]] = fk("studies.id", nullable=True)
-    audience_id: Mapped[Optional[str]] = mapped_column(String(64))
+    audience_id: Mapped[Optional[str]] = mapped_column(String(255))
     scenario_ids: Mapped[list[Any]] = mapped_column(Json)
     status: Mapped[str] = mapped_column(String(20), index=True)
     engine: Mapped[str] = mapped_column(String(10))
@@ -139,9 +139,9 @@ class SimulationRun(Base):
 
 class Persona(Base):
     __tablename__ = "personas"
-    run_id: Mapped[str] = mapped_column(String(64), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)   # synthetic id, unique within a run
-    study_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    run_id: Mapped[str] = mapped_column(String(255), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)   # synthetic id, unique within a run
+    study_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
     synthetic_name: Mapped[str] = mapped_column(String(200))
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=True)
     profile: Mapped[dict[str, Any]] = mapped_column(Json)
@@ -153,10 +153,10 @@ class Persona(Base):
 
 class AgentReaction(Base):
     __tablename__ = "agent_reactions"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     run_id: Mapped[str] = fk("simulation_runs.id")
-    scenario_id: Mapped[str] = mapped_column(String(64))
-    persona_id: Mapped[str] = mapped_column(String(64))
+    scenario_id: Mapped[str] = mapped_column(String(255))
+    persona_id: Mapped[str] = mapped_column(String(255))
     round_number: Mapped[int] = mapped_column(Integer)
     repeat: Mapped[int] = mapped_column(Integer, default=0)
     structured_response: Mapped[dict[str, Any]] = mapped_column(Json)
@@ -168,10 +168,10 @@ class AgentReaction(Base):
 
 class OpinionState(Base):
     __tablename__ = "opinion_states"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     run_id: Mapped[str] = fk("simulation_runs.id")
-    scenario_id: Mapped[str] = mapped_column(String(64))
-    persona_id: Mapped[str] = mapped_column(String(64))
+    scenario_id: Mapped[str] = mapped_column(String(255))
+    persona_id: Mapped[str] = mapped_column(String(255))
     round_number: Mapped[int] = mapped_column(Integer)
     awareness: Mapped[Optional[float]] = mapped_column(Float)
     sentiment: Mapped[Optional[float]] = mapped_column(Float)
@@ -186,10 +186,10 @@ class OpinionState(Base):
 
 class SocialEdge(Base):
     __tablename__ = "social_edges"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     run_id: Mapped[str] = fk("simulation_runs.id")
-    source_persona_id: Mapped[str] = mapped_column(String(64))
-    target_persona_id: Mapped[str] = mapped_column(String(64))
+    source_persona_id: Mapped[str] = mapped_column(String(255))
+    target_persona_id: Mapped[str] = mapped_column(String(255))
     relationship_type: Mapped[str] = mapped_column(String(20))
     influence_weight: Mapped[float] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(20))
@@ -198,12 +198,12 @@ class SocialEdge(Base):
 class RunEvent(Base):
     """Progress events, stored so an SSE client can resume from `seq` (M1-05)."""
     __tablename__ = "run_events"
-    run_id: Mapped[str] = mapped_column(String(64), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(255), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
     seq: Mapped[int] = mapped_column(Integer, primary_key=True)
     type: Mapped[str] = mapped_column(String(30))
-    scenario_id: Mapped[Optional[str]] = mapped_column(String(64))
+    scenario_id: Mapped[Optional[str]] = mapped_column(String(255))
     round_number: Mapped[Optional[int]] = mapped_column(Integer)
-    persona_id: Mapped[Optional[str]] = mapped_column(String(64))
+    persona_id: Mapped[Optional[str]] = mapped_column(String(255))
     payload: Mapped[dict[str, Any]] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -211,9 +211,9 @@ class RunEvent(Base):
 # --------------------------------------------------------------------------- results
 class AnalysisResult(Base):
     __tablename__ = "analysis_results"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     run_id: Mapped[str] = fk("simulation_runs.id")
-    scenario_id: Mapped[Optional[str]] = mapped_column(String(64))
+    scenario_id: Mapped[Optional[str]] = mapped_column(String(255))
     metric_name: Mapped[str] = mapped_column(String(80))
     segment_key: Mapped[str] = mapped_column(String(120))
     metric_value: Mapped[Optional[float]] = mapped_column(Float)
@@ -227,8 +227,8 @@ class AnalysisResult(Base):
 
 class ScenarioResult(Base):
     __tablename__ = "scenario_results"
-    run_id: Mapped[str] = mapped_column(String(64), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
-    scenario_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(255), ForeignKey("simulation_runs.id", ondelete="CASCADE"), primary_key=True)
+    scenario_id: Mapped[str] = mapped_column(String(255), primary_key=True)
     n: Mapped[int] = mapped_column(Integer)
     measures: Mapped[dict[str, Any]] = mapped_column(Json)
     stated_intent_interval: Mapped[Optional[dict[str, Any]]] = mapped_column(Json)
@@ -238,7 +238,7 @@ class ScenarioResult(Base):
 
 class Benchmark(Base):
     __tablename__ = "benchmarks"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     dataset_version: Mapped[str] = mapped_column(String(120))
     question_id: Mapped[str] = mapped_column(String(80), index=True)
     question_text: Mapped[str] = mapped_column(Text)
@@ -256,9 +256,9 @@ class Benchmark(Base):
 
 class ValidationResult(Base):
     __tablename__ = "validation_results"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
     benchmark_id: Mapped[str] = fk("benchmarks.id")
-    run_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
     model_version: Mapped[str] = mapped_column(String(80))
     dataset_version: Mapped[str] = mapped_column(String(120))
     simulated_distribution: Mapped[dict[str, Any]] = mapped_column(Json)
@@ -270,8 +270,8 @@ class ValidationResult(Base):
 
 class Report(Base):
     __tablename__ = "reports"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    study_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    study_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
     run_id: Mapped[str] = fk("simulation_runs.id")
     report_type: Mapped[str] = mapped_column(String(20))
     format: Mapped[str] = mapped_column(String(10))

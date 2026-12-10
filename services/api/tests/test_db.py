@@ -105,3 +105,16 @@ def test_stored_run_replays_to_the_same_result(db):
     for a, b in zip(result["variants"], again["variants"]):
         assert a["summary"]["measures"] == b["summary"]["measures"]
         assert a["rounds"] == b["rounds"]
+
+
+def test_stored_strings_fit_their_columns(db):
+    """SQLite ignores VARCHAR lengths; PostgreSQL does not. Check every stored value fits (composite ids are long)."""
+    from sqlalchemy import String, func, select
+    result = _study({"engine": "rules", "n": 30, "governorate": "egypt"})  # national run: long governorate segments
+    with db.session() as s:
+        import_legacy_run(s, result)
+        for table in Base.metadata.sorted_tables:
+            for col in table.columns:
+                if isinstance(col.type, String) and col.type.length:
+                    longest = s.scalar(select(func.max(func.length(col))))
+                    assert (longest or 0) <= col.type.length, f"{table.name}.{col.name}: {longest} > {col.type.length}"
