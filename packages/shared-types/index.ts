@@ -245,6 +245,13 @@ export interface MemoryEntry {
   changed?: string[];
 }
 
+export interface NodeRecord {
+  node: string;
+  status?: "pending" | "running" | "done" | "waiting" | "failed";
+  detail?: string;
+  finished_at?: string | null;
+}
+
 export interface ObjectionCount {
   scenario_id: string;
   key: string;
@@ -368,6 +375,29 @@ export interface PersonaState {
   /** Persona ids this persona is connected to */
   social_links?: string[];
   memory?: MemoryEntry[];
+}
+
+export interface PipelineResume {
+  engine?: "auto" | "llm" | "rules";
+  seed?: number;
+}
+
+export interface PipelineStart {
+  /** The business idea in Egyptian Arabic, English or Franco-Arabic */
+  text: string;
+  title?: string | null;
+}
+
+/** Explicit state passed between orchestrator nodes (M1-07); saved after every node. */
+export interface PipelineState {
+  study_id: string;
+  status: "running" | "awaiting_approval" | "completed" | "failed";
+  nodes: NodeRecord[];
+  run_id?: string | null;
+  report_id?: string | null;
+  trust_checks?: TrustCheck[];
+  warnings?: string[];
+  llm_usage?: Record<string, unknown>[];
 }
 
 export interface PopulationPreview {
@@ -707,6 +737,12 @@ export interface StudyUpdate {
   business_problem?: string | null;
   objective?: string | null;
   brief?: StudyBrief | null;
+}
+
+export interface TrustCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
 }
 
 export interface TrustOverview {
