@@ -4,6 +4,11 @@ from collections import Counter
 
 from services.simulation.consumers.templates import OBJECTIONS
 from services.simulation.social.metrics import social_outputs
+from services.analytics import stats
+from services.analytics.clustering import themes
+from services.analytics.pricing import price_response
+from services.analytics.segments import largest_gaps, segment_table
+from services.analytics.sensitivity import sensitivity
 
 UNIT_EN = {"per_purchase": "per purchase", "per_month": "per month", "one_time": "one-time"}
 DEFAULT_CONVERSION = 0.3  # assumption: share of stated "would buy" that converts; editable per study, never presented as data
@@ -33,13 +38,10 @@ def measures(final, n, conversion_rate=DEFAULT_CONVERSION):
 
 
 def bootstrap_ci(xs, reps=500, seed=7):
-    """95% bootstrap interval (percentage points) for the share of 1s in xs."""
-    import random
-    if not xs:
-        return [0, 0]
-    rng, n = random.Random(seed), len(xs)
-    means = sorted(sum(rng.choice(xs) for _ in range(n)) / n for _ in range(reps))
-    return [round(100 * means[int(0.025 * reps)]), round(100 * means[int(0.975 * reps) - 1])]
+    """95% bootstrap interval (whole percentage points) for the share of 1s in xs, from the exact binomial
+    resampling distribution (stats.share_interval): the limit of the percentile bootstrap, without its noise."""
+    ci = stats.share_interval(xs, seed=seed, reps=reps, key="interested")
+    return [round(ci[0]), round(ci[1])] if ci else [0, 0]
 
 
 def stability(values):
@@ -79,47 +81,36 @@ def _pct(n, d):
     return round(100 * n / d) if d else 0
 
 
-def _nice_step(top):
-    for s in (0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000):
-        if top / s <= 25:
-            return s
-    return top / 25
 
 
-def summarize(people, variant, brief):
+def brand_preference(people, final, seed=7):
+    """Preference for the offer over the shopper's current option (behaviour model score >= 0.5). Only defined
+    when the study gives a reference price for the current option; otherwise reported as missing."""
+    vals = [(final[p["id"]].get("scores") or {}).get("brand_pref") for p in people]
+    vals = [v for v in vals if v is not None]
+    if not vals:
+        return {"prefer_pct": None, "ci": None, "status": "missing",
+                "method": "needs a reference price for the current option; none given"}
+    flags = [v >= 0.5 for v in vals]
+    ci = stats.share_interval(flags, seed=seed, key="brand-pref")
+    sw = [(final[p["id"]].get("scores") or {}).get("switching") for p in people]
+    sw = [v for v in sw if v is not None]
+    return {"prefer_pct": round(100 * sum(flags) / len(flags), 1), "ci": list(ci), "n": len(vals),
+            "mean_switching_score": round(sum(sw) / len(sw), 3) if sw else None, "status": "derived",
+            "method": "share of agents whose modelled preference for the offer over their current option is >= 0.5"}
+
+
+def summarize(people, variant, brief, deep=True):
+    """Everything the results screens show for one scenario. deep=False skips the costlier extras
+    (themes, sensitivity) for repeat runs that only need the headline."""
     rounds = variant["rounds"]
     final, first = rounds[-1], rounds[0]
     n = len(people)
     by_id = {p["id"]: p for p in people}
+    seed = brief.get("seed", 7)
 
-    def seg(fn, labels, min_n=1):
-        out = []
-        for key, label in labels:
-            ids = [p["id"] for p in people if fn(p) == key]
-            if len(ids) >= min_n:
-                out.append({"segment": label, "n": len(ids),
-                            "interested_pct": _pct(sum(final[i]["decision"] == "interested" for i in ids), len(ids)),
-                            "avg_intent": round(sum(final[i]["intent"] for i in ids) / len(ids), 2)})
-        return out
-
-    segments = {
-        "Area": seg(lambda p: p["urban"], [(True, "Urban"), (False, "Rural")]),
-        "Spending quintile": seg(lambda p: p["quintile"], [(q, f"Q{q}" + (" (poorest)" if q == 1 else " (richest)" if q == 5 else "")) for q in range(1, 6)]),
-        "Gender": seg(lambda p: p["gender"], [("female", "Women"), ("male", "Men")]),
-        "Age": seg(lambda p: 0 if p["age"] < 30 else 1 if p["age"] < 45 else 2 if p["age"] < 60 else 3,
-                   [(0, "20-29"), (1, "30-44"), (2, "45-59"), (3, "60+")]),
-        "Internet": seg(lambda p: p["internet"], [(True, "Uses internet"), (False, "Offline")]),
-    }
-    govs = Counter(p["gov_name"] for p in people)
-    if len(govs) > 1:  # national run: show governorates with enough agents to say something
-        segments["Governorate"] = sorted(seg(lambda p: p["gov_name"], [(g, g) for g, _ in govs.most_common()], min_n=3),
-                                         key=lambda s: -s["n"])
-
-    top = max(brief["price_scale"] * 2, 1)
-    step = _nice_step(top)
-    grid = [round(i * step, 2) for i in range(int(top / step) + 1)]
+    pricing_out = price_response(people, final, brief, seed=seed)
     wtps = [final[p["id"]]["wtp_egp"] for p in people]
-    curve = [{"price": g, "accept_pct": _pct(sum(w > 0 and w >= g for w in wtps), n)} for g in grid]
     pos = sorted(w for w in wtps if w > 0)
 
     obj = Counter(final[p["id"]]["objection"] for p in people if final[p["id"]]["decision"] != "interested")
@@ -140,24 +131,34 @@ def summarize(people, variant, brief):
         return out[:k]
 
     interested = [1 if final[p["id"]]["decision"] == "interested" else 0 for p in people]
-    return {
+    segments = segment_table(people, final, seed=seed)
+    out = {
         "n": n,
         "measures": measures(final, n, brief.get("conversion_rate", DEFAULT_CONVERSION)),
-        "interested_ci": bootstrap_ci(interested, seed=brief.get("seed", 7)),
+        "interested_ci": bootstrap_ci(interested, seed=seed),
+        "interest_ci": list(stats.share_interval([interested_in_offer(final[p["id"]]) for p in people], seed=seed, key="interest")),
         "first": {d: _pct(sum(r["decision"] == d for r in first.values()), n) for d in ("interested", "maybe", "no")},
         "final": {d: _pct(sum(r["decision"] == d for r in final.values()), n) for d in ("interested", "maybe", "no")},
         "avg_intent": round(sum(r["intent"] for r in final.values()) / n, 2),
         "median_wtp": pos[len(pos) // 2] if pos else 0,
         "segments": segments,
-        "price_curve": curve,
+        "segment_gaps": largest_gaps(segments),
+        "price_curve": pricing_out["curve"],
+        "pricing": pricing_out,
         "objections": objections,
+        "brand_preference": brand_preference(people, final, seed=seed),
         "transitions": [{"from": a, "to": b, "count": c} for (a, b), c in transitions.items()],
         "switched": switched,
         "quotes": {"interested": quotes("interested"), "maybe": quotes("maybe"), "no": quotes("no")},
         "herding": variant["herding"],
         "message_assessed": (bool(brief.get("creative")) if brief.get("message") else None),
-        "social": social_outputs(people, variant, seed=brief.get("seed", 0)),
+        "social": social_outputs(people, variant, seed=seed),
     }
+    if deep:
+        out["themes"] = {"objections": themes(people, final, "objections", seed=seed),
+                         "motivations": themes(people, final, "motivations", seed=seed)}
+        out["sensitivity"] = sensitivity(people, brief, seed=seed, conversion_rate=brief.get("conversion_rate", DEFAULT_CONVERSION))
+    return out
 
 
 def recommend(summaries, briefs):
