@@ -130,7 +130,20 @@ def price_response(people, final, brief, seed=7):
                 "unit": brief["unit"], "calibration_status": "uncalibrated",
                 "method": "behaviour-model willingness to pay (bisection), final round; not a measured human WTP"},
         "status": "simulated",
+        **_calibration(brief, rows),
     }
+
+
+def _calibration(brief, rows):
+    """Pilot calibration (M3-14) when the study carries real experiment rows; otherwise stated as uncalibrated."""
+    from services.analytics.calibration import calibrate, calibrated_curve
+    pilot = brief.get("pilot_data")
+    if not pilot:
+        return {"calibration": calibrate([])}
+    sim = {r["price"]: r["accept_pct"] / 100 for r in rows}
+    c = calibrate(pilot, {x["price"]: sim[x["price"]] for x in pilot if x["price"] in sim} or None)
+    return {"calibration": c, "calibrated_curve": calibrated_curve(c, [r["price"] for r in rows]),
+            "calibrated_curve_method": "real purchase probability from the fitted pilot curve, 95% delta-method band"}
 
 
 async def price_sweep(people, brief, prices, rounds=3, seed=7, coef=None):
