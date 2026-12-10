@@ -28,7 +28,8 @@ from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_va
 ROOT = Path(__file__).resolve().parents[3]          # repo root
 DB = Path(os.environ.get("SES_DB", ROOT / "runs.sqlite"))
 DEMO = ROOT / "services" / "api" / "demo_run.json"
-DIST = ROOT / "apps" / "web-vite" / "dist"
+WEB = ROOT / "apps" / "web" / "out"            # Next.js static export (cd apps/web && npm ci && npm run build)
+LEGACY_DIST = ROOT / "apps" / "web-vite" / "dist"  # served only until M4 retires web-vite (issue #28)
 MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
 APP_VERSION = "0.2.0"
 
@@ -335,9 +336,19 @@ def demo():
     return json.loads(DEMO.read_text(encoding="utf-8"))
 
 
-if DIST.exists():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+def mount_ui(app: FastAPI, web=None, legacy=None):
+    """Serve the web app after every API route. The Next.js export has a real page per route (/live/ ->
+    live/index.html) and its own 404.html, so no catch-all route is needed. Falls back to the legacy web-vite
+    build while it exists; with neither, the API runs alone."""
+    web, legacy = web or WEB, legacy or LEGACY_DIST
+    if web.exists():
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+    elif legacy.exists():
+        app.mount("/assets", StaticFiles(directory=legacy / "assets"), name="assets")
 
-    @app.get("/{path:path}")
-    def spa(path: str):
-        return FileResponse(DIST / "index.html")
+        @app.get("/{path:path}", include_in_schema=False)
+        def spa(path: str):
+            return FileResponse(legacy / "index.html")
+
+
+mount_ui(app)  # last: API routes registered above take precedence
