@@ -12,7 +12,7 @@ PEOPLE = build_population(n=60, governorate="egypt", seed=7)
 def test_personas_carry_synthetic_ids_and_names_only():
     for p in PEOPLE:
         assert p["id"].startswith("A-")
-        assert p["source_record"] is None, "no source respondent identifier reaches a persona"
+        assert "source_record" not in p, "no pointer back to a source record reaches a persona"
         assert p["name"] and " " in p["name"]
 
 
@@ -100,7 +100,7 @@ def test_attitudes_are_labelled_modelled_not_observed():
 
 def test_the_attitude_model_card_explains_every_intercept():
     card = attitudes_model.model_card()
-    assert card["version"] == "attitudes-1"
+    assert card["version"] == attitudes_model.ATTITUDE_MODEL_VERSION
     assert card["price_pressure"]["beta"] == 1.0
     kinds = {i["intercept_kind"] for i in card["items"]}
     assert kinds == {"anchored", "prior"}

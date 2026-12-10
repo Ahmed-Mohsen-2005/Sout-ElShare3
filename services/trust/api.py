@@ -9,7 +9,8 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.trust import benchmarks, claims, confidence, dashboard, evaluation
+from services.trust import (benchmarks, bias_audit, claims, confidence, dashboard, data_safety,
+                            evaluation, human_validation, sensitivity)
 
 router = APIRouter(prefix="/api/v1/trust", tags=["trust"])
 
@@ -19,6 +20,15 @@ class EvaluationBody(BaseModel):
     seed: int = 7
     repeats: int = Field(3, ge=1, le=10)
     store: bool = False
+
+
+class SensitivityBody(BaseModel):
+    n: int = Field(sensitivity.DEFAULT_N, ge=20, le=600)
+    engine: str = Field("rules", pattern="^(rules|llm)$")
+    seed: int = 7
+    category: str = "food"
+    store: bool = False
+
 
 
 class AuditBody(BaseModel):
@@ -59,6 +69,67 @@ def evaluation_history():
 def run_evaluation(body: EvaluationBody):
     """Re-run the hold-out benchmark. Optionally store the result."""
     return evaluation.run(n=body.n, seed=body.seed, repeats=body.repeats, store=body.store)
+
+
+@router.get("/sensitivity")
+def sensitivity_results():
+    """How far the headline moves when nothing that matters changed (M2-15)."""
+    return sensitivity.cached()
+
+
+@router.get("/sensitivity/history")
+def sensitivity_history():
+    return sensitivity.history()
+
+
+@router.post("/sensitivity/run")
+def run_sensitivity(body: SensitivityBody):
+    return sensitivity.run(n=body.n, engine=body.engine, seed=body.seed,
+                           category=body.category, store=body.store)
+
+
+@router.get("/bias-audit")
+def bias():
+    """Bias audit and Egyptian Arabic review (M2-17)."""
+    return bias_audit.audit()
+
+
+@router.get("/data-safety")
+def data_safety_checklist():
+    """The data-safety checklist, with the automated items actually run (M2-19)."""
+    return data_safety.run()
+
+
+@router.get("/human-validation")
+def human_validation_status():
+    """What has, and has not, been checked against real people (M2-18)."""
+    return human_validation.status()
+
+
+@router.get("/human-validation/studies")
+def human_studies(split: Optional[str] = None):
+    return human_validation.studies(split)
+
+
+@router.post("/human-validation/studies")
+def record_human_study(body: dict):
+    try:
+        return human_validation.register_study(body)
+    except human_validation.StudyError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/human-validation/studies/{study_id}/comparison")
+def human_comparison(study_id: int, n: int = 400, seed: int = 7):
+    try:
+        return human_validation.compare(study_id, n=n, seed=seed)
+    except human_validation.StudyError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/human-validation/weak-areas")
+def human_weak_areas(n: int = 400):
+    return human_validation.weak_areas(n=n)
 
 
 @router.get("/confidence/rubric")

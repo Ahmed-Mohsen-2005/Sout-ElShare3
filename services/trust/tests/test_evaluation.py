@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from services.api.app.main import app
+from services.population import attitudes
 from services.trust import benchmarks, claims, confidence, dashboard, evaluation
 
 c = TestClient(app)
@@ -268,7 +269,7 @@ def test_trust_endpoints_return_real_numbers():
     ev = c.get("/api/v1/trust/evaluations").json()
     assert ev["questions_scored"] >= 10
     assert c.get("/api/v1/trust/confidence/rubric").json()["rubric"]["version"] == "v2"
-    assert c.get("/api/v1/trust/model-card").json()["version"] == "attitudes-1"
+    assert c.get("/api/v1/trust/model-card").json()["version"] == attitudes.ATTITUDE_MODEL_VERSION
     assert c.get("/api/v1/trust/confidence/question/economy_bad").json()["level"] == "question"
 
 

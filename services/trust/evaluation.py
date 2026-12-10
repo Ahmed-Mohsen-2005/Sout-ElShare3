@@ -109,7 +109,10 @@ def evaluate_question(people, q: dict) -> dict:
         pred = _share(rows, key)
         subgroups.append({**sg, "scored": True, "n": len(rows), "predicted": round(pred, 4),
                           "absolute_error": round(abs(pred - sg["observed"]), 4),
-                          "signed_error": round(pred - sg["observed"], 4)})
+                          "signed_error": round(pred - sg["observed"], 4),
+                          # scoring a subgroup is always allowed; presenting the modelled gap as a
+                          # finding about that group is not, unless a published gradient backs it
+                          "reportable_as_a_group_finding": attitudes.subgroup_reportable(key, sg["group"])})
     row["subgroups"] = subgroups
     scored_sg = {f"{s['group']}:{s['level']}": s["absolute_error"] for s in subgroups if s.get("scored")}
     row["subgroup_error_gap"] = metrics.subgroup_error_gap(scored_sg) if scored_sg else None

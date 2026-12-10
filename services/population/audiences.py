@@ -15,7 +15,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from services.population import registry, sampling
+from services.population import cpi, registry, sampling
 from services.population.data_sources import CATS, GOVS, NATIONAL
 from services.population.personas import build_audience, provenance_summary
 from services.population.sampling import EDUCATION, AudienceDefinition
@@ -124,6 +124,7 @@ def persona_preview(people, k=PREVIEW_PERSONAS) -> list:
             "children": p["children"], "education": p["education_label"], "occupation": p["occupation"],
             "quintile": p["quintile"], "hh_exp_now": p["hh_exp_now"], "cat_budget": p["cat_budget"],
             "internet": p["internet"], "food_insecure": p["food_insecure"],
+            "money": cpi.persona_money(p),
             "tone": p["tone"], "state": p["state"],
             "facts": p["facts"],
             "label": "simulated persona, not a real person",

@@ -16,9 +16,14 @@ from services.population.sampling import EDUCATION, AudienceDefinition, age_band
 
 ND = NormalDist()
 
-MALE = ["محمد", "أحمد", "محمود", "مصطفى", "إبراهيم", "علي", "حسن", "عمرو", "كريم", "يوسف", "خالد", "طارق", "سعيد", "عبد الرحمن", "شريف", "وليد", "رامي", "هاني", "إسلام", "السيد", "أيمن", "حمدي", "صلاح", "جمال"]
-FEMALE = ["فاطمة", "منى", "هبة", "نادية", "سارة", "مروة", "أسماء", "دعاء", "إيمان", "رحاب", "شيماء", "نجلاء", "ياسمين", "هند", "سمر", "عبير", "آية", "نهى", "أمل", "زينب", "رشا", "سعاد", "عزة", "نورا"]
-FAMILY = ["الشربيني", "عبد الحميد", "المنشاوي", "البدوي", "الشناوي", "السيد", "عبد العزيز", "الدسوقي", "النجار", "الجمال", "حسانين", "الحلواني", "عطية", "رزق", "شلبي", "عبد الله", "المصري", "الصعيدي", "إسماعيل", "فهمي", "منصور", "سليمان"]
+# Synthetic name pools. A name is generated, carries no information and is drawn
+# independently of every modelled attribute. The pools mix Muslim-coded and Coptic-coded
+# names so the simulated population is not uniformly one community (bias audit B-03); the
+# mix is cosmetic. No religion is inferred, stored or displayed for any agent, and the
+# proportions here are not a statistic about Egypt and must never be read as one.
+MALE = ["محمد", "أحمد", "محمود", "مصطفى", "إبراهيم", "علي", "حسن", "عمرو", "كريم", "يوسف", "خالد", "طارق", "سعيد", "عبد الرحمن", "شريف", "وليد", "رامي", "هاني", "إسلام", "السيد", "أيمن", "حمدي", "صلاح", "جمال", "مينا", "بيشوي", "كيرلس", "جرجس", "مرقس", "بولا"]
+FEMALE = ["فاطمة", "منى", "هبة", "نادية", "سارة", "مروة", "أسماء", "دعاء", "إيمان", "رحاب", "شيماء", "نجلاء", "ياسمين", "هند", "سمر", "عبير", "آية", "نهى", "أمل", "زينب", "رشا", "سعاد", "عزة", "نورا", "مريم", "مارينا", "دميانة", "فيبي", "يوستينا", "إيريني"]
+FAMILY = ["الشربيني", "عبد الحميد", "المنشاوي", "البدوي", "الشناوي", "السيد", "عبد العزيز", "الدسوقي", "النجار", "الجمال", "حسانين", "الحلواني", "عطية", "رزق", "شلبي", "عبد الله", "المصري", "الصعيدي", "إسماعيل", "فهمي", "منصور", "سليمان", "غطاس", "بشاي", "عبد المسيح", "فانوس", "تادرس", "زكري"]
 
 NAT_MEAN = HIECS["pc_exp_national"]
 NAT_SIGMA = PRIORS["spending_spread"]["national_sigma"]  # derived from HIECS median/mean household spending
@@ -183,7 +188,12 @@ def _personas_from(records, category, seed):
             "food_insecure": r["food_insecure"], "internet": r["internet"], "online_daily": r["online_daily"],
             "news": r["news"], "occupation": r["occupation"], "employment_status": r["employment_status"],
             "employed": r["employed"], "employed_woman": r["employed_woman"],
-            "weight": r.get("weight", 1.0), "source_record": r.get("source_record"), "facts": facts,
+            "weight": r.get("weight", 1.0),
+            # No pointer back to the source file ever reaches a persona. The positional row id the
+            # ingestion pipeline assigns is synthetic, but it is still an index into a licensed
+            # microdata file: anyone holding that file could link a persona to a household
+            # (data-safety checklist DS-04). Only the fact that a record was drawn survives.
+            "from_microdata": r.get("source") == "microdata", "facts": facts,
         })
         person = people[-1]
         person["attitudes"] = {k: {"p": v["probability"], "answer": v["answer"], "status": v["status"]}
@@ -204,7 +214,10 @@ def _add_graph(people, rng, k=6):
     for p in people:
         others = [o for o in people if o is not p]
         w = [1 + 2.0 * (o["gov"] == p["gov"]) + 2.0 * (o["urban"] == p["urban"]) + 1.5 * (abs(o["age"] - p["age"]) < 10) + 1.0 * (abs(o["quintile"] - p["quintile"]) <= 1) for o in others]
-        while len(p["friends"]) < k // 2 and others:
+        # A population smaller than k//2 + 1 cannot give everyone that many distinct ties, and
+        # asking for more spins forever (build_population(n=3) used to hang here).
+        want = min(k // 2, len(others))
+        while len(p["friends"]) < want:
             o = rng.choices(others, weights=w)[0]
             p["friends"].add(o["id"])
             o["friends"].add(p["id"])
