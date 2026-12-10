@@ -19,6 +19,7 @@ RUN pip install -r requirements.txt "psycopg[binary]>=3.2"
 COPY services ./services
 COPY scripts ./scripts
 COPY data/processed ./data/processed
+COPY data/registry.yaml ./data/registry.yaml
 COPY infrastructure ./infrastructure
 COPY --from=web /repo/apps/web/out ./apps/web/out
 
