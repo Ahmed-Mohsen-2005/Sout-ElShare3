@@ -13,12 +13,15 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from services.api.app.auth import auth_enabled
+
 EXPENSIVE = (  # (method, path prefix, path suffix): calls that run simulations or LLMs
     ("POST", "/api/study", ""), ("POST", "/api/brief", ""), ("POST", "/api/v1/brief", ""),
     ("POST", "/api/v1/pipeline", ""), ("POST", "/api/v1/studies/", "/runs"), ("POST", "/api/v1/studies/", "/brief"),
     ("POST", "/api/v1/studies/", "/design/propose"), ("POST", "/api/v1/runs/", "/retry"),
     ("POST", "/api/v1/runs/", "/next-test/approve"), ("POST", "/api/v1/uploads", ""),
 )
+LEGACY_DATA = ("/api/study", "/api/runs", "/api/brief")  # unscoped legacy data; /api/meta and /api/demo stay open
 HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
            "Referrer-Policy": "strict-origin-when-cross-origin"}
 
@@ -65,6 +68,9 @@ def install(app: FastAPI):
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path, method = request.url.path, request.method
+        if auth_enabled() and path.startswith(LEGACY_DATA):  # no organisations in the legacy store (M1-20)
+            return JSONResponse({"detail": "Legacy endpoints are disabled when SES_AUTH=on; use /api/v1"},
+                                status_code=403, headers=HEADERS)
         upload = path.startswith("/api/v1/uploads")
         length = request.headers.get("content-length")
         if not upload and length and length.isdigit() and int(length) > max_body:

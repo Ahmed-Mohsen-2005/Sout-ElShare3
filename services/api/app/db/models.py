@@ -39,6 +39,35 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    password_hash: Mapped[Optional[str]] = mapped_column(String(255))  # scrypt; never returned by the API
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[str] = fk("organizations.id")
+    name: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SessionRow(Base):
+    """Login sessions (M1-20). Only the SHA-256 of the token is stored."""
+    __tablename__ = "sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = fk("users.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SavedAudience(Base):
+    __tablename__ = "saved_audiences"
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[str] = fk("organizations.id")
+    name: Mapped[str] = mapped_column(String(200))
+    filters: Mapped[dict[str, Any]] = mapped_column(Json)
+    target_sample_size: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[Optional[str]] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class AuditEvent(Base):
@@ -58,6 +87,7 @@ class Study(Base):
     __tablename__ = "studies"
     id: Mapped[str] = mapped_column(String(255), primary_key=True)
     organization_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
+    workspace_id: Mapped[Optional[str]] = mapped_column(String(255), index=True)
     created_by: Mapped[Optional[str]] = mapped_column(String(255))
     title: Mapped[str] = mapped_column(String(300))
     business_problem: Mapped[str] = mapped_column(Text)

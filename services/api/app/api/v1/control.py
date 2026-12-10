@@ -56,6 +56,11 @@ def _state(db, sid: str, pb: Playback) -> S.PlaybackState:
                            latest_seq=latest, run_status=status)
 
 
+def _owned(run_id: str):
+    with database().session() as s:
+        must_get(s, S.SimulationRun, run_id)  # 404 for another organisation's run
+
+
 def _session(run_id: str, sid: str) -> Playback:
     pb = SESSIONS.get(sid)
     if pb is None or pb.run_id != run_id:
@@ -76,6 +81,7 @@ def create_playback(run_id: str, body: S.PlaybackCreate = S.PlaybackCreate(), s:
 
 @router.post("/runs/{run_id}/playback/{session_id}", response_model=S.PlaybackState)
 def control_playback(run_id: str, session_id: str, body: S.PlaybackControl):
+    _owned(run_id)
     pb = _session(run_id, session_id)
     if body.action == "pause":
         pb.playing, pb.pending_steps = False, 0
@@ -96,6 +102,7 @@ def control_playback(run_id: str, session_id: str, body: S.PlaybackControl):
 
 @router.get("/runs/{run_id}/playback/{session_id}", response_model=S.PlaybackState)
 def get_playback(run_id: str, session_id: str):
+    _owned(run_id)
     return _state(database(), session_id, _session(run_id, session_id))
 
 
@@ -104,6 +111,7 @@ def get_playback(run_id: str, session_id: str):
 async def playback_events(run_id: str, session_id: str, close_when_idle: bool = False):
     """Events at the session's speed, honouring pause and steps. With close_when_idle the stream ends when
     nothing can be sent (paused with no steps left, or caught up with a finished run)."""
+    _owned(run_id)
     pb = _session(run_id, session_id)
     db = database()
 

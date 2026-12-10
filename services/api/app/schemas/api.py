@@ -10,9 +10,11 @@ from .persona import Persona
 from .scenario import Offer, ScenarioType
 from .simulation import SimulationRun, SocialEdge
 from .study import AudienceFilters, StudyBrief, StudyDesign
+from .workspace import Organization, Role, User, Workspace
 
 
 class StudyCreate(Schema):
+    workspace_id: Optional[Id] = Field(None, description="Default: the organisation's first workspace")
     title: str
     business_problem: str
     objective: str
@@ -320,3 +322,54 @@ class Upload(Schema):
     media_type: Literal["image/png", "image/jpeg", "image/webp"]
     bytes: int
     sha256: str
+
+
+# ------------------------------------------------------------------ accounts and workspaces (M1-20)
+class Signup(Schema):
+    organization_name: str = Field(min_length=2)
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8)
+    display_name: str
+
+
+class LoginRequest(Schema):
+    email: str
+    password: str
+
+
+class Me(Schema):
+    user: User
+    organization: Organization
+    role: Role
+    workspaces: list[Workspace]
+    auth: Literal["on", "off"]
+
+
+class LoginResult(Schema):
+    token: str = Field(description="Send as 'Authorization: Bearer <token>'; also set as the ses_session cookie")
+    expires_at: datetime
+    me: Me
+
+
+class UserCreate(Schema):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    display_name: str
+    role: Role = "analyst"
+    password: str = Field(min_length=8)
+
+
+class WorkspaceCreate(Schema):
+    name: str = Field(min_length=1)
+
+
+class SavedAudienceCreate(Schema):
+    name: str
+    filters: AudienceFilters = AudienceFilters()
+    target_sample_size: int = Field(50, ge=5)
+
+
+class SavedAudience(SavedAudienceCreate):
+    id: Id
+    organization_id: Id
+    created_by: Optional[Id] = None
+    created_at: datetime

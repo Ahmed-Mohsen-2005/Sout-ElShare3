@@ -3,7 +3,7 @@
 Changing a schema: open a PR that tags all four members (CLAUDE.md), then regenerate the OpenAPI file and
 TypeScript types with `python -m services.api.app.schemas.export`; a test fails if they are out of date.
 """
-from .api import (Upload, NextTestApprove, NextTestCandidate, NextTestProposal, CouncilEvidence, CouncilLens, CouncilObjection, CouncilReport, AgentSnapshot, PlaybackControl, PlaybackCreate, PlaybackState, RoundSnapshot, PIPELINE_NODES, NodeRecord, PipelineResume, PipelineStart, PipelineState, TrustCheck,
+from .api import (LoginRequest, LoginResult, Me, SavedAudience, SavedAudienceCreate, Signup, UserCreate, WorkspaceCreate, Upload, NextTestApprove, NextTestCandidate, NextTestProposal, CouncilEvidence, CouncilLens, CouncilObjection, CouncilReport, AgentSnapshot, PlaybackControl, PlaybackCreate, PlaybackState, RoundSnapshot, PIPELINE_NODES, NodeRecord, PipelineResume, PipelineStart, PipelineState, TrustCheck,
                   ApproveRequest, AudienceCreate, BriefRequest, BriefResult, DesignProposal, DataCoverage, DataSource, Influencer, ObjectionCount,
                   PopulationPreview, PopulationPreviewRequest, PricingResponse, RoundStat, RunCreate, RunSummary,
                   ScenarioCreate, SocialSummary, StudyCreate, StudyUpdate, TrustOverview)
@@ -19,16 +19,16 @@ from .simulation import (AgentReaction, OpinionState, RunError, RunEvent, Simula
 from .study import (GuardrailFinding, GuardrailResult, AudienceDefinition, AudienceFilters, CostEstimate, Hypothesis, PriceRange, Study, StudyBrief,
                     StudyDesign)
 from .trust import Benchmark, ValidationResult
-from .workspace import AuditEvent, Organization, User
+from .workspace import AuditEvent, Organization, User, Workspace
 
 # Top-level entities (blueprint 14.1) plus the composite responses the API returns.
 ALL_MODELS = [
-    Organization, User, Study, StudyBrief, StudyDesign, AudienceDefinition, Persona, Scenario, SimulationRun,
+    Organization, User, Workspace, Study, StudyBrief, StudyDesign, AudienceDefinition, Persona, Scenario, SimulationRun,
     AgentReaction, OpinionState, SocialEdge, RunEvent, AnalysisResult, Measures, ScenarioResult, EvidenceGraph,
     Benchmark, ValidationResult, Report, AuditEvent, Provenance,
 ]
 
-API_MODELS = [Upload, NextTestCandidate, NextTestProposal, NextTestApprove, CouncilEvidence, CouncilLens, CouncilObjection, CouncilReport, PlaybackCreate, PlaybackControl, PlaybackState, AgentSnapshot, RoundSnapshot, NodeRecord, TrustCheck, PipelineState, PipelineStart, PipelineResume, BriefRequest, BriefResult, DesignProposal, StudyCreate, StudyUpdate, ApproveRequest, AudienceCreate, ScenarioCreate, RunCreate, PopulationPreviewRequest,
+API_MODELS = [Signup, LoginRequest, LoginResult, Me, UserCreate, WorkspaceCreate, SavedAudienceCreate, SavedAudience, Upload, NextTestCandidate, NextTestProposal, NextTestApprove, CouncilEvidence, CouncilLens, CouncilObjection, CouncilReport, PlaybackCreate, PlaybackControl, PlaybackState, AgentSnapshot, RoundSnapshot, NodeRecord, TrustCheck, PipelineState, PipelineStart, PipelineResume, BriefRequest, BriefResult, DesignProposal, StudyCreate, StudyUpdate, ApproveRequest, AudienceCreate, ScenarioCreate, RunCreate, PopulationPreviewRequest,
               PopulationPreview, DataSource, DataCoverage, RunSummary, ObjectionCount, RoundStat, Influencer,
               SocialSummary, PricingResponse, TrustOverview]
 

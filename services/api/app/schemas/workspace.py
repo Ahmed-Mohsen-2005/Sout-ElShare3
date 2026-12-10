@@ -34,3 +34,10 @@ class AuditEvent(Schema):
     resource_id: Id
     timestamp: datetime
     metadata: dict[str, Any] = {}
+
+
+class Workspace(Schema):
+    id: Id
+    organization_id: Id
+    name: str
+    created_at: datetime

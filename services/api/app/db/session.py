@@ -39,9 +39,17 @@ def alembic_config(url: str | None = None):
 
 
 def migrate(url: str | None = None, revision: str = "head"):
-    """Bring the database to `revision` (default: latest)."""
+    """Bring the database to `revision` (default: latest). "base" downgrades to an empty database."""
+    if revision == "base":
+        return downgrade(url, "base")
     from alembic import command
     command.upgrade(alembic_config(url), revision)
+
+
+def downgrade(url: str | None = None, revision: str = "base"):
+    """Undo migrations down to `revision` ("base" drops every table the migrations created)."""
+    from alembic import command
+    command.downgrade(alembic_config(url), revision)
 
 
 class Database:
