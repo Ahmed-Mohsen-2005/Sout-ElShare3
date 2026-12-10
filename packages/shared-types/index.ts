@@ -113,6 +113,18 @@ export interface Benchmark {
   url?: string | null;
 }
 
+export interface BriefRequest {
+  /** The idea in Egyptian Arabic, English or Franco-Arabic */
+  text: string;
+}
+
+export interface BriefResult {
+  /** Every field is editable; missing_information blocks approval */
+  brief: StudyBrief;
+  /** Tokens, cost and prompt version when an LLM was used */
+  llm_usage?: Record<string, unknown> | null;
+}
+
 /** Output of the confidence rubric (docs/methodology/confidence.md). Labels are computed, never hard-coded. */
 export interface ConfidenceAssessment {
   label: "higher" | "moderate" | "low";
