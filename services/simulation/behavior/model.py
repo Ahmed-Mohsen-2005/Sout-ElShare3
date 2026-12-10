@@ -63,6 +63,8 @@ class Coefficients:
     liquidity: float = 0.5                # big packs need cash up front: x food insecure x (1 - 1/pack size)
     positioning: float = 1.0              # scales the positioning x trait interactions below
     creative: float = 0.8                 # x comprehension x creative quality (M3-11)
+    income_price_elasticity: float = 0.5  # price sensitivity x (1 / budget multiplier)^this under an income shock (M3-12);
+                                          # 1 without a shock, so model 1 is unchanged
     # how far a social shift (utility units) moves each score's log-odds (M3-05)
     gain_interest: float = 1.0
     gain_value: float = 0.5
@@ -218,7 +220,7 @@ def _price_parts(p, brief, price, o, t, coef):
     unit_price = (price + o["delivery_fee"]) / o["pack_size"]
     ref = o["effective_reference"]
     gap = max(0.0, unit_price - ref) / scale if ref is not None else coef.pain_gap_no_reference * price / scale
-    s = t["price_sensitivity"]
+    s = t["price_sensitivity"] * (1 / o["budget_multiplier"]) ** coef.income_price_elasticity
     return {"price": s * coef.pain_price * price / scale, "burden": s * coef.pain_burden * _burden(p, brief, price, o, coef),
             "gap": s * coef.pain_gap * gap}
 

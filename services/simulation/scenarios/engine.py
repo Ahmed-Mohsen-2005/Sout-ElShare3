@@ -54,7 +54,7 @@ def build_briefs(base_offer, scenarios, context, assess=None):
         raise ScenarioError("use 1 to 12 scenarios")
     offers = [_price({**OFFER_DEFAULTS, **base_offer, **(sc.get("offer") or {})}) for sc in scenarios]
     base = offers[0]
-    scale = max([o["list_price"] for o in offers] + [1])
+    scale = context.get("price_scale") or max([o["list_price"] for o in offers] + [1])  # a study may pin its scale
     briefs, names = [], set()
     for i, (sc, o) in enumerate(zip(scenarios, offers)):
         name = sc.get("name") or f"S{i}"
