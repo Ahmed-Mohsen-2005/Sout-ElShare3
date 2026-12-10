@@ -3,6 +3,7 @@ Works for any offer, governorate (or all Egypt) and sample size."""
 from collections import Counter
 
 from services.simulation.consumers.templates import OBJECTIONS
+from services.simulation.social.metrics import social_outputs
 
 UNIT_EN = {"per_purchase": "per purchase", "per_month": "per month", "one_time": "one-time"}
 DEFAULT_CONVERSION = 0.3  # assumption: share of stated "would buy" that converts; editable per study, never presented as data
@@ -153,6 +154,7 @@ def summarize(people, variant, brief):
         "switched": switched,
         "quotes": {"interested": quotes("interested"), "maybe": quotes("maybe"), "no": quotes("no")},
         "herding": variant["herding"],
+        "social": social_outputs(people, variant, seed=brief.get("seed", 0)),
     }
 
 
