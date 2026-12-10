@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f4ef;
+  --panel: #ffffff;
+  --ink: #14212b;
+  --muted: #5d6b76;
+  --line: #e3ded3;
+  --brand: #0f4c5c;
+  --accent: #e0a526;
+  --yes: #1f8a5b;
+  --maybe: #d39b1a;
+  --no: #c0392b;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-yes: var(--yes);
+  --color-maybe: var(--maybe);
+  --color-no: var(--no);
+  --font-sans: "Segoe UI", "Noto Sans Arabic", "Tahoma", system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.ar { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+.react-flow__attribution { display: none; }
