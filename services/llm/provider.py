@@ -5,11 +5,14 @@
 
 `parse` returns the validated Pydantic object and records latency, tokens and cost in the active
 `usage.track()` block. Errors are re-raised after being recorded, so callers keep their own fallback logic.
-SES_LLM_PROVIDER selects the backend: "anthropic" (default) or "fake" (tests, offline demos).
+SES_LLM_PROVIDER selects the backend: "anthropic" (default), "claude_cli" (the signed-in Claude Code CLI on this
+machine, no API key; see ClaudeCliProvider) or "fake" (tests, offline demos).
 """
 import asyncio
 import json
 import os
+import shutil
+import tempfile
 import time
 import weakref
 from typing import Callable, Optional, Type, TypeVar
@@ -32,6 +35,7 @@ class LLMRefusal(RuntimeError):
 
 class BaseProvider:
     name = "base"
+    metered = True  # billed per token at API prices (registry.PRICES)
 
     async def _call(self, model, system, user, output_format, max_tokens):
         """Return (parsed_output, served_model, usage_dict). Raise on failure."""
@@ -53,7 +57,9 @@ class BaseProvider:
             rec.model = served or model
             rec.input_tokens, rec.output_tokens = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
             rec.cache_read_tokens, rec.cache_write_tokens = usage.get("cache_read_tokens", 0), usage.get("cache_write_tokens", 0)
-            rec.cost_usd = cost_usd(rec.model, rec.input_tokens, rec.output_tokens, rec.cache_read_tokens, rec.cache_write_tokens)
+            # A subscription-backed provider has no per-token price: cost stays None (unknown), never guessed.
+            rec.cost_usd = cost_usd(rec.model, rec.input_tokens, rec.output_tokens, rec.cache_read_tokens,
+                                    rec.cache_write_tokens) if self.metered else None
             rec.ok = True
             return out
         except Exception as e:
@@ -110,6 +116,73 @@ class AnthropicProvider(BaseProvider):
         return r.parsed_output, served, usage
 
 
+class ClaudeCliProvider(BaseProvider):
+    """Claude through the Claude Code CLI already signed in on this machine (`claude -p`), for local use without
+    an API key. Each call is one headless, tool-less, non-persisted CLI run with structured JSON output.
+
+    Usage counts against that account's plan limits, not API billing, so cost is recorded as unknown. Calls are
+    slower than the API (a few seconds of CLI start-up each), so keep concurrency low:
+      SES_CLI_CONCURRENCY (default 3), SES_CLI_TIMEOUT seconds per call (default 180),
+      SES_CLI_MODEL to override the role's model (for plans that do not offer it), SES_CLAUDE_BIN for the binary.
+    Failures raise, so callers keep their own fallback (the explanation layer falls back to rule text).
+    """
+    name = "claude_cli"
+    metered = False
+
+    def __init__(self, runner: Optional[Callable] = None):
+        self._runner = runner or self._run
+        self._per_loop = weakref.WeakKeyDictionary()
+        self._cwd = tempfile.mkdtemp(prefix="ses-claude-cli-")  # empty folder: no project CLAUDE.md is picked up
+
+    def _sem(self):
+        loop = asyncio.get_running_loop()
+        if loop not in self._per_loop:
+            self._per_loop[loop] = asyncio.Semaphore(int(os.environ.get("SES_CLI_CONCURRENCY", "3")))
+        return self._per_loop[loop]
+
+    def command(self, model, system, schema):
+        exe = os.environ.get("SES_CLAUDE_BIN") or shutil.which("claude") or "claude"
+        cmd = [exe, "-p", "--output-format", "json", "--json-schema", schema, "--tools", "",
+               "--no-session-persistence", "--strict-mcp-config", "--model", model]
+        if system:
+            cmd += ["--system-prompt", system]
+        return cmd
+
+    async def _run(self, cmd, stdin_text, timeout):
+        proc = await asyncio.create_subprocess_exec(*cmd, cwd=self._cwd, stdin=asyncio.subprocess.PIPE,
+                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(stdin_text.encode("utf-8")), timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            raise TimeoutError(f"claude CLI call took longer than {timeout}s")
+        return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+
+    async def _call(self, model, system, user, output_format, max_tokens):
+        model = os.environ.get("SES_CLI_MODEL", model)
+        schema = json.dumps(output_format.model_json_schema(), ensure_ascii=False)
+        async with self._sem():
+            code, out, err = await self._runner(self.command(model, system, schema), user,
+                                                float(os.environ.get("SES_CLI_TIMEOUT", "180")))
+        try:
+            d = json.loads(out)
+        except json.JSONDecodeError:
+            raise RuntimeError(f"claude CLI exited {code} without JSON output: {(err or out)[:300]}")
+        if d.get("is_error") or code:
+            raise RuntimeError(f"claude CLI error: {str(d.get('result') or err)[:300]}")
+        data = d.get("structured_output")
+        if data is None:  # older CLIs return the JSON as text
+            data = json.loads(d.get("result") or "null")
+        if data is None:
+            raise ValueError("claude CLI returned no structured output")
+        served = next(iter(d.get("modelUsage") or {}), None) or model
+        u = d.get("usage") or {}
+        usage = {"input_tokens": u.get("input_tokens", 0) or 0, "output_tokens": u.get("output_tokens", 0) or 0,
+                 "cache_read_tokens": u.get("cache_read_input_tokens", 0) or 0,
+                 "cache_write_tokens": u.get("cache_creation_input_tokens", 0) or 0}
+        return output_format.model_validate(data), served, usage
+
+
 class FakeProvider(BaseProvider):
     """Deterministic offline provider: `responder(role, user, output_format) -> output instance or dict`."""
     name = "fake"
@@ -138,7 +211,7 @@ def get_provider() -> BaseProvider:
     global _provider
     if _provider is None:
         kind = os.environ.get("SES_LLM_PROVIDER", "anthropic").lower()
-        _provider = FakeProvider() if kind == "fake" else AnthropicProvider()
+        _provider = FakeProvider() if kind == "fake" else ClaudeCliProvider() if kind == "claude_cli" else AnthropicProvider()
     return _provider
 
 
