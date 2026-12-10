@@ -90,3 +90,9 @@ def test_decision_report_has_15_sections_and_simulated_label():
     for i in range(1, 16):
         assert f"<h2>{i}. " in h
     assert "Not a survey of real people" in h
+
+
+def test_cached_demo_loads_with_arabic_text():
+    r = c.get("/api/demo")  # read as UTF-8 regardless of the OS locale (cp1252 on Windows broke this)
+    assert r.status_code == 200
+    assert any("\u0600" <= ch <= "\u06ff" for ch in r.json()["personas"][0]["name"]), "persona names are Arabic"
