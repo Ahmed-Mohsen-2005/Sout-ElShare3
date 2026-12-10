@@ -38,6 +38,16 @@ export interface AnalysisResult {
   status?: "published" | "derived" | "assumption" | "missing";
 }
 
+export interface ApproveRequest {
+  approved_by?: string | null;
+}
+
+export interface AudienceCreate {
+  name?: string | null;
+  filters?: AudienceFilters;
+  target_sample_size?: number;
+}
+
 export interface AudienceDefinition {
   id: string;
   study_id: string;
@@ -134,6 +144,23 @@ export interface CostMetadata {
   first_error?: string | null;
 }
 
+export interface DataCoverage {
+  /** Checksum of every engine input file */
+  dataset_version: string;
+  datasets: DataSource[];
+  supported_filters: string[];
+  note: string;
+}
+
+export interface DataSource {
+  file: string;
+  name: string;
+  url?: string | null;
+  used_for: string;
+  /** null when the file mixes published values and assumptions */
+  status?: "published" | "derived" | "assumption" | "missing" | null;
+}
+
 export interface EvidenceEdge {
   source: string;
   target: string;
@@ -157,9 +184,19 @@ export interface EvidenceNode {
   status?: "published" | "derived" | "assumption" | "missing" | null;
 }
 
+export interface HTTPValidationError {
+  detail?: ValidationError[];
+}
+
 export interface Hypothesis {
   text: string;
   label?: "proposed hypothesis";
+}
+
+export interface Influencer {
+  persona_id: string;
+  /** Times other agents named this persona as having changed their mind */
+  mentions: number;
 }
 
 export interface Interval {
@@ -185,6 +222,15 @@ export interface MemoryEntry {
   event: string;
   /** State variables this event changed */
   changed?: string[];
+}
+
+export interface ObjectionCount {
+  scenario_id: string;
+  key: string;
+  label_ar?: string | null;
+  count: number;
+  /** Share of all agents in the scenario, final round */
+  pct: number;
 }
 
 /** What the consumer agents see. Field names match the legacy scenario brief. */
@@ -303,11 +349,36 @@ export interface PersonaState {
   memory?: MemoryEntry[];
 }
 
+export interface PopulationPreview {
+  n: number;
+  weighting_method: string;
+  /** Dimension -> value -> number of personas */
+  composition: Record<string, Record<string, number>>;
+  /** Sample vs the published targets it was built to match */
+  population_check: Record<string, unknown>[];
+  /** First personas of the sample, with per-fact provenance */
+  personas: Persona[];
+  warnings?: string[];
+  simulated?: true;
+}
+
+export interface PopulationPreviewRequest {
+  filters?: AudienceFilters;
+  sample_size?: number;
+  category?: string;
+  seed?: number;
+}
+
 export interface PriceRange {
   min?: number | null;
   max?: number | null;
   currency?: "EGP";
   unit?: "per_purchase" | "per_month" | "one_time";
+}
+
+export interface PricingResponse {
+  acceptance_curve: AnalysisResult[];
+  willingness_to_pay: AnalysisResult[];
 }
 
 export interface Provenance {
@@ -362,6 +433,24 @@ export interface ReportSection {
   claims?: ReportClaim[];
 }
 
+export interface RoundStat {
+  scenario_id: string;
+  round_number: number;
+  mean_intent: number;
+  intent_sd: number;
+  interested_pct: number;
+  /** Agents whose stated intent changed in this round */
+  changed: number;
+}
+
+export interface RunCreate {
+  engine?: "auto" | "llm" | "rules";
+  rounds?: number;
+  /** Repeated runs for stability; 0 = engine default */
+  repeats?: number;
+  seed?: number;
+}
+
 export interface RunError {
   type: string;
   message: string;
@@ -378,6 +467,13 @@ export interface RunEvent {
   persona_id?: string | null;
   payload?: Record<string, unknown>;
   created_at: string;
+}
+
+export interface RunSummary {
+  run: SimulationRun;
+  scenario_results: ScenarioResult[];
+  recommendations: string[];
+  data_provenance: Record<string, unknown>[];
 }
 
 /** Everything needed to replay a run (blueprint 14.2, principle 5). Field names match the legacy run payload. */
@@ -415,6 +511,15 @@ export interface Scenario {
   /** True for Parallel Egypt futures: 'hypothetical, not a forecast' */
   hypothetical?: boolean;
   version?: number;
+}
+
+/** The first scenario of a study is its baseline; changed_variables of later ones are computed by the server. */
+export interface ScenarioCreate {
+  name: string;
+  offer: Offer;
+  scenario_types?: ("price_change" | "discount_promotion" | "bundle_pack_size" | "product_feature" | "quality_claim" | "packaging" | "brand_name" | "slogan" | "advertisement" | "delivery_fee" | "delivery_speed" | "return_policy" | "distribution_channel" | "competitor_entry" | "economic_shock" | "positioning")[];
+  assumptions?: ProvenancedValue[];
+  hypothetical?: boolean;
 }
 
 /** Headline result for one scenario of a run. */
@@ -456,6 +561,17 @@ export interface SocialEdge {
   relationship_type?: "household" | "friend" | "community" | "interest" | "influence";
   influence_weight: number;
   status?: "assumption";
+}
+
+export interface SocialSummary {
+  edges: SocialEdge[];
+  rounds: RoundStat[];
+  top_influencers: Influencer[];
+  /** Scenario -> fall in intent spread from round 0 to the last round */
+  diversity_drop_pct: Record<string, number>;
+  /** Scenario -> spread fell by more than 35% */
+  herding_flag: Record<string, boolean>;
+  graph_status?: "assumption";
 }
 
 /** Spread of a headline metric across repeated runs (same population, different behavioural seeds). */
@@ -543,6 +659,13 @@ export interface StudyBrief {
   parsed_by?: "llm" | "regex" | "user";
 }
 
+export interface StudyCreate {
+  title: string;
+  business_problem: string;
+  objective: string;
+  brief?: StudyBrief | null;
+}
+
 /** Output of the Study Designer Agent (M1-09). Nothing runs until approved_at is set. */
 export interface StudyDesign {
   research_questions: string[];
@@ -557,6 +680,23 @@ export interface StudyDesign {
   approved_at?: string | null;
 }
 
+/** Partial update. Editing an approved study withdraws the approval: the plan must be approved again. */
+export interface StudyUpdate {
+  title?: string | null;
+  business_problem?: string | null;
+  objective?: string | null;
+  brief?: StudyBrief | null;
+}
+
+export interface TrustOverview {
+  data: DataCoverage;
+  benchmarks: number;
+  evaluations: number;
+  benchmark_status: string;
+  confidence_rubric: string;
+  known_limitations: string[];
+}
+
 export interface User {
   id: string;
   organization_id: string;
@@ -564,6 +704,14 @@ export interface User {
   display_name: string;
   role?: "owner" | "admin" | "analyst" | "viewer";
   created_at: string;
+}
+
+export interface ValidationError {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: unknown;
+  ctx?: Record<string, unknown>;
 }
 
 export interface ValidationResult {

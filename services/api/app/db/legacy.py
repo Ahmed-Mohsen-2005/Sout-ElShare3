@@ -32,6 +32,7 @@ def dataset_version() -> str:
 
 
 def _profile(p):
+    """Legacy persona dict -> PersonaProfile."""
     return S.PersonaProfile(
         gender=p["gender"], age=p["age"], governorate=p["gov"], governorate_name=p["gov_name"], stratum=p["stratum"],
         urban=p["urban"], place=p["place"], household_size=p["hh_size"], children=p["children"],
@@ -39,6 +40,11 @@ def _profile(p):
         category_budget_now=p["cat_budget"], food_share=p["food_share"], food_insecure=p["food_insecure"],
         internet=p["internet"], online_daily=p["online_daily"], news_source=p["news"], occupation=p["occupation"],
         employed=p["employed"])
+
+
+def persona_from_legacy(p) -> S.Persona:
+    return S.Persona(id=p["id"], synthetic_name=p["name"], profile=_profile(p), facts=p["facts"],
+                     initial_state=S.PersonaState(social_links=p.get("friends", [])))
 
 
 def _reaction(run_id, sid, rnd, r, engine, unit):
@@ -86,11 +92,16 @@ def _results(run_id, sid, sm, unit):
     return out, res
 
 
-def import_legacy_run(s: Session, result: dict, run_id: str | None = None) -> str:
-    """Write one /api/study result as v1 rows. Returns the run id."""
+def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study_id: str | None = None,
+                      scenario_ids: list[str] | None = None) -> str:
+    """Write one /api/study result as v1 rows. Returns the run id.
+    With `scenario_ids` (one per variant, in order) the run attaches to a study's existing scenarios;
+    without them, scenario rows are created from the run's briefs."""
     run_id = run_id or f"run-{uuid.uuid4().hex[:12]}"
     engine, variants, people = result["engine"], result["variants"], result["personas"]
-    sids = [f"{run_id}:{v['brief']['scenario_id']}" for v in variants]
+    if scenario_ids is not None and len(scenario_ids) != len(variants):
+        raise ValueError("one scenario id per variant")
+    sids = scenario_ids or [f"{run_id}:{v['brief']['scenario_id']}" for v in variants]
     now = datetime.now(timezone.utc)
 
     scenarios = [S.Scenario(id=sid, name=v["brief"]["scenario_name"], is_baseline=i == 0,
@@ -100,7 +111,7 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None) -> st
                  for i, (sid, v) in enumerate(zip(sids, variants))]
     lv = result["versions"]
     run = S.SimulationRun(
-        id=run_id, scenario_ids=sids, status="completed", engine=engine, sample_size=len(people),
+        id=run_id, study_id=study_id, scenario_ids=sids, status="completed", engine=engine, sample_size=len(people),
         rounds=len(variants[0]["rounds"]) - 1, seed=lv["seed"], repeats=lv.get("repeats", 1),
         versions=S.RunVersions(**lv, dataset=dataset_version(), sampling_method="aggregate-calibrated-selection",
                                llm_provider="anthropic" if engine == "llm" else None, llm_model=result.get("model")),
@@ -110,11 +121,11 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None) -> st
     with s.no_autoflush:
         repo.save(s, run, request={**result["study"], "engine": engine}, data_provenance=result.get("run_data", []),
                   population_check=result.get("population_check", []),
-                  recommendations=result.get("recommendations", []), created_at=now)
-        repo.save_all(s, scenarios)
-        repo.save_all(s, [S.Persona(id=p["id"], synthetic_name=p["name"], profile=_profile(p), facts=p["facts"],
-                                    initial_state=S.PersonaState(social_links=p.get("friends", [])))
-                          for p in people], run_id=run_id)
+                  recommendations=result.get("recommendations", []), legacy_run_id=result.get("run_id"),
+                  created_at=now)
+        if scenario_ids is None:
+            repo.save_all(s, scenarios)
+        repo.save_all(s, [persona_from_legacy(p).model_copy(update={"study_id": study_id}) for p in people], run_id=run_id)
         pairs = sorted({tuple(sorted((p["id"], f))) for p in people for f in p.get("friends", [])})
         repo.save_all(s, [S.SocialEdge(id=f"{run_id}:{a}~{b}", run_id=run_id, source_persona_id=a, target_persona_id=b,
                                        influence_weight=1.0) for a, b in pairs])

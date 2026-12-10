@@ -3,6 +3,9 @@
 Changing a schema: open a PR that tags all four members (CLAUDE.md), then regenerate the OpenAPI file and
 TypeScript types with `python -m services.api.app.schemas.export`; a test fails if they are out of date.
 """
+from .api import (ApproveRequest, AudienceCreate, DataCoverage, DataSource, Influencer, ObjectionCount,
+                  PopulationPreview, PopulationPreviewRequest, PricingResponse, RoundStat, RunCreate, RunSummary,
+                  ScenarioCreate, SocialSummary, StudyCreate, StudyUpdate, TrustOverview)
 from .analysis import (AnalysisResult, EvidenceEdge, EvidenceGraph, EvidenceNode, Measures, Recommendation,
                        ScenarioResult)
 from .common import (SCHEMA_VERSION, ConfidenceAssessment, CostMetadata, Interval, Provenance, ProvenancedValue,
@@ -24,7 +27,11 @@ ALL_MODELS = [
     Benchmark, ValidationResult, Report, AuditEvent, Provenance,
 ]
 
-__all__ = [m.__name__ for m in ALL_MODELS] + [
+API_MODELS = [StudyCreate, StudyUpdate, ApproveRequest, AudienceCreate, ScenarioCreate, RunCreate, PopulationPreviewRequest,
+              PopulationPreview, DataSource, DataCoverage, RunSummary, ObjectionCount, RoundStat, Influencer,
+              SocialSummary, PricingResponse, TrustOverview]
+
+__all__ = [m.__name__ for m in ALL_MODELS + API_MODELS] + ["API_MODELS",
     "SCHEMA_VERSION", "ALL_MODELS", "REPORT_SECTIONS", "SIMULATED_NOTICE", "AudienceFilters", "ConfidenceAssessment",
     "CostEstimate", "CostMetadata", "EvidenceEdge", "EvidenceNode", "Hypothesis", "Interval", "MemoryEntry", "Offer",
     "PersonaFact", "PersonaProfile", "PersonaState", "PriceRange", "ProvenancedValue", "Recommendation",
