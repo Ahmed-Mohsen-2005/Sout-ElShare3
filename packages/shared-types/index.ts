@@ -301,6 +301,26 @@ export interface Interval {
   method?: string;
 }
 
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResult {
+  /** Send as 'Authorization: Bearer <token>'; also set as the ses_session cookie */
+  token: string;
+  expires_at: string;
+  me: Me;
+}
+
+export interface Me {
+  user: User;
+  organization: Organization;
+  role: "owner" | "admin" | "analyst" | "viewer";
+  workspaces: Workspace[];
+  auth: "on" | "off";
+}
+
 /** Interest, stated intent, modelled conversion and actual purchases are different things; never merge them. */
 export interface Measures {
   interest_pct: ProvenancedValue;
@@ -696,6 +716,22 @@ export interface RunVersions {
   repeats?: number;
 }
 
+export interface SavedAudience {
+  name: string;
+  filters?: AudienceFilters;
+  target_sample_size?: number;
+  id: string;
+  organization_id: string;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface SavedAudienceCreate {
+  name: string;
+  filters?: AudienceFilters;
+  target_sample_size?: number;
+}
+
 export interface Scenario {
   id: string;
   study_id?: string | null;
@@ -731,6 +767,13 @@ export interface ScenarioResult {
   stated_intent_interval?: Interval | null;
   stability?: Stability | null;
   confidence: ConfidenceAssessment;
+}
+
+export interface Signup {
+  organization_name: string;
+  email: string;
+  password: string;
+  display_name: string;
 }
 
 export interface SimulationRun {
@@ -821,6 +864,7 @@ export interface StructuredResponse {
 export interface Study {
   id: string;
   organization_id?: string | null;
+  workspace_id?: string | null;
   created_by?: string | null;
   title: string;
   business_problem: string;
@@ -862,6 +906,8 @@ export interface StudyBrief {
 }
 
 export interface StudyCreate {
+  /** Default: the organisation's first workspace */
+  workspace_id?: string | null;
   title: string;
   business_problem: string;
   objective: string;
@@ -921,6 +967,13 @@ export interface User {
   created_at: string;
 }
 
+export interface UserCreate {
+  email: string;
+  display_name: string;
+  role?: "owner" | "admin" | "analyst" | "viewer";
+  password: string;
+}
+
 export interface ValidationError {
   loc: (string | number)[];
   msg: string;
@@ -953,4 +1006,15 @@ export interface WillingnessToPay {
   method: string;
   evidence?: string[];
   calibration_status?: "uncalibrated" | "calibrated";
+}
+
+export interface Workspace {
+  id: string;
+  organization_id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface WorkspaceCreate {
+  name: string;
 }

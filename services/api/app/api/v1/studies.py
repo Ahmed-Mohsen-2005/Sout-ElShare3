@@ -8,7 +8,9 @@ from services.api.app.db import dataset_version, list_, save
 from services.api.app.db import models as M
 from services.population.data_sources import CATS
 
-from .deps import MAX_N, check_filters, must_get, new_id, now, session
+from services.api.app.auth import DEFAULT_ORG
+
+from .deps import MAX_N, actor, audit, check_filters, must_get, new_id, now, session
 
 router = APIRouter(tags=["studies"])
 
@@ -16,16 +18,30 @@ router = APIRouter(tags=["studies"])
 # ------------------------------------------------------------------ studies
 @router.post("/studies", response_model=S.Study, status_code=201)
 def create_study(body: S.StudyCreate, s: Session = Depends(session)):
-    t = now()
-    study = S.Study(id=new_id("st"), title=body.title, business_problem=body.business_problem,
-                    objective=body.objective, brief=body.brief, created_at=t, updated_at=t)
+    a, t = actor(), now()
+    ws = body.workspace_id
+    if ws is None:
+        ws = s.scalar(select(M.Workspace.id).filter_by(organization_id=a.organization_id).order_by(M.Workspace.id))
+    elif (row := s.get(M.Workspace, ws)) is None or row.organization_id != a.organization_id:
+        raise HTTPException(404, f"Workspace '{ws}' not found")
+    study = S.Study(id=new_id("st"), organization_id=a.organization_id, workspace_id=ws, created_by=a.user_id,
+                    title=body.title, business_problem=body.business_problem, objective=body.objective,
+                    brief=body.brief, created_at=t, updated_at=t)
     save(s, study)
+    audit(s, "study.create", "study", study.id, title=body.title)
     return study
 
 
 @router.get("/studies", response_model=list[S.Study])
-def list_studies(s: Session = Depends(session)):
-    return list(reversed(list_(s, S.Study, order_by="created_at")))
+def list_studies(workspace_id: str | None = None, s: Session = Depends(session)):
+    """Study history of your organisation (optionally one workspace), newest first."""
+    org = actor().organization_id
+    q = select(M.Study.id).where(M.Study.organization_id == org)
+    if org == DEFAULT_ORG:  # studies created before accounts existed belong to the demo organisation
+        q = select(M.Study.id).where((M.Study.organization_id == org) | (M.Study.organization_id.is_(None)))
+    if workspace_id:
+        q = q.where(M.Study.workspace_id == workspace_id)
+    return [must_get(s, S.Study, i) for i in s.scalars(q.order_by(M.Study.created_at.desc()))]
 
 
 @router.get("/studies/{study_id}", response_model=S.Study)
@@ -45,15 +61,15 @@ def update_study(study_id: str, body: S.StudyUpdate, s: Session = Depends(sessio
         update["design"] = study.design.model_copy(update={"approved_at": None, "approved_by": None})
     study = S.Study.model_validate({**study.model_dump(), **update})  # validate nested objects (e.g. brief)
     save(s, study)
+    audit(s, "study.update", "study", study_id, fields=sorted(changes))
     return study
 
 
 @router.delete("/studies/{study_id}", status_code=204)
 def delete_study(study_id: str, s: Session = Depends(session)):
-    row = s.get(M.Study, study_id)
-    if row is None:
-        raise HTTPException(404, f"Study '{study_id}' not found")
-    s.delete(row)
+    must_get(s, S.Study, study_id)  # 404 for another organisation's study
+    s.delete(s.get(M.Study, study_id))
+    audit(s, "study.delete", "study", study_id)
     return Response(status_code=204)
 
 
@@ -95,6 +111,7 @@ def approve(study_id: str, body: S.ApproveRequest = S.ApproveRequest(), s: Sessi
     design = study.design.model_copy(update={"approved_at": now(), "approved_by": body.approved_by})
     study = study.model_copy(update={"design": design, "status": "approved", "updated_at": now()})
     save(s, study)
+    audit(s, "study.approve", "study", study_id, review_acknowledged=body.review_acknowledged)
     return study
 
 

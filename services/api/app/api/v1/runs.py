@@ -18,7 +18,7 @@ from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
 
 from . import runner
-from .deps import database, must_get, new_id, now, session
+from .deps import audit, database, must_get, new_id, now, session
 from .studies import latest_audience, study_scenarios
 
 router = APIRouter(tags=["runs"])
@@ -103,6 +103,8 @@ async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCrea
     db = database()
     rid = _queue(db, req.model_dump(), study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
     background.add_task(_run_in_background, db, rid)
+    audit(s, "run.create", "run", rid, study_id=study_id, engine=engine)
+    s.commit()  # release the write lock before the background run writes (SQLite)
     return must_get(s, S.SimulationRun, rid)
 
 
@@ -117,6 +119,8 @@ async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depen
     db = database()
     rid = _queue(db, request, old.study_id, old.scenario_ids, old.sample_size, old.rounds, old.seed, old.engine, old.repeats)
     background.add_task(_run_in_background, db, rid)
+    audit(s, "run.retry", "run", rid, retry_of=run_id)
+    s.commit()  # release the write lock before the background run writes (SQLite)
     return must_get(s, S.SimulationRun, rid)
 
 
@@ -131,6 +135,7 @@ def cancel_run(run_id: str, s: Session = Depends(session)):
     if runner.is_terminal(run.status) or not runner.cancel(database(), run_id):
         raise HTTPException(409, f"Run is already {run.status}")
     s.expire_all()
+    audit(s, "run.cancel", "run", run_id)
     return must_get(s, S.SimulationRun, run_id)
 
 
@@ -148,8 +153,7 @@ async def run_events(run_id: str, after: int = -1, last_event_id: str | None = H
     Resume with ?after=<seq> or the Last-Event-ID header."""
     db = database()
     with db.session() as s:
-        if s.get(M.SimulationRun, run_id) is None:
-            raise HTTPException(404, f"Run '{run_id}' not found")
+        must_get(s, S.SimulationRun, run_id)  # 404 for another organisation's run
     start = int(last_event_id) if last_event_id and last_event_id.isdigit() else after
 
     async def stream():

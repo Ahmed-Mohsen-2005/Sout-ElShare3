@@ -87,6 +87,7 @@ class StudyDesign(Schema):
 class Study(Schema):
     id: Id
     organization_id: Optional[Id] = None
+    workspace_id: Optional[Id] = None
     created_by: Optional[Id] = None
     title: str
     business_problem: str

@@ -10,7 +10,7 @@ from services.api.app import schemas as S
 from services.api.app.db import list_, save
 from services.api.app.db import models as M
 
-from .deps import must_get, new_id, now, session
+from .deps import audit, must_get, new_id, now, session
 from .population import coverage
 
 router = APIRouter()
@@ -80,6 +80,7 @@ def create_report(run_id: str, s: Session = Depends(session)):
     report = S.Report(id=rid, study_id=run.study_id, run_id=run_id, sections=sections,
                       storage_location=f"/api/v1/reports/{rid}/download", created_at=now())
     save(s, report)
+    audit(s, "report.create", "report", rid, run_id=run_id)
     return report
 
 

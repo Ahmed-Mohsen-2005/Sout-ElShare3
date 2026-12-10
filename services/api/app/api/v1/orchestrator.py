@@ -5,7 +5,7 @@ from services.api.app import schemas as S
 from services.orchestrator import pipeline
 from services.simulation.simulate import llm_available
 
-from .deps import MAX_N, database
+from .deps import MAX_N, database, must_get
 
 router = APIRouter(tags=["orchestrator"])
 
@@ -19,6 +19,8 @@ async def start_pipeline(body: S.PipelineStart):
 
 @router.get("/pipeline/{study_id}", response_model=S.PipelineState)
 def get_pipeline(study_id: str):
+    with database().session() as s:
+        must_get(s, S.Study, study_id)  # 404 for another organisation's study
     state = pipeline.load_state(database(), study_id)
     if state is None:
         raise HTTPException(404, f"No pipeline for study '{study_id}'")
@@ -34,6 +36,8 @@ async def resume_pipeline(study_id: str, background: BackgroundTasks, body: S.Pi
     """After approval: simulate, analyse, run trust checks and build the report. Poll GET /pipeline/{id}
     (or follow the run's SSE events) while it runs."""
     db = database()
+    with db.session() as s:
+        must_get(s, S.Study, study_id)
     state = pipeline.check_resumable(db, study_id)
     background.add_task(_resume, db, study_id, body)
     return state

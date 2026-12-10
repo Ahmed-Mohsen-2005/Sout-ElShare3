@@ -118,3 +118,13 @@ def test_stored_strings_fit_their_columns(db):
                 if isinstance(col.type, String) and col.type.length:
                     longest = s.scalar(select(func.max(func.length(col))))
                     assert (longest or 0) <= col.type.length, f"{table.name}.{col.name}: {longest} > {col.type.length}"
+
+
+def test_migrate_to_base_really_downgrades(tmp_path):
+    """migrate(url, "base") once silently did nothing (it called upgrade); it must drop the tables."""
+    from services.api.app.db import migrate
+    url = f"sqlite:///{tmp_path / 'down.sqlite'}"
+    d = Database(url).migrate()
+    assert "simulation_runs" in inspect(d.engine).get_table_names()
+    migrate(url, "base")
+    assert set(inspect(Database(url).engine).get_table_names()) <= {"alembic_version"}

@@ -1,13 +1,17 @@
-"""Shared helpers for /api/v1: database session dependency, ids, lookups, audience-filter support."""
+"""Shared helpers for /api/v1: database session dependency, ids, lookups (scoped to the caller's organisation),
+the current actor, audit events, audience-filter support."""
 import os
 import time
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 
 from services.api.app import schemas as S
-from services.api.app.db import Database, get
+from services.api.app.auth import (DEFAULT_ORG, DEFAULT_USER, DEFAULT_WORKSPACE, DEMO_ACTOR, Actor, auth_enabled,
+                                   current_actor, set_actor, token_hash)
+from services.api.app.db import Database, get, save
+from services.api.app.db import models as M
 from services.population.data_sources import GOVS, NATIONAL
 
 MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
@@ -46,11 +50,108 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def owner_org(s, schema, obj) -> str:
+    """Organisation that owns a study, run or report (rows created before M1-20 belong to the demo organisation)."""
+    if schema is S.Report:
+        obj = get(s, S.SimulationRun, obj.run_id)
+        schema = S.SimulationRun
+    if schema is S.SimulationRun:
+        if obj is None or not obj.study_id:
+            return DEFAULT_ORG
+        row = s.get(M.Study, obj.study_id)
+        return (row.organization_id if row else None) or DEFAULT_ORG
+    return getattr(obj, "organization_id", None) or DEFAULT_ORG
+
+
+def visible(s, schema, obj) -> bool:
+    actor = current_actor()
+    if actor is None or actor.via == "system" or schema not in (S.Study, S.SimulationRun, S.Report):
+        return True
+    return owner_org(s, schema, obj) == actor.organization_id
+
+
 def must_get(s, schema, *pk, what=None):
+    """Lookup by primary key; another organisation's study, run or report is reported as not found."""
     obj = get(s, schema, *pk)
-    if obj is None:
+    if obj is None or not visible(s, schema, obj):
         raise HTTPException(404, f"{what or schema.__name__} '{pk[-1]}' not found")
     return obj
+
+
+def actor() -> Actor:
+    return current_actor() or DEMO_ACTOR
+
+
+def audit(s, action: str, resource_type: str, resource_id: str, **metadata):
+    """Append an audit event for the current actor (blueprint 14.1 AuditEvent)."""
+    a = actor()
+    save(s, S.AuditEvent(id=new_id("ev"), organization_id=a.organization_id, user_id=a.user_id, action=action,
+                         resource_type=resource_type, resource_id=resource_id, timestamp=now(), metadata=metadata))
+
+
+def ensure_demo_org(db: Database):
+    """The organisation, owner and workspace every request uses when SES_AUTH is off."""
+    with db.session() as s:
+        if s.get(M.Organization, DEFAULT_ORG) is None:
+            t = now()
+            s.add(M.Organization(id=DEFAULT_ORG, name="Demo organisation", plan="hackathon", created_at=t))
+            s.flush()
+            s.add(M.User(id=DEFAULT_USER, organization_id=DEFAULT_ORG, email="demo@sout-elshare3.local",
+                         display_name="Demo user", role="owner", created_at=t))
+            s.add(M.Workspace(id=DEFAULT_WORKSPACE, organization_id=DEFAULT_ORG, name="Demo workspace", created_at=t))
+
+
+def actor_from_token(db: Database, token: str | None) -> Actor | None:
+    if not token:
+        return None
+    with db.session() as s:
+        row = s.get(M.SessionRow, token_hash(token))
+        if row is None:
+            return None
+        expires = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if expires <= now():
+            s.delete(row)
+            return None
+        user = s.get(M.User, row.user_id)
+        return Actor(user.id, user.organization_id, user.role) if user else None
+
+
+def request_token(request: Request) -> str | None:
+    h = request.headers.get("authorization", "")
+    if h.lower().startswith("bearer "):
+        return h[7:].strip()
+    return request.cookies.get("ses_session")
+
+
+SAFE = ("GET", "HEAD", "OPTIONS")
+
+
+async def bind_actor(request: Request) -> Actor:
+    """Router-level dependency: who is calling. 401 without a valid session when SES_AUTH=on; viewers are
+    read-only (403 on any write)."""
+    db = database()
+    if auth_enabled():
+        a = actor_from_token(db, request_token(request))
+        if a is None:
+            raise HTTPException(401, "Log in first: POST /api/v1/auth/session", headers={"WWW-Authenticate": "Bearer"})
+    else:
+        ensure_demo_org(db)
+        a = DEMO_ACTOR
+    if request.method not in SAFE and a.role == "viewer":
+        raise HTTPException(403, "Viewers can read but not change anything")
+    set_actor(a)
+    return a
+
+
+def require_role(minimum: str):
+    from services.api.app.auth import at_least
+
+    def check():
+        a = actor()
+        if not at_least(a.role, minimum):
+            raise HTTPException(403, f"Needs the {minimum} role or higher")
+        return a
+    return check
 
 
 def check_filters(f: S.AudienceFilters) -> list[str]:
