@@ -4,69 +4,182 @@
   "url": ""
  },
  "_note": "Every value here is a modelling choice, status 'assumption'. It reaches the user labelled as such. Replace each block from microdata (HIECS / Arab Barometer) as soon as access is granted; the key names are stable so only the numbers change.",
-
  "hh_size_shape": {
   "_status": "assumption",
   "_method": "Shape chosen by the team; the blend is calibrated so the sample mean sits on the published HIECS mean household size (4.02).",
   "_calibrated_to": "hiecs.mean_hh_size",
-  "urban": {"1": 0.05, "2": 0.14, "3": 0.20, "4": 0.27, "5": 0.20, "6": 0.09, "7": 0.05},
-  "rural": {"1": 0.04, "2": 0.12, "3": 0.18, "4": 0.27, "5": 0.21, "6": 0.11, "7": 0.05, "8": 0.02}
+  "urban": {
+   "1": 0.05,
+   "2": 0.14,
+   "3": 0.2,
+   "4": 0.27,
+   "5": 0.2,
+   "6": 0.09,
+   "7": 0.05
+  },
+  "rural": {
+   "1": 0.04,
+   "2": 0.12,
+   "3": 0.18,
+   "4": 0.27,
+   "5": 0.21,
+   "6": 0.11,
+   "7": 0.05,
+   "8": 0.02
+  }
  },
-
  "age_bands": {
   "_status": "assumption",
   "_method": "Adult household-shopper age bands. Not the Egyptian age pyramid: the simulated respondent is the household's purchase decision-maker, so under-20s are excluded by design.",
-  "bands": [[20, 29, 0.22], [30, 44, 0.38], [45, 59, 0.27], [60, 72, 0.13]]
+  "bands": [
+   [
+    20,
+    29,
+    0.22
+   ],
+   [
+    30,
+    44,
+    0.38
+   ],
+   [
+    45,
+    59,
+    0.27
+   ],
+   [
+    60,
+    72,
+    0.13
+   ]
+  ]
  },
-
  "education": {
   "_status": "assumption",
   "_method": "Four levels used by the audience filters and the attitude model. Shares are the team's working split pending HIECS/AB microdata; the urban/rural, age and spending gradients below are applied on top and the result is renormalised.",
   "_replace_from": "hiecs_2021_22_microdata or arab_barometer_microdata (education variable)",
   "levels": [
-   {"key": "none", "label": "No formal schooling / reads and writes", "label_ar": "بدون تعليم نظامي", "share": 0.20},
-   {"key": "basic", "label": "Basic education (primary / preparatory)", "label_ar": "تعليم أساسي", "share": 0.26},
-   {"key": "secondary", "label": "Secondary / technical", "label_ar": "ثانوي أو فني", "share": 0.35},
-   {"key": "tertiary", "label": "University degree or above", "label_ar": "تعليم جامعي أو أعلى", "share": 0.19}
+   {
+    "key": "none",
+    "label": "No formal schooling / reads and writes",
+    "label_ar": "بدون تعليم نظامي",
+    "share": 0.2
+   },
+   {
+    "key": "basic",
+    "label": "Basic education (primary / preparatory)",
+    "label_ar": "تعليم أساسي",
+    "share": 0.26
+   },
+   {
+    "key": "secondary",
+    "label": "Secondary / technical",
+    "label_ar": "ثانوي أو فني",
+    "share": 0.35
+   },
+   {
+    "key": "tertiary",
+    "label": "University degree or above",
+    "label_ar": "تعليم جامعي أو أعلى",
+    "share": 0.19
+   }
   ],
-  "urban_log_odds": {"none": -0.60, "basic": -0.15, "secondary": 0.10, "tertiary": 0.70},
-  "age_log_odds_per_decade_over_30": {"none": 0.30, "basic": 0.10, "secondary": -0.10, "tertiary": -0.25},
-  "quintile_log_odds_per_step": {"none": -0.45, "basic": -0.15, "secondary": 0.10, "tertiary": 0.50}
+  "urban_log_odds": {
+   "none": -0.6,
+   "basic": -0.15,
+   "secondary": 0.1,
+   "tertiary": 0.7
+  },
+  "age_log_odds_per_decade_over_30": {
+   "none": 0.3,
+   "basic": 0.1,
+   "secondary": -0.1,
+   "tertiary": -0.25
+  },
+  "quintile_log_odds_per_step": {
+   "none": -0.45,
+   "basic": -0.15,
+   "secondary": 0.1,
+   "tertiary": 0.5
+  }
  },
-
  "employment": {
   "_status": "assumption",
   "_method": "Occupation mix for men, and for women outside the two published Arab Barometer VII categories (72% housewives, 15% employed). Rural men get a farming share.",
-  "male_urban": {"موظف حكومة": 0.22, "موظف قطاع خاص": 0.30, "صنايعي": 0.22, "سواق": 0.12, "عنده محل": 0.14},
-  "male_rural": {"مزارع": 0.35, "موظف حكومة": 0.17, "موظف قطاع خاص": 0.17, "صنايعي": 0.15, "سواق": 0.08, "عنده محل": 0.08},
+  "male_urban": {
+   "موظف حكومة": 0.22,
+   "موظف قطاع خاص": 0.3,
+   "صنايعي": 0.22,
+   "سواق": 0.12,
+   "عنده محل": 0.14
+  },
+  "male_rural": {
+   "مزارع": 0.35,
+   "موظف حكومة": 0.17,
+   "موظف قطاع خاص": 0.17,
+   "صنايعي": 0.15,
+   "سواق": 0.08,
+   "عنده محل": 0.08
+  },
   "retirement_age": 60,
   "student_age_max": 24
  },
-
  "asset_proxy": {
   "_status": "assumption",
   "_method": "Purchasing-power proxy band derived from the per-capita expenditure quintile; an audience filter only, never presented as an observed asset index.",
   "bands": [
-   {"key": "low", "label": "Low purchasing power", "label_ar": "قدرة شرائية منخفضة", "quintiles": [1, 2]},
-   {"key": "middle", "label": "Middle purchasing power", "label_ar": "قدرة شرائية متوسطة", "quintiles": [3, 4]},
-   {"key": "high", "label": "Higher purchasing power", "label_ar": "قدرة شرائية أعلى", "quintiles": [5]}
+   {
+    "key": "low",
+    "label": "Low purchasing power",
+    "label_ar": "قدرة شرائية منخفضة",
+    "quintiles": [
+     1,
+     2
+    ]
+   },
+   {
+    "key": "middle",
+    "label": "Middle purchasing power",
+    "label_ar": "قدرة شرائية متوسطة",
+    "quintiles": [
+     3,
+     4
+    ]
+   },
+   {
+    "key": "high",
+    "label": "Higher purchasing power",
+    "label_ar": "قدرة شرائية أعلى",
+    "quintiles": [
+     5
+    ]
+   }
   ]
  },
-
  "food_insecurity_by_quintile": {
   "_status": "assumption",
   "_method": "Gradient shape ours; the weighted mean is held on the published Arab Barometer VII national figure (68%, women 71%, men 65%).",
   "_calibrated_to": "arab_barometer.ran_out_of_food_2022",
-  "by_quintile": {"1": 0.86, "2": 0.78, "3": 0.69, "4": 0.58, "5": 0.49},
+  "by_quintile": {
+   "1": 0.86,
+   "2": 0.78,
+   "3": 0.69,
+   "4": 0.58,
+   "5": 0.49
+  },
   "female_offset": 0.03,
   "male_offset": -0.03
  },
-
  "internet_by_age_band": {
   "_status": "assumption",
   "_method": "Age/urban/quintile/education gradient ours; the national mean is held on the published Arab Barometer figure for internet use (32% not using the internet in 2025).",
   "_calibrated_to": "arab_barometer.no_internet_2025",
-  "p_by_band": {"0": 0.90, "1": 0.76, "2": 0.55, "3": 0.30},
+  "p_by_band": {
+   "0": 0.9,
+   "1": 0.76,
+   "2": 0.55,
+   "3": 0.3
+  },
   "urban_offset": 0.06,
   "rural_offset": -0.04,
   "quintile_step": 0.03,
@@ -74,12 +187,298 @@
   "none_education_offset": -0.15,
   "online_daily_given_internet": 0.87
  },
-
  "spending_spread": {
   "_status": "derived",
   "_method": "Lognormal sigma implied by the published HIECS mean (6517) and median (5733) monthly household expenditure; the within-stratum value is set lower because part of the national spread is between strata.",
   "_calibrated_to": "hiecs.mean_monthly_hh_exp, hiecs.median_monthly_hh_exp",
   "national_sigma": 0.506,
   "within_stratum_sigma": 0.46
+ },
+ "attitude_model": {
+  "_status": "assumption",
+  "_method": "Logistic model over persona attributes. Features are centred so the intercept is the log-odds for a reference adult: expenditure quintile 3, not food insecure, 43% urban, half women, age 42, education between basic and secondary, half employed. Two kinds of intercept: 'anchored' items are predicted forward from a published 2022 figure using the price-pressure term below; 'prior' items have no anchor and use a structural prior. Coefficients and intercepts are set once, before the benchmark is scored, and are never tuned on hold-out results (docs/methodology/benchmarks.md).",
+  "_replace_from": "arab_barometer_microdata: fit these coefficients on respondent-level data once licensed",
+  "price_pressure": {
+   "_method": "Unit elasticity between the price level and the log-odds of reporting economic hardship: log_odds_2025 = log_odds_2022 + beta * ln(CPI_latest / CPI_2021_22), beta = 1. Chosen a priori as the simplest defensible value (a doubling of prices moves the log-odds by ln 2), not fitted. Applied only to items tagged economic_hardship.",
+   "beta": 1.0,
+   "cpi_group": "overall"
+  },
+  "features": [
+   "food_insecure",
+   "quintile_c",
+   "urban_c",
+   "female_c",
+   "age_decades_c",
+   "education_c",
+   "employed_c"
+  ],
+  "items": {
+   "economy_bad": {
+    "label": "Describes the economic situation as bad or very bad",
+    "anchor": "economy_bad_or_very_bad_2022",
+    "economic_hardship": true,
+    "coefficients": {
+     "food_insecure": 0.9,
+     "quintile_c": -0.35,
+     "urban_c": 0.1,
+     "female_c": 0.3,
+     "age_decades_c": 0.05,
+     "education_c": -0.05,
+     "employed_c": -0.25
+    }
+   },
+   "economy_top_challenge": {
+    "label": "Names the economy as the most important challenge facing the country",
+    "anchor": "economy_top_challenge_2022",
+    "economic_hardship": true,
+    "coefficients": {
+     "food_insecure": 0.55,
+     "quintile_c": -0.25,
+     "urban_c": 0.0,
+     "female_c": 0.35,
+     "age_decades_c": 0.0,
+     "education_c": -0.2,
+     "employed_c": -0.2
+    }
+   },
+   "considered_emigration": {
+    "label": "Has thought about emigrating",
+    "anchor": "considered_emigration_2022",
+    "economic_hardship": true,
+    "coefficients": {
+     "food_insecure": 0.45,
+     "quintile_c": 0.05,
+     "urban_c": 0.2,
+     "female_c": -0.7,
+     "age_decades_c": -0.55,
+     "education_c": 0.35,
+     "employed_c": -0.2
+    }
+   },
+   "uninterested_in_politics": {
+    "label": "Is uninterested or very uninterested in politics",
+    "anchor": "uninterested_in_politics_2022",
+    "economic_hardship": false,
+    "coefficients": {
+     "food_insecure": 0.1,
+     "quintile_c": -0.05,
+     "urban_c": -0.1,
+     "female_c": 0.25,
+     "age_decades_c": 0.0,
+     "education_c": -0.3,
+     "employed_c": 0.0
+    }
+   },
+   "could_not_afford_food_30d": {
+    "label": "Could not afford enough food in the last 30 days",
+    "prior": 0.62,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: the Wave VII construction item (ran out of food, 68%) asks about a longer window; a 30-day window is somewhat narrower.",
+    "coefficients": {
+     "food_insecure": 2.2,
+     "quintile_c": -0.45,
+     "urban_c": -0.1,
+     "female_c": 0.15,
+     "age_decades_c": 0.0,
+     "education_c": -0.35,
+     "employed_c": -0.25
+    }
+   },
+   "rich_poor_gap_great_problem": {
+    "label": "Calls the gap between rich and poor a great problem",
+    "prior": 0.5,
+    "economic_hardship": true,
+    "_prior_reason": "Structural: an even split on the strongest of several ordered options.",
+    "coefficients": {
+     "food_insecure": 0.5,
+     "quintile_c": -0.3,
+     "urban_c": 0.05,
+     "female_c": 0.05,
+     "age_decades_c": 0.05,
+     "education_c": 0.1,
+     "employed_c": -0.1
+    }
+   },
+   "economy_will_improve": {
+    "label": "Expects the economic situation to be better in the next few years",
+    "prior": 0.45,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: optimism about the future is near an even split and is not a hardship report, so no price-pressure shift.",
+    "coefficients": {
+     "food_insecure": -0.35,
+     "quintile_c": 0.15,
+     "urban_c": 0.0,
+     "female_c": -0.05,
+     "age_decades_c": -0.1,
+     "education_c": 0.1,
+     "employed_c": 0.15
+    }
+   },
+   "children_life_better": {
+    "label": "Believes their children's quality of life will be better than their own",
+    "prior": 0.6,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: generational optimism usually exceeds optimism about the near term.",
+    "coefficients": {
+     "food_insecure": -0.3,
+     "quintile_c": 0.1,
+     "urban_c": 0.0,
+     "female_c": 0.05,
+     "age_decades_c": 0.05,
+     "education_c": 0.05,
+     "employed_c": 0.1
+    }
+   },
+   "govt_bad_at_prices": {
+    "label": "Says the government is doing badly or very badly at keeping prices down",
+    "prior": 0.75,
+    "economic_hardship": true,
+    "_prior_reason": "Structural: the most visible economic complaint, so higher than the general economy rating.",
+    "coefficients": {
+     "food_insecure": 0.55,
+     "quintile_c": -0.2,
+     "urban_c": 0.05,
+     "female_c": 0.15,
+     "age_decades_c": 0.0,
+     "education_c": 0.05,
+     "employed_c": -0.1
+    }
+   },
+   "dissatisfied_housing": {
+    "label": "Is dissatisfied or completely dissatisfied with housing",
+    "prior": 0.55,
+    "economic_hardship": true,
+    "_prior_reason": "Structural: housing cost tracks the cost-of-living complaint but is not universal.",
+    "coefficients": {
+     "food_insecure": 0.55,
+     "quintile_c": -0.4,
+     "urban_c": 0.3,
+     "female_c": 0.0,
+     "age_decades_c": -0.15,
+     "education_c": 0.05,
+     "employed_c": -0.1
+    }
+   },
+   "dissatisfied_education_system": {
+    "label": "Is dissatisfied or completely dissatisfied with the education system",
+    "prior": 0.55,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: public-service dissatisfaction leans negative but is not overwhelming.",
+    "coefficients": {
+     "food_insecure": 0.35,
+     "quintile_c": -0.15,
+     "urban_c": 0.1,
+     "female_c": 0.05,
+     "age_decades_c": -0.05,
+     "education_c": 0.2,
+     "employed_c": 0.0
+    }
+   },
+   "dissatisfied_healthcare": {
+    "label": "Is dissatisfied or completely dissatisfied with the healthcare system",
+    "prior": 0.55,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: same shape as the education item.",
+    "coefficients": {
+     "food_insecure": 0.4,
+     "quintile_c": -0.2,
+     "urban_c": 0.05,
+     "female_c": 0.1,
+     "age_decades_c": 0.1,
+     "education_c": 0.15,
+     "employed_c": 0.0
+    }
+   },
+   "satisfied_electricity": {
+    "label": "Is satisfied or completely satisfied with electricity provision",
+    "prior": 0.7,
+    "economic_hardship": false,
+    "_prior_reason": "Structural: basic utilities are rated far better than services; set high but short of near-universal.",
+    "coefficients": {
+     "food_insecure": -0.3,
+     "quintile_c": 0.15,
+     "urban_c": 0.2,
+     "female_c": 0.0,
+     "age_decades_c": 0.0,
+     "education_c": -0.05,
+     "employed_c": 0.0
+    }
+   }
+  }
+ },
+ "consumer_state": {
+  "_status": "assumption",
+  "_method": "Consumer state variables used by the simulation (blueprint 7.3). Each is a bounded 0-1 score built from persona attributes with the weights below, plus seeded noise. These are model variables, not measured traits, and every persona carries the estimation method with the value.",
+  "price_sensitivity": {
+   "base": 0.5,
+   "food_insecure": 0.2,
+   "quintile_c": -0.08,
+   "education_c": -0.02,
+   "noise": 0.08
+  },
+  "trust_propensity": {
+   "base": 0.45,
+   "education_c": 0.04,
+   "urban_c": -0.03,
+   "age_decades_c": 0.03,
+   "online_daily": -0.05,
+   "noise": 0.1
+  },
+  "convenience_preference": {
+   "base": 0.4,
+   "urban_c": 0.12,
+   "employed": 0.12,
+   "age_decades_c": -0.05,
+   "online_daily": 0.1,
+   "noise": 0.08
+  },
+  "quality_priority": {
+   "base": 0.45,
+   "quintile_c": 0.07,
+   "education_c": 0.04,
+   "food_insecure": -0.08,
+   "noise": 0.08
+  },
+  "category_familiarity": {
+   "base": 0.5,
+   "online_daily": 0.1,
+   "urban_c": 0.08,
+   "education_c": 0.03,
+   "noise": 0.12
+  },
+  "brand_familiarity": {
+   "base": 0.35,
+   "online_daily": 0.15,
+   "urban_c": 0.1,
+   "age_decades_c": -0.03,
+   "noise": 0.12
+  },
+  "awareness": {
+   "base": 0.25,
+   "online_daily": 0.2,
+   "urban_c": 0.1,
+   "noise": 0.1
+  }
+ },
+ "sensitive_attributes_never_inferred": {
+  "_status": "policy",
+  "_method": "Blueprint 7.2: never infer a sensitive personal attribute from a weak proxy. The persona engine refuses to produce any of these fields, and a test enforces it.",
+  "fields": [
+   "religion",
+   "religiosity",
+   "sect",
+   "political_party",
+   "political_affiliation",
+   "vote",
+   "ethnicity",
+   "tribe",
+   "health_condition",
+   "disability",
+   "sexual_orientation",
+   "marital_problems",
+   "immigration_status",
+   "criminal_record",
+   "income_source_illegal"
+  ]
  }
 }

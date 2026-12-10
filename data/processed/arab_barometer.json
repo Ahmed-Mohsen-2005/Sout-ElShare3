@@ -15,6 +15,12 @@
  "online_daily_2025": 0.59,
  "news_tv_2025": 0.45,
  "news_social_2025": 0.43,
- "top_issue_cost_of_living_2025": 0.45,
- "economy_bad_2025": 0.72
+ "_split": "Construction set. Wave VII (2022) items and the Wave IX media/internet items are used to build personas. Wave IX 2025 attitude items are hold-outs and live in data/processed/benchmarks/ab9_egypt_holdout.json; they are never read here.",
+ "anchors_2022": {
+  "_source": "Arab Barometer Wave IX Egypt report, 2022 comparison figures printed alongside the 2025 results",
+  "economy_bad_or_very_bad_2022": 0.53,
+  "economy_top_challenge_2022": 0.47,
+  "considered_emigration_2022": 0.13,
+  "uninterested_in_politics_2022": 0.9
+ }
 }
