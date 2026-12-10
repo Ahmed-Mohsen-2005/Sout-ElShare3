@@ -160,12 +160,16 @@ TEMPLATE = "Creative to review (brand, product, slogan, ad text; image attached 
 
 def _prompt(c):
     parts = [TEMPLATE] + [f"{k}: {c[k]}" for k in ("brand_name", "product_description", "slogan", "message") if c.get(k)]
+    blocks = []
+    if c.get("storyboard"):
+        from services.simulation.creative import storyboard as SB
+        blocks, sb_text = SB.prompt_blocks(c["storyboard"], c.get("frames"))
+        parts.append(sb_text)
     text = "\n".join(parts)
     img = c.get("image")
-    if not img:
-        return text
-    return [{"type": "image", "source": {"type": "base64", "media_type": img["media_type"], "data": img["data"]}},
-            {"type": "text", "text": text}]
+    if img:
+        blocks = [{"type": "image", "source": {"type": "base64", "media_type": img["media_type"], "data": img["data"]}}] + blocks
+    return blocks + [{"type": "text", "text": text}] if blocks else text
 
 
 async def assess(c, engine="rules", provider=None):
@@ -173,6 +177,9 @@ async def assess(c, engine="rules", provider=None):
     limitations = ["dimension scores come from a fixed rubric over observed cues: a screening estimate, not a measured "
                    "human response", "memorability_proxy is a model proxy, not a measured memory result"]
     llm, method, error = None, "heuristic", None
+    if c.get("storyboard") is not None:
+        from services.simulation.creative import storyboard as SB
+        SB.validate(c["storyboard"])  # bad input fails before any model call
     if engine == "llm":
         try:
             from services.llm import get_provider
@@ -184,6 +191,14 @@ async def assess(c, engine="rules", provider=None):
             method = "llm_observations+rubric"
         except Exception as e:  # keep the rules assessment and say so
             error = f"{type(e).__name__}: {str(e)[:200]}"
+    sb = c.get("storyboard")
+    if sb:
+        from services.simulation.creative import storyboard as SB
+        so = SB.observe(sb, c.get("brand_name"))
+        c = {**c, "message": " . ".join(x for x in (c.get("message"), SB.text(sb)) if x)}
+        if c.get("frames") and not llm:
+            limitations.append("key frames were not read (rules engine reads text only)")
+        limitations.append("video files are not read: the concept is tested as storyboarded")
     o = observe({**c, "text_in_image": (llm or {}).get("text_in_image")})
     if c.get("image") and not llm:
         limitations.append("the image was not read (rules engine reads text only)")
@@ -191,6 +206,12 @@ async def assess(c, engine="rules", provider=None):
         limitations.append(f"LLM observations failed, rules only ({error})")
     dims = score(o, llm)
     sugg = suggestions(o, c) + ((llm or {}).get("suggestions") or [])
+    rubric = RUBRIC_VERSION
+    if sb:
+        dims = SB.adjust(dims, so)
+        sugg = SB.suggestions(so, c.get("brand_name")) + sugg
+        o["storyboard"] = so
+        rubric += "+storyboard-1.0"
     return {
         "creative_id": c.get("creative_id") or c.get("id"), "name": c.get("name"),
         "dimensions": dims, "observations": o, "llm_observations": llm,
@@ -198,7 +219,7 @@ async def assess(c, engine="rules", provider=None):
         + ((llm or {}).get("confusing_phrases") or []),
         "interpretations": {"positive": (llm or {}).get("positive_interpretations", []),
                             "negative": (llm or {}).get("negative_interpretations", [])},
-        "suggestions": sugg, "method_key": method, "method": METHODS[method], "rubric": RUBRIC_VERSION,
+        "suggestions": sugg, "method_key": method, "method": METHODS[method], "rubric": rubric,
         "status": "assumption", "limitations": limitations,
     }
 
