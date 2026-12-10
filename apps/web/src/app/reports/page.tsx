@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink, FileSpreadsheet, GitBranch, Presentation, Printer } from "lucide-react";
 import { Btn, Card, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { EvidenceGraph } from "@/components/EvidenceGraph";
+import { RunComments } from "@/components/RunComments";
 import { useRun, useRunId, useV1Run } from "@/lib/run";
 import { api } from "@/lib/api";
 import { bestVariant } from "@/lib/derive";
@@ -55,6 +56,7 @@ export default function ReportsPage() {
           <h3 className="mt-4 text-xs font-semibold text-muted">Report sections</h3>
           <ol className="mt-1 list-decimal ps-5 text-sm">{SECTIONS.map((s) => <li key={s}>{s}</li>)}</ol>
         </Card>
+        <div className="lg:col-span-4"><RunComments /></div>
         <div className="lg:col-span-8">
           {graph ? (
             <Card title="Decision Evidence Graph" right={

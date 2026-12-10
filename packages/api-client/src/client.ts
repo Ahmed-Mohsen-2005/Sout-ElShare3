@@ -90,6 +90,14 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
       futures: (runId: string, body: V1.FuturesRequest = {}) => call<Futures>(`/api/v1/runs/${runId}/futures`, body),
       createReport: (runId: string) => call<V1.Report>(`/api/v1/runs/${runId}/reports`, {}),
       trustCenter: () => call<TrustCenter>("/api/v1/trust/center"),
+      // Collaboration and usage (M1-21)
+      comments: (type: "study" | "run" | "report", id: string) =>
+        call<V1.Comment[]>(`/api/v1/comments?resource_type=${type}&resource_id=${encodeURIComponent(id)}`),
+      addComment: (body: V1.CommentCreate) => call<V1.Comment>("/api/v1/comments", body),
+      resolveComment: (id: string) => call<V1.Comment>(`/api/v1/comments/${id}/resolve`, {}),
+      shareReport: (reportId: string, expiresInDays = 7) => call<V1.ShareLinkInfo>(`/api/v1/reports/${reportId}/share`, { expires_in_days: expiresInDays }),
+      usage: () => call<V1.Usage>("/api/v1/usage"),
+      plans: () => call<V1.Plan[]>("/api/v1/plans"),
     },
     runStudy: (study: StudyInput) => {
       if (offline) throw new ApiError(0, "Backend offline: start the API to run a new study");

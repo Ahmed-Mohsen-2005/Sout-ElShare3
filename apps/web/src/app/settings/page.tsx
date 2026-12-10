@@ -23,6 +23,7 @@ export default function Settings() {
   const { lang, setLang } = useLang();
   const { prefs, update, reset } = usePrefs();
   const cov = useQuery({ queryKey: ["coverage"], queryFn: () => api.v1.coverage(), enabled: !api.isOffline, retry: false });
+  const usage = useQuery({ queryKey: ["usage"], queryFn: () => api.v1.usage(), enabled: !api.isOffline, retry: false });
   if (!q.data) return <Loading q={q} />;
   const m = q.data;
   return (
@@ -87,6 +88,19 @@ export default function Settings() {
           <ul className="space-y-2 text-[13.5px]">
             {Object.entries(m.inflators).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-muted">{k}</span><span className="num">×{v}</span></li>)}
           </ul>
+        </Card>
+        <Card title="Usage and plan" sub="Metered from stored runs this month. Plans carry no prices until they are validated in pilots.">
+          {!usage.data ? <p className="text-sm text-muted">{api.isOffline ? "The API is offline." : usage.error ? "Usage could not be loaded." : "Loading…"}</p> : (
+            <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
+              <dt className="text-muted">Plan</dt><dd>{usage.data.plan}</dd>
+              <dt className="text-muted">Period</dt><dd>{usage.data.period}</dd>
+              <dt className="text-muted">Runs</dt><dd className="num">{usage.data.runs}{usage.data.limits.runs_per_month != null && ` of ${usage.data.limits.runs_per_month}`}</dd>
+              <dt className="text-muted">Agents simulated</dt><dd className="num">{usage.data.agents_simulated.toLocaleString()}</dd>
+              <dt className="text-muted">LLM calls</dt><dd className="num">{usage.data.llm_calls.toLocaleString()}</dd>
+              <dt className="text-muted">LLM cost</dt><dd>{usage.data.llm_cost_usd == null ? (usage.data.llm_calls ? "unknown" : "none") : `$${usage.data.llm_cost_usd}`}</dd>
+              <dt className="text-muted">Reports</dt><dd className="num">{usage.data.reports}</dd>
+              <dt className="text-muted">Agents per run limit</dt><dd>{usage.data.limits.max_agents ?? "no limit"}</dd>
+            </dl>)}
         </Card>
       </div>
     </>
