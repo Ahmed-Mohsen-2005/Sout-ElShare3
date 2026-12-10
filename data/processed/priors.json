@@ -1,0 +1,85 @@
+{
+ "_source": {
+  "name": "Sout El Share3 modelling priors (NOT data). Registry id: persona_attribute_priors",
+  "url": ""
+ },
+ "_note": "Every value here is a modelling choice, status 'assumption'. It reaches the user labelled as such. Replace each block from microdata (HIECS / Arab Barometer) as soon as access is granted; the key names are stable so only the numbers change.",
+
+ "hh_size_shape": {
+  "_status": "assumption",
+  "_method": "Shape chosen by the team; the blend is calibrated so the sample mean sits on the published HIECS mean household size (4.02).",
+  "_calibrated_to": "hiecs.mean_hh_size",
+  "urban": {"1": 0.05, "2": 0.14, "3": 0.20, "4": 0.27, "5": 0.20, "6": 0.09, "7": 0.05},
+  "rural": {"1": 0.04, "2": 0.12, "3": 0.18, "4": 0.27, "5": 0.21, "6": 0.11, "7": 0.05, "8": 0.02}
+ },
+
+ "age_bands": {
+  "_status": "assumption",
+  "_method": "Adult household-shopper age bands. Not the Egyptian age pyramid: the simulated respondent is the household's purchase decision-maker, so under-20s are excluded by design.",
+  "bands": [[20, 29, 0.22], [30, 44, 0.38], [45, 59, 0.27], [60, 72, 0.13]]
+ },
+
+ "education": {
+  "_status": "assumption",
+  "_method": "Four levels used by the audience filters and the attitude model. Shares are the team's working split pending HIECS/AB microdata; the urban/rural, age and spending gradients below are applied on top and the result is renormalised.",
+  "_replace_from": "hiecs_2021_22_microdata or arab_barometer_microdata (education variable)",
+  "levels": [
+   {"key": "none", "label": "No formal schooling / reads and writes", "label_ar": "بدون تعليم نظامي", "share": 0.20},
+   {"key": "basic", "label": "Basic education (primary / preparatory)", "label_ar": "تعليم أساسي", "share": 0.26},
+   {"key": "secondary", "label": "Secondary / technical", "label_ar": "ثانوي أو فني", "share": 0.35},
+   {"key": "tertiary", "label": "University degree or above", "label_ar": "تعليم جامعي أو أعلى", "share": 0.19}
+  ],
+  "urban_log_odds": {"none": -0.60, "basic": -0.15, "secondary": 0.10, "tertiary": 0.70},
+  "age_log_odds_per_decade_over_30": {"none": 0.30, "basic": 0.10, "secondary": -0.10, "tertiary": -0.25},
+  "quintile_log_odds_per_step": {"none": -0.45, "basic": -0.15, "secondary": 0.10, "tertiary": 0.50}
+ },
+
+ "employment": {
+  "_status": "assumption",
+  "_method": "Occupation mix for men, and for women outside the two published Arab Barometer VII categories (72% housewives, 15% employed). Rural men get a farming share.",
+  "male_urban": {"موظف حكومة": 0.22, "موظف قطاع خاص": 0.30, "صنايعي": 0.22, "سواق": 0.12, "عنده محل": 0.14},
+  "male_rural": {"مزارع": 0.35, "موظف حكومة": 0.17, "موظف قطاع خاص": 0.17, "صنايعي": 0.15, "سواق": 0.08, "عنده محل": 0.08},
+  "retirement_age": 60,
+  "student_age_max": 24
+ },
+
+ "asset_proxy": {
+  "_status": "assumption",
+  "_method": "Purchasing-power proxy band derived from the per-capita expenditure quintile; an audience filter only, never presented as an observed asset index.",
+  "bands": [
+   {"key": "low", "label": "Low purchasing power", "label_ar": "قدرة شرائية منخفضة", "quintiles": [1, 2]},
+   {"key": "middle", "label": "Middle purchasing power", "label_ar": "قدرة شرائية متوسطة", "quintiles": [3, 4]},
+   {"key": "high", "label": "Higher purchasing power", "label_ar": "قدرة شرائية أعلى", "quintiles": [5]}
+  ]
+ },
+
+ "food_insecurity_by_quintile": {
+  "_status": "assumption",
+  "_method": "Gradient shape ours; the weighted mean is held on the published Arab Barometer VII national figure (68%, women 71%, men 65%).",
+  "_calibrated_to": "arab_barometer.ran_out_of_food_2022",
+  "by_quintile": {"1": 0.86, "2": 0.78, "3": 0.69, "4": 0.58, "5": 0.49},
+  "female_offset": 0.03,
+  "male_offset": -0.03
+ },
+
+ "internet_by_age_band": {
+  "_status": "assumption",
+  "_method": "Age/urban/quintile/education gradient ours; the national mean is held on the published Arab Barometer figure for internet use (32% not using the internet in 2025).",
+  "_calibrated_to": "arab_barometer.no_internet_2025",
+  "p_by_band": {"0": 0.90, "1": 0.76, "2": 0.55, "3": 0.30},
+  "urban_offset": 0.06,
+  "rural_offset": -0.04,
+  "quintile_step": 0.03,
+  "tertiary_offset": 0.12,
+  "none_education_offset": -0.15,
+  "online_daily_given_internet": 0.87
+ },
+
+ "spending_spread": {
+  "_status": "derived",
+  "_method": "Lognormal sigma implied by the published HIECS mean (6517) and median (5733) monthly household expenditure; the within-stratum value is set lower because part of the national spread is between strata.",
+  "_calibrated_to": "hiecs.mean_monthly_hh_exp, hiecs.median_monthly_hh_exp",
+  "national_sigma": 0.506,
+  "within_stratum_sigma": 0.46
+ }
+}

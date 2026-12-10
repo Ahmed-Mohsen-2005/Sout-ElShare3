@@ -1,0 +1,255 @@
+# Sout El Share3 data registry (task M2-01, blueprint 11.2).
+#
+# One entry per data source the platform uses. Every number the engine reads must come from a
+# source listed here. `services/population/registry.py` loads and validates this file; the API
+# serves it at /api/v1/population/coverage and the Trust Center renders it.
+#
+# Required keys per source (blueprint 11.2):
+#   name, publisher, country, wave, access_date, licence, terms, checksum, variables,
+#   sampling_design, weight_variables, limitations, processing_version, approval_status
+#
+# approval_status:
+#   approved          cleared for use in the product as currently used
+#   requested         access applied for, not yet granted (see docs/data-governance/data-access.md)
+#   not_requested     candidate source, no application made yet
+#   blocked           cannot be used for the current purpose (licence or ethics)
+#
+# access_level:
+#   public            published document or table, redistributable within fair use
+#   restricted        microdata under licence; files live in data/raw/ which is gitignored
+#
+# checksum: sha256 of the file in data/processed/ (public aggregates) or of the raw microdata file
+#   once ingested. `null` means the file is not in the repo yet. Verify with:
+#   python -m services.population.registry --verify
+
+registry_version: 1
+updated: "2026-12-10"
+owner: M2
+
+sources:
+  - id: hiecs_2021_22_published
+    name: HIECS 2021/22 published aggregates (via UNU-WIDER EGYMOD v1.0 country report)
+    publisher: CAPMAS (survey); UNU-WIDER (the report we read the aggregates from)
+    country: Egypt
+    wave: FY 2021/2022
+    access_date: "2026-12-09"
+    access_level: public
+    licence: UNU-WIDER country report, CC BY-NC-SA 3.0 IGO
+    terms: >-
+      Published aggregate tables only. Non-commercial redistribution with attribution.
+      Does not grant any right to the underlying CAPMAS microdata.
+    url: https://www.wider.unu.edu/sites/default/files/Publications/Report/PDF/CR-EGYMOD-v1.0.pdf
+    file: data/processed/hiecs.json
+    checksum: adfd3dc1c40187f1a965f8f108294dec4a187cd0e428f92031c566b256ffdbc0
+    sampling_design: >-
+      Stratified multistage household sample; six analysis strata (metropolitan, lower urban,
+      lower rural, upper urban, upper rural, frontier). We read only the published stratum means.
+    weight_variables: ["(not available in published aggregates: household expenditure weights are applied inside the published means)"]
+    variables:
+      - mean_monthly_hh_exp
+      - median_monthly_hh_exp
+      - mean_hh_size
+      - food_share_national
+      - food_share_metro
+      - food_share_frontier
+      - poverty_headcount
+      - pc_exp_national
+      - pc_exp_by_stratum
+    limitations:
+      - Aggregates only; joint distributions of household attributes are not recoverable from them.
+      - 2021/22 prices; purchasing power has changed materially since (see cpi_capmas).
+      - No governorate-level means, only the six HIECS strata.
+    processing_version: "1"
+    approval_status: approved
+    used_for: [population_means, stratum_targets, food_share, household_size]
+
+  - id: hiecs_2021_22_microdata
+    name: HIECS 2021/22 harmonized microdata (ERF)
+    publisher: Economic Research Forum (harmonized from CAPMAS)
+    country: Egypt
+    wave: FY 2021/2022
+    access_date: null
+    access_level: restricted
+    licence: ERF Open Access Micro Data Initiative, non-commercial research use only
+    terms: >-
+      Non-commercial research only. Redistribution of microdata is forbidden. Any commercial use of
+      the platform requires a separate licence; see docs/data-governance/licences.md. Files, when
+      granted, live in data/raw/ which is gitignored and never committed.
+    url: https://erf.org.eg/data-portal/
+    file: data/raw/hiecs_2021_22/
+    checksum: null
+    sampling_design: Stratified multistage; household and individual records with survey weights.
+    weight_variables: ["hhweight", "indweight"]
+    variables: ["(to be filled from the codebook once access is granted: see docs/methodology/data-dictionary.md)"]
+    limitations:
+      - Not yet available to the team; the weighted sampler falls back to the calibrated aggregate sampler.
+      - Non-commercial licence conflicts with the commercial product plan (blueprint 11, task B-09).
+    processing_version: null
+    approval_status: requested
+    used_for: []
+
+  - id: arab_barometer_vii_egypt_published
+    name: Arab Barometer Wave VII Food Insecurity Report (Egypt figures)
+    publisher: Arab Barometer
+    country: Egypt
+    wave: Wave VII (fieldwork 2021-2022)
+    access_date: "2026-12-09"
+    access_level: public
+    licence: Arab Barometer published report, free to cite with attribution
+    terms: Published report figures only; cite Arab Barometer. Microdata requires separate registration.
+    url: https://www.arabbarometer.org/wp-content/uploads/ABVII_Food_Insecurity_Report-ENG.pdf
+    file: data/processed/arab_barometer.json
+    checksum: 07e2eb0e4ace071a290ec8ba4cb708b966bbe56912f38c8b68bdb293ca0a8338
+    sampling_design: Nationally representative face-to-face survey; multistage clustered sample.
+    weight_variables: ["(applied inside the published percentages)"]
+    variables:
+      - ran_out_of_food_2022
+      - ran_out_women_2022
+      - ran_out_men_2022
+      - worry_food_2022
+      - women_housewives_2022
+      - women_employed_2022
+      - no_internet_2022
+    limitations:
+      - National percentages only; no subgroup cross-tabs beyond those printed in the report.
+      - Used in persona construction, so these items can never be benchmark hold-outs (M2-09).
+    processing_version: "1"
+    approval_status: approved
+    used_for: [persona_construction]
+
+  - id: arab_barometer_ix_egypt_published
+    name: Arab Barometer Wave IX Egypt Public Opinion Report
+    publisher: Arab Barometer
+    country: Egypt
+    wave: Wave IX (fieldwork 11-25 September 2025, n=1225, margin of error +/-3 points)
+    access_date: "2026-12-10"
+    access_level: public
+    licence: Arab Barometer published report, free to cite with attribution
+    terms: Published report figures only; cite Arab Barometer.
+    url: https://www.arabbarometer.org/wp-content/uploads/Arab-Barometer-Wave-9-Egypt-Public-Opinion-Report-En-.pdf
+    file: data/processed/benchmarks/ab9_egypt_holdout.json
+    checksum: null
+    sampling_design: Nationally representative face-to-face survey; multistage clustered sample; n=1225.
+    weight_variables: ["(applied inside the published percentages)"]
+    variables: ["(see data/processed/benchmarks/ab9_egypt_holdout.json: one entry per benchmark question)"]
+    limitations:
+      - >-
+        The report prints national percentages and a few subgroup contrasts; it is not microdata, so
+        full subgroup distributions and joint distributions are not available.
+      - Some figures are printed as approximations ("roughly 60 percent"); those carry precision "approximate".
+      - Fieldwork is September 2025; the simulation is run at a later date. Time drift is a known error source.
+    processing_version: "1"
+    approval_status: approved
+    used_for: [benchmark_holdout]
+
+  - id: arab_barometer_microdata
+    name: Arab Barometer Wave VII / IX Egypt respondent-level microdata
+    publisher: Arab Barometer
+    country: Egypt
+    wave: Wave VII and Wave IX
+    access_date: null
+    access_level: restricted
+    licence: Arab Barometer data licence, free registration, attribution, non-redistribution
+    terms: Register and download; do not redistribute respondent-level files. Files go to data/raw/.
+    url: https://www.arabbarometer.org/survey-data/data-downloads/
+    file: data/raw/arab_barometer/
+    checksum: null
+    sampling_design: Multistage clustered national samples with post-stratification weights.
+    weight_variables: ["wt"]
+    variables: ["(to be filled from the codebook once downloaded)"]
+    limitations:
+      - Not yet downloaded; attitude benchmarks are scored against published national percentages only.
+    processing_version: null
+    approval_status: requested
+    used_for: []
+
+  - id: census_2017_governorates
+    name: CAPMAS Census 2017 population and urban share by governorate
+    publisher: CAPMAS (figures read from the Wikipedia "Demographics of Egypt" compilation)
+    country: Egypt
+    wave: Census 2017
+    access_date: "2026-12-09"
+    access_level: public
+    licence: Public official statistics; compilation page under CC BY-SA
+    terms: Attribution. Figures should be re-checked against the CAPMAS publication before a commercial release.
+    url: https://en.wikipedia.org/wiki/Demographics_of_Egypt
+    file: data/processed/governorates.json
+    checksum: bee31a79bf350d06fdea6b9321a18bda8781c57162a04476b2656399e9f7bc0d
+    sampling_design: Full census (not a sample).
+    weight_variables: []
+    variables: [population_2017, urban_share, hiecs_region]
+    limitations:
+      - 2017 vintage; governorate populations have grown unevenly since.
+      - Read from a secondary compilation, not from the CAPMAS release itself.
+    processing_version: "1"
+    approval_status: approved
+    used_for: [governorate_weights, urban_rural_split]
+
+  - id: cpi_capmas
+    name: CAPMAS / CBE consumer price indices by COICOP division
+    publisher: CAPMAS (index series); Central Bank of Egypt (latest release)
+    country: Egypt
+    wave: FY2018/19 = 100 series; latest monthly release October 2026
+    access_date: "2026-12-09"
+    access_level: public
+    licence: Public official statistics
+    terms: Attribution.
+    url: https://www.cbe.org.eg/en/news-publications/news/2026/11/09/08/58/cpi-press-release-october-2026
+    file: data/processed/cpi.json
+    checksum: b9c3fde63b6668a9281c692a91dd0607c4635bb3415cca5d21877d0ce9d9b06a
+    sampling_design: Price collection, not a household sample.
+    weight_variables: []
+    variables: [index, latest_yoy, base_fy, latest_fy]
+    limitations:
+      - The latest fiscal-year index is an estimate carried forward from the last published annual index.
+      - Adjusting a 2021/22 money value by CPI does not update household behaviour (blueprint 11.4).
+    processing_version: "1"
+    approval_status: approved
+    used_for: [cpi_adjustment]
+
+  - id: category_budget_shares
+    name: Category shares of household spending
+    publisher: Mixed (HIECS food share published; other shares approximate CPI weights)
+    country: Egypt
+    wave: HIECS 2021/22 and CPI weight table
+    access_date: "2026-12-09"
+    access_level: public
+    licence: Public official statistics / secondary compilation
+    terms: Attribution. Items marked `assumption` must be replaced from the CAPMAS CPI weights table.
+    url: https://www.wider.unu.edu/sites/default/files/Publications/Report/PDF/CR-EGYMOD-v1.0.pdf
+    file: data/processed/categories.json
+    checksum: a2e016ddac9af30f46c479169928d84c10e19ce4b362b516f088bb81e632b466
+    sampling_design: n/a
+    weight_variables: []
+    variables: [share, status, cpi]
+    limitations:
+      - Only the food share is published HIECS output; several category shares are labelled `assumption`.
+    processing_version: "1"
+    approval_status: approved
+    used_for: [category_budget]
+
+  - id: persona_attribute_priors
+    name: Persona attribute priors (modelling choices, not data)
+    publisher: Sout El Share3 (M2)
+    country: Egypt
+    wave: n/a
+    access_date: "2026-12-10"
+    access_level: public
+    licence: Project-internal
+    terms: >-
+      These are the team's modelling choices for attributes no accessible source gives us
+      (household-size shape, age bands, education distribution, employment mix, attitude gradients).
+      Everything here is labelled `assumption` wherever it reaches a user and is replaced as soon as
+      microdata access is granted (hiecs_2021_22_microdata, arab_barometer_microdata).
+    url: ""
+    file: data/processed/priors.json
+    checksum: 5c51cb7f86d1f44977c38a49f26494c0851f1c209294e81aed87d7fb30a6bf52
+    sampling_design: n/a
+    weight_variables: []
+    variables: [hh_size_shape, age_bands, education, employment, attitude_gradients]
+    limitations:
+      - Not evidence. Any user-facing number resting on these is labelled `assumption`.
+      - Marginal means are calibrated to published targets where a published target exists.
+    processing_version: "1"
+    approval_status: approved
+    used_for: [persona_construction]
