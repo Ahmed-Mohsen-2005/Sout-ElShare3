@@ -2,7 +2,7 @@
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -88,10 +88,24 @@ def get_report(report_id: str, s: Session = Depends(session)):
     return must_get(s, S.Report, report_id)
 
 
-@router.get("/reports/{report_id}/download", response_class=HTMLResponse, tags=["reports"],
-            responses={501: {"description": "PDF export not built yet (task M1-12)"}})
+MEDIA = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+         "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
+
+
+@router.get("/reports/{report_id}/download", tags=["reports"],
+            responses={200: {"content": {"text/html": {}, **{m: {} for m in MEDIA.values()}}},
+                       501: {"description": "PDF export not built yet (task M1-12)"}})
 def download_report(report_id: str, format: str = "html", s: Session = Depends(session)):
+    """html: the 15-section report. xlsx / pptx: workbook and slides built from the run's stored results (M1-13)."""
     report = must_get(s, S.Report, report_id)
-    if format != "html":
+    if format == "html":
+        return HTMLResponse(_report_html(s, report.run_id))
+    if format in MEDIA:
+        from services.reporting import exports
+        f = exports.gather(s, report.run_id)
+        data = exports.to_xlsx(f) if format == "xlsx" else exports.to_pptx(f, KNOWN_LIMITATIONS)
+        return Response(data, media_type=MEDIA[format],
+                        headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
+    if format == "pdf":
         raise HTTPException(501, "Server-side PDF export is task M1-12; open the HTML report and use the browser's Print to PDF.")
-    return HTMLResponse(_report_html(s, report.run_id))
+    raise HTTPException(422, "format must be html, xlsx, pptx or pdf")
