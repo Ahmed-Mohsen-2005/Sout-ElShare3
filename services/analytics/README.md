@@ -49,3 +49,12 @@ structured `recommendations`, each with its own `recommendation` node and `suppo
 `tested_in` edges. Recommendation text is generated from the same numbers that sit on its linked nodes (tested).
 Validation nodes stay `missing` until real data exists. `why(graph, recommendation_id)` returns the sub-graph
 for the "Why this recommendation?" view. `recommend()` in `analysis.py` keeps the legacy plain strings.
+
+## Calibration to real experiments (M3-14, `calibration.py`)
+Pilot rows `{price, offered, bought, split, source, method}` from a real experiment (M2-18). `fit_logistic` is a
+binomial maximum-likelihood fit with standard errors and delta-method intervals; `conversion_ratio` estimates
+the intent-to-purchase rate that replaces the assumed `DEFAULT_CONVERSION`; `calibrate` fits on train+validation
+rows and reports error on test rows only (test rows never enter a fit). With no pilot data every output says
+`uncalibrated`. When a brief carries `pilot_data`, `pricing.price_response` adds `calibration` and a
+`calibrated_curve`; agent-level WTP stays labelled uncalibrated. Tests use synthetic draws from a known curve,
+never presented as pilot data.
