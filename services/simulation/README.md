@@ -9,7 +9,7 @@ and pilot data exist (M2-09/M2-18); outputs say so.
 | Layer | Module | Who decides |
 |---|---|---|
 | 3. Individual decision | `behavior/model.py` | Transparent score model (behaviour model 2) |
-| 4. Social influence | `simulate.py` (word-of-mouth rounds) | Explicit update rule with herding control |
+| 4. Social influence | `social/graph.py`, `social/dynamics.py` | Explicit update rule with herding control |
 | 6. Explanation | `consumers/templates.py`, `consumers/explain.py` | Rule templates, or Claude through `services.llm` |
 
 The engine name (`rules` / `llm`) only chooses who writes the words. Numbers are identical for both engines
@@ -43,6 +43,21 @@ stated intent = clamp(round(3 + 1.1 u), 1, 5)      interested <=> intent >= 4
   evidence and `uncalibrated` status travel with every value (blueprint 10.2).
 - Randomness: `rng.stream(seed, ...)`; stream keys never include the scenario, so every scenario of a run
   uses the same draws per agent (common random numbers, blueprint 10.3).
+
+## Social engine v2 (M3-05)
+
+The graph is **modelled, not measured** (every edge has `status: assumption`). Ties come from the
+population's homophily-weighted `friends` lists, typed by explicit rules (community, friend, interest,
+acquaintance); the top 10% most connected agents are opinion leaders whose outgoing ties become `influence`
+edges with 1.5x weight. Directed weight = type weight x (0.5 + 0.5 x homophily) x leader bonus.
+
+Each word-of-mouth round applies the rule documented at the top of `social/dynamics.py`: exposure
+probability from the tie weight, trust-weighted signal with negativity bias and repeated-exposure decay,
+susceptibility reduced by the strength of the agent's first opinion, a household pull toward the noise-free
+evaluation, then Friedkin-Johnsen anchoring (lambda 0.4) and at most one intent point per round. Every
+change records its cause (word of mouth from named agents, household discussion, anchoring or model noise)
+in `state.change_reason`, and its wording is rewritten. Constants are in `dynamics.CONSTANTS`; each term
+has a unit test with hand-built personas (`tests/test_social.py`).
 
 ## LLM explanation layer (M3-02)
 
