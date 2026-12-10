@@ -1,4 +1,12 @@
-# FastAPI app: API + the built web-vite UI (task M1-01). Build context: repo root.
+# FastAPI app serving the API and the Next.js web app (tasks M1-01, issue #28). Build context: repo root.
+FROM node:20-alpine AS web
+WORKDIR /repo
+COPY packages ./packages
+COPY apps/web/package.json apps/web/package-lock.json ./apps/web/
+RUN cd apps/web && npm ci
+COPY apps/web ./apps/web
+RUN cd apps/web && npm run build
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
@@ -12,7 +20,7 @@ COPY services ./services
 COPY scripts ./scripts
 COPY data/processed ./data/processed
 COPY infrastructure ./infrastructure
-COPY apps/web-vite/dist ./apps/web-vite/dist
+COPY --from=web /repo/apps/web/out ./apps/web/out
 
 RUN useradd --create-home --uid 10001 ses && mkdir -p /app/state && chown ses /app/state
 USER ses

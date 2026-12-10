@@ -1,6 +1,6 @@
 # Local stack (task M1-01): docker compose up --build
 #   web  http://localhost:8080   Next.js app (apps/web), /api proxied to the api service
-#   api  http://localhost:8000   FastAPI + legacy web-vite UI; ?demo=1 for the cached run
+#   api  http://localhost:8000   FastAPI + the same Next.js app (served by the API, issue #28)
 # Secrets come from .env (never committed); ANTHROPIC_API_KEY is optional (rules engine without it).
 services:
   api:
