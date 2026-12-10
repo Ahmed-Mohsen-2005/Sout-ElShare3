@@ -12,6 +12,8 @@ services:
     environment:
       SES_DATABASE_URL: postgresql+psycopg://ses:ses@db:5432/ses
       SES_REDIS_URL: redis://redis:6379/0
+      SES_RATE_LIMIT_PER_MIN: "30"          # expensive endpoints (runs, pipeline, briefs, uploads), per client
+      SES_UPLOAD_DIR: /app/state/uploads
     volumes: ["api-state:/app/state"]
     depends_on:
       db: { condition: service_healthy }

@@ -286,3 +286,10 @@ class CouncilReport(Schema):
     disproving_experiments: list[str]
     note: str = "Analytical lenses applied to simulated results, not measured segments or real consumers."
     llm_usage: Optional[dict[str, Any]] = None
+
+
+class Upload(Schema):
+    id: Id
+    media_type: Literal["image/png", "image/jpeg", "image/webp"]
+    bytes: int
+    sha256: str

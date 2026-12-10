@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 # Restricted survey microdata must never be committed (blueprint 11.3, 13)
 data/raw/
+
+state/

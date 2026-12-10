@@ -861,6 +861,13 @@ export interface TrustOverview {
   known_limitations: string[];
 }
 
+export interface Upload {
+  id: string;
+  media_type: "image/png" | "image/jpeg" | "image/webp";
+  bytes: number;
+  sha256: string;
+}
+
 export interface User {
   id: string;
   organization_id: string;
