@@ -645,6 +645,7 @@
           "runs"
         ],
         "summary": "Create Run",
+        "description": "Queue a run and return at once (202). Follow it with GET /runs/{id}/events (SSE) or GET /runs/{id}.",
         "operationId": "create_run_api_v1_studies__study_id__runs_post",
         "parameters": [
           {
@@ -673,7 +674,50 @@
           }
         },
         "responses": {
-          "201": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/retry": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Retry Run",
+        "description": "Start a new run with the same request (same seed and scenarios) after a failure or cancellation.",
+        "operationId": "retry_run_api_v1_runs__run_id__retry_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -786,7 +830,7 @@
           "runs"
         ],
         "summary": "Run Events",
-        "description": "Server-Sent Events. Resume with ?after=<seq> or the Last-Event-ID header.",
+        "description": "Live Server-Sent Events while the run executes; the stream ends after the final event.\nResume with ?after=<seq> or the Last-Event-ID header.",
         "operationId": "run_events_api_v1_runs__run_id__events_get",
         "parameters": [
           {
@@ -806,6 +850,16 @@
               "type": "integer",
               "default": -1,
               "title": "After"
+            }
+          },
+          {
+            "name": "poll_ms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 250,
+              "title": "Poll Ms"
             }
           },
           {

@@ -3,21 +3,22 @@
 Runs execute synchronously on the current engine (services/simulation) and are stored as v1 rows.
 Asynchronous execution with live progress is task M1-05; until then a run's events are written when it ends.
 """
-import json
+import asyncio
 import math
 from collections import Counter
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.api.app import schemas as S
-from services.api.app.db import get, import_legacy_run, list_, save
+from services.api.app.db import dataset_version, get, list_, save
 from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
 
-from .deps import must_get, new_id, now, session
+from . import runner
+from .deps import database, must_get, new_id, now, session
 from .studies import latest_audience, study_scenarios
 
 router = APIRouter(tags=["runs"])
@@ -62,22 +63,29 @@ def _round_stats(s, run_id, scenario_id=None):
     return out
 
 
-def _write_events(s, run: S.SimulationRun):
-    """Events of a finished synchronous run (marked live=False); M1-05 streams them while the run executes."""
-    t = now()
-    events = [("run_started", None, None, {"engine": run.engine, "sample_size": run.sample_size, "live": False})]
-    for st in _round_stats(s, run.id):
-        events.append(("round_completed", st.scenario_id, st.round_number, {**st.model_dump(), "live": False}))
-    for sid in run.scenario_ids:
-        res = get(s, S.ScenarioResult, run.id, sid)
-        events.append(("scenario_completed", sid, None, {"measures": res.measures.model_dump(mode="json"), "live": False}))
-    events.append(("run_completed", None, None, {"status": run.status, "live": False}))
-    for seq, (typ, sid, rnd, payload) in enumerate(events):
-        save(s, S.RunEvent(run_id=run.id, seq=seq, type=typ, scenario_id=sid, round_number=rnd, payload=payload, created_at=t))
+def _queue(db, request: dict, study_id, scenario_ids, sample_size, rounds, seed, engine, repeats) -> str:
+    """Create the run row (status queued) in its own committed transaction."""
+    from services.api.app import main as legacy
+    run = S.SimulationRun(id=new_id("run"), study_id=study_id, scenario_ids=scenario_ids, status="queued", engine=engine,
+                          sample_size=sample_size, rounds=rounds, seed=seed, repeats=repeats,
+                          versions=S.RunVersions(**legacy.engine_versions(engine, seed, repeats), dataset=dataset_version(),
+                                                 sampling_method="aggregate-calibrated-selection"))
+    with db.session() as s:
+        save(s, run, request=request, data_provenance=[], population_check=[], recommendations=[], created_at=now())
+    return run.id
 
 
-@router.post("/studies/{study_id}/runs", response_model=S.SimulationRun, status_code=201)
-async def create_run(study_id: str, body: S.RunCreate = S.RunCreate(), s: Session = Depends(session)):
+async def _run_in_background(db, run_id):
+    try:
+        await runner.start(db, run_id)
+    except asyncio.CancelledError:  # cancelled by POST /runs/{id}/cancel; the runner already recorded it
+        pass
+
+
+@router.post("/studies/{study_id}/runs", response_model=S.SimulationRun, status_code=202)
+async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCreate = S.RunCreate(),
+                     s: Session = Depends(session)):
+    """Queue a run and return at once (202). Follow it with GET /runs/{id}/events (SSE) or GET /runs/{id}."""
     from services.api.app import main as legacy
 
     study = must_get(s, S.Study, study_id)
@@ -89,12 +97,27 @@ async def create_run(study_id: str, body: S.RunCreate = S.RunCreate(), s: Sessio
     scenarios = study_scenarios(s, study_id)
     if not 1 <= len(scenarios) <= 6:
         raise HTTPException(409, "A run needs 1 to 6 scenarios")
-    result = await legacy.study(_legacy_request(study, audience, scenarios, body))  # raises HTTPException on failure
-    rid = import_legacy_run(s, result, run_id=new_id("run"), study_id=study_id, scenario_ids=[x.id for x in scenarios])
-    run = get(s, S.SimulationRun, rid)
-    _write_events(s, run)
-    save(s, study.model_copy(update={"status": "completed", "updated_at": now()}))
-    return run
+    req = _legacy_request(study, audience, scenarios, body)
+    engine = legacy.resolve_engine(req.engine)  # fail fast (400) when LLM credentials are missing
+    repeats = req.repeats or (3 if engine == "rules" else 1)
+    db = database()
+    rid = _queue(db, req.model_dump(), study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
+    background.add_task(_run_in_background, db, rid)
+    return must_get(s, S.SimulationRun, rid)
+
+
+@router.post("/runs/{run_id}/retry", response_model=S.SimulationRun, status_code=202)
+async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depends(session)):
+    """Start a new run with the same request (same seed and scenarios) after a failure or cancellation."""
+    old = must_get(s, S.SimulationRun, run_id)
+    if old.status not in ("failed", "cancelled"):
+        raise HTTPException(409, f"Only failed or cancelled runs can be retried; this run is {old.status}")
+    row = s.get(M.SimulationRun, run_id)
+    request = {**{k: v for k, v in row.request.items() if not k.startswith("_")}, "_retry_of": run_id}
+    db = database()
+    rid = _queue(db, request, old.study_id, old.scenario_ids, old.sample_size, old.rounds, old.seed, old.engine, old.repeats)
+    background.add_task(_run_in_background, db, rid)
+    return must_get(s, S.SimulationRun, rid)
 
 
 @router.get("/runs/{run_id}", response_model=S.SimulationRun)
@@ -105,25 +128,42 @@ def get_run(run_id: str, s: Session = Depends(session)):
 @router.post("/runs/{run_id}/cancel", response_model=S.SimulationRun)
 def cancel_run(run_id: str, s: Session = Depends(session)):
     run = must_get(s, S.SimulationRun, run_id)
-    if run.status not in ("queued", "running", "paused"):
+    if runner.is_terminal(run.status) or not runner.cancel(database(), run_id):
         raise HTTPException(409, f"Run is already {run.status}")
-    row = s.get(M.SimulationRun, run_id)
-    row.status, row.completed_at = "cancelled", now()
-    return get(s, S.SimulationRun, run_id)
+    s.expire_all()
+    return must_get(s, S.SimulationRun, run_id)
+
+
+def _events_after(db, run_id, seq):
+    with db.session() as s:
+        rows = s.scalars(select(M.RunEvent).filter_by(run_id=run_id).where(M.RunEvent.seq > seq).order_by(M.RunEvent.seq)).all()
+        status = s.get(M.SimulationRun, run_id).status
+        return [S.RunEvent.model_validate({c: getattr(r, c) for c in S.RunEvent.model_fields}) for r in rows], status
 
 
 @router.get("/runs/{run_id}/events", response_class=StreamingResponse,
             responses={200: {"content": {"text/event-stream": {}}, "description": "Server-Sent Events, one RunEvent each"}})
-def run_events(run_id: str, after: int = -1, last_event_id: str | None = Header(None), s: Session = Depends(session)):
-    """Server-Sent Events. Resume with ?after=<seq> or the Last-Event-ID header."""
-    must_get(s, S.SimulationRun, run_id)
+async def run_events(run_id: str, after: int = -1, last_event_id: str | None = Header(None), poll_ms: int = 250):
+    """Live Server-Sent Events while the run executes; the stream ends after the final event.
+    Resume with ?after=<seq> or the Last-Event-ID header."""
+    db = database()
+    with db.session() as s:
+        if s.get(M.SimulationRun, run_id) is None:
+            raise HTTPException(404, f"Run '{run_id}' not found")
     start = int(last_event_id) if last_event_id and last_event_id.isdigit() else after
-    rows = s.scalars(select(M.RunEvent).filter_by(run_id=run_id).where(M.RunEvent.seq > start).order_by(M.RunEvent.seq))
-    events = [S.RunEvent.model_validate({c: getattr(r, c) for c in S.RunEvent.model_fields}) for r in rows]
 
-    def stream():
-        for e in events:
-            yield f"id: {e.seq}\nevent: {e.type}\ndata: {e.model_dump_json()}\n\n"
+    async def stream():
+        seq = start
+        while True:
+            events, status = _events_after(db, run_id, seq)
+            for e in events:
+                seq = e.seq
+                yield f"id: {e.seq}\nevent: {e.type}\ndata: {e.model_dump_json()}\n\n"
+            if runner.is_terminal(status) and not events:
+                return
+            if not events:
+                yield ": keep-alive\n\n"
+                await asyncio.sleep(max(poll_ms, 50) / 1000)
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
