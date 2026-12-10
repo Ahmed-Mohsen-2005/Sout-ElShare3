@@ -33,8 +33,19 @@ ID_PATTERNS = [re.compile(p) for p in (
 PERSONA_ID_ALLOWED = {"id"}
 
 
+NOT_RUN_REASON = ("needs the git repository, and this copy (a deployed server or container) has "
+                  "none; CI runs it on the repository for every pull request")
+
+
 def _row(check_id, what, ok, found, severity="high"):
-    return {"id": check_id, "check": what, "pass": bool(ok), "found": found, "severity": severity}
+    return {"id": check_id, "check": what, "pass": bool(ok), "status": "pass" if ok else "fail",
+            "found": found, "severity": severity}
+
+
+def _not_run(check_id, what, found, severity="high"):
+    """A check that cannot run in this copy. Neither a pass nor a failure, and never a clearance."""
+    return {"id": check_id, "check": what, "pass": False, "status": "not_run",
+            "found": {**found, "reason": NOT_RUN_REASON}, "severity": severity}
 
 
 def _git(*args) -> str:
@@ -45,11 +56,24 @@ def _git(*args) -> str:
         return f"__error__ {type(e).__name__}: {e}"
 
 
+def in_repository() -> bool:
+    """True only in a git checkout of this project with a working git: the place where the
+    repository checks mean something. A deployed image ships the code without .git, .gitignore
+    or docs/, so those checks would report a failure that is not one."""
+    if not (ROOT / ".git").exists():
+        return False
+    top = _git("rev-parse", "--show-toplevel").strip()
+    return bool(top) and not top.startswith("__error__")
+
+
 # --------------------------------------------------------------------------- the checks
 def raw_data_is_not_committed() -> dict:
+    what = "restricted microdata is never committed and data/raw/ is git-ignored"
+    if not in_repository():
+        return _not_run("DS-01", what, {})
     tracked = [l for l in _git("ls-files", "data/raw").splitlines() if l.strip()]
     ignored = "data/raw/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
-    return _row("DS-01", "restricted microdata is never committed and data/raw/ is git-ignored",
+    return _row("DS-01", what,
                 not tracked and ignored,
                 {"tracked_files_under_data_raw": tracked, "gitignored": ignored})
 
@@ -150,13 +174,17 @@ def commercial_use_is_gated() -> dict:
                 if "research" in (s.get("terms") or "").lower()
                 or "non-commercial" in (s.get("licence") or "").lower()]
     doc = (ROOT / "docs" / "data-governance" / "licences.md")
-    return _row("DS-09", "sources whose licence restricts use to research are listed, and "
-                         "commercial use needs a legal review that has not happened",
-                bool(blocking) and doc.exists(),
-                {"research_only_sources": blocking, "licence_doc_present": doc.exists(),
-                 "legal_review_status": "not done; required before any commercial use "
-                                        "(blueprint 25)"},
-                severity="medium")
+    what = ("sources whose licence restricts use to research are listed, and commercial use needs "
+            "a legal review that has not happened")
+    found = {"research_only_sources": blocking,
+             "legal_review_status": "not done; required before any commercial use (blueprint 25)"}
+    # The registry half runs everywhere: an empty list is a real failure in any copy. The licence
+    # document lives in docs/, which only a repository checkout has.
+    if blocking and not in_repository():
+        return _not_run("DS-09", what, {**found, "licence_doc_present": "not checked here"},
+                        severity="medium")
+    return _row("DS-09", what, bool(blocking) and doc.exists(),
+                {**found, "licence_doc_present": doc.exists()}, severity="medium")
 
 
 CHECKS = (raw_data_is_not_committed, access_is_recorded_for_every_restricted_source,
@@ -186,12 +214,16 @@ MANUAL_ITEMS = [
 
 def run() -> dict:
     rows = [c() for c in CHECKS]
-    failed = [r for r in rows if not r["pass"]]
+    failed = [r["id"] for r in rows if r["status"] == "fail"]
+    not_run = [r["id"] for r in rows if r["status"] == "not_run"]
     return {
         "version": CHECKLIST_VERSION,
         "automated": rows,
-        "automated_passed": not failed,
-        "failed": [r["id"] for r in failed],
+        # Passed means every check ran here and passed. A check that could not run is not a pass.
+        "automated_passed": not failed and not not_run,
+        "failed": failed,
+        "not_run": not_run,
+        "repository_present": in_repository(),
         "manual": MANUAL_ITEMS,
         "manual_outstanding": [m["id"] for m in MANUAL_ITEMS if m["status"] != "done"],
         "document": CHECKLIST_DOC,
@@ -203,8 +235,11 @@ def run() -> dict:
 
 if __name__ == "__main__":  # pragma: no cover - operator tool
     out = run()
-    print(f"{out['version']}: {'all automated checks passed' if out['automated_passed'] else 'FAILURES'}")
+    verdict = ("all automated checks passed" if out["automated_passed"]
+               else f"FAILURES: {out['failed']}" if out["failed"]
+               else f"no failures; not run here (no repository): {out['not_run']}")
+    print(f"{out['version']}: {verdict}")
     for r in out["automated"]:
-        print(f"  {r['id']} {'pass' if r['pass'] else 'FAIL'}  {r['check'][:80]}")
+        print(f"  {r['id']} {r['status'].upper():7} {r['check'][:80]}")
     for m in out["manual"]:
         print(f"  {m['id']} manual ({m['status']})  {m['check'][:70]}")

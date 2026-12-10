@@ -65,3 +65,43 @@ def test_every_manual_item_names_an_owner_and_a_status():
     for m in D.MANUAL_ITEMS:
         assert m["owner"] in {"M1", "M2", "M3", "M4"}
         assert m["status"] and m["check"]
+
+# ---------------------------------------------------------------- a copy without the repository
+def test_ci_runs_every_check_here_so_nothing_is_skipped_on_the_repository():
+    assert D.in_repository(), "the tests must run in a git checkout, where every check can run"
+    out = D.run()
+    assert out["not_run"] == [] and out["repository_present"] is True
+    assert all(r["status"] == "pass" for r in out["automated"])
+
+
+def test_a_deployed_copy_reports_repository_checks_as_not_run_not_failed(monkeypatch, tmp_path):
+    # What a container looks like: the code and data, but no .git, .gitignore or docs/.
+    monkeypatch.setattr(D, "ROOT", tmp_path)
+    assert D.in_repository() is False
+    ds01 = D.raw_data_is_not_committed()                       # used to raise FileNotFoundError
+    ds09 = D.commercial_use_is_gated()                          # used to fail on the missing doc
+    for row in (ds01, ds09):
+        assert row["status"] == "not_run" and row["pass"] is False
+        assert "CI" in row["found"]["reason"]
+    assert ds09["found"]["research_only_sources"], "the registry half still runs without the repo"
+
+
+def test_a_check_that_did_not_run_is_never_reported_as_passed(monkeypatch):
+    monkeypatch.setattr(D, "in_repository", lambda: False)
+    out = D.run()
+    assert out["failed"] == []
+    assert out["not_run"] == ["DS-01", "DS-09"]
+    assert out["automated_passed"] is False
+
+
+def test_a_real_registry_failure_still_fails_without_the_repository(monkeypatch):
+    monkeypatch.setattr(D, "in_repository", lambda: False)
+    monkeypatch.setattr(D.registry, "load", lambda: {"sources": []})
+    assert D.commercial_use_is_gated()["status"] == "fail"
+
+
+def test_git_missing_is_not_mistaken_for_a_repository(monkeypatch, tmp_path):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(D, "ROOT", tmp_path)
+    monkeypatch.setattr(D, "_git", lambda *a: "__error__ FileNotFoundError: git")
+    assert D.in_repository() is False
