@@ -173,6 +173,15 @@ export interface DataSource {
   status?: "published" | "derived" | "assumption" | "missing" | null;
 }
 
+/** Study Designer output (M1-09). Not saved: edit, then POST /studies/{id}/design and /scenarios, then approve. */
+export interface DesignProposal {
+  design: StudyDesign;
+  proposed_scenarios: ScenarioCreate[];
+  plan_preview: string[];
+  warnings?: string[];
+  llm_usage?: Record<string, unknown> | null;
+}
+
 export interface EvidenceEdge {
   source: string;
   target: string;

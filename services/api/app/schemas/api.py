@@ -8,7 +8,7 @@ from .common import EvidenceStatus, Id, ProvenancedValue, Schema
 from .persona import Persona
 from .scenario import Offer, ScenarioType
 from .simulation import SimulationRun, SocialEdge
-from .study import AudienceFilters, StudyBrief
+from .study import AudienceFilters, StudyBrief, StudyDesign
 
 
 class StudyCreate(Schema):
@@ -150,3 +150,12 @@ class BriefRequest(Schema):
 class BriefResult(Schema):
     brief: StudyBrief = Field(description="Every field is editable; missing_information blocks approval")
     llm_usage: Optional[dict[str, Any]] = Field(None, description="Tokens, cost and prompt version when an LLM was used")
+
+
+class DesignProposal(Schema):
+    """Study Designer output (M1-09). Not saved: edit, then POST /studies/{id}/design and /scenarios, then approve."""
+    design: StudyDesign
+    proposed_scenarios: list[ScenarioCreate]
+    plan_preview: list[str]
+    warnings: list[str] = []
+    llm_usage: Optional[dict[str, Any]] = None
