@@ -134,7 +134,7 @@ export interface TrustCenter {
   };
   confidence: { ceiling?: { cap: string; reasons: string[] }; rubric: { version: string; scoring: string } };
   bias_audit: { findings: { id: string; area: string; severity: string; status: string; finding: string; fix: string; owner: string }[]; open_findings: unknown[]; document: string };
-  data_safety: { automated_passed: boolean; failed: unknown[]; manual_outstanding: unknown[]; label: string };
+  data_safety: { automated_passed: boolean; failed: unknown[]; not_run?: unknown[]; manual_outstanding: unknown[]; label: string };
   human_validation: { studies_recorded: number; state: string };
   calibration: { holdout_untouched: boolean };
   limitations: string[];

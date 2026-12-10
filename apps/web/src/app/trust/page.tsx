@@ -126,7 +126,11 @@ export default function TrustPage() {
               {tc.data.bias_audit.findings.map((f) => (
                 <li key={f.id}><Badge tone={f.status === "fixed" ? "green" : f.status === "open" ? "red" : "gray"}>{f.id} {f.status}</Badge> <span className="text-muted">{f.area}:</span> {f.finding}</li>))}
             </ul>
-            <p className="mt-3 text-sm">Data safety: automated checks {tc.data.data_safety.automated_passed ? "pass" : `fail here (${tc.data.data_safety.failed.map(String).join(", ")})`};
+            <p className="mt-3 text-sm">Data safety: automated checks {tc.data.data_safety.failed.length > 0
+                ? `fail (${tc.data.data_safety.failed.map(String).join(", ")})`
+                : (tc.data.data_safety.not_run ?? []).length > 0
+                  ? `no failures; ${(tc.data.data_safety.not_run ?? []).map(String).join(", ")} need the repository and run in CI, not here`
+                  : "pass"};
               {" "}{tc.data.data_safety.manual_outstanding.length} manual items outstanding.</p>
             <p className="mt-1 text-[11.5px] text-muted">These are repository checks (git history, committed files, documents). A deployed server has no git checkout, so some cannot run here; CI runs all of them on the repository for every pull request.</p>
             <p className="mt-1 text-sm">Human validation: {tc.data.human_validation.state}</p>

@@ -188,7 +188,7 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N,
                                "build a population and are not run on every overview"},
         "human_validation": human_validation.status(),
         "data_safety": {k: data_safety.run()[k] for k in
-                        ("version", "automated_passed", "failed", "manual_outstanding",
+                        ("version", "automated_passed", "failed", "not_run", "manual_outstanding",
                          "document", "label")},
         "missingness": missingness(),
         "assumptions": assumptions(),

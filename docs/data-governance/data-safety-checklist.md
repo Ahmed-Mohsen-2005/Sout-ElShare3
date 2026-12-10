@@ -13,6 +13,8 @@ are outstanding.
 
 Run `python -m services.trust.data_safety`. All nine pass on the current repository.
 
+Each check reports `pass`, `fail` or `not_run`. DS-01 and the licence-document half of DS-09 read the git repository (`git ls-files`, `.gitignore`, `docs/`), which a deployed server or container does not have. There they report `not_run` with the reason, never `fail` and never `pass`, and `automated_passed` stays false. CI runs every check on the repository for each pull request, and a test fails if any check is `not_run` there. The registry half of DS-09 runs everywhere.
+
 | id | What it asserts | How it is checked |
 | --- | --- | --- |
 | DS-01 | restricted microdata is never committed, and `data/raw/` is git-ignored | `git ls-files data/raw` returns nothing, and `.gitignore` contains the path |
