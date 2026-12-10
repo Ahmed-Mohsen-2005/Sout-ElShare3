@@ -1,4 +1,5 @@
 "use client";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ExternalLink, GitBranch, Printer } from "lucide-react";
 import { Btn, Card, Loading, PageHeader, SimLabel } from "@/components/ui";
@@ -59,11 +60,24 @@ export default function ReportsPage() {
               </div>}>
               {api.isOffline
                 ? <p className="p-6 text-sm text-muted">The report is rendered by the API. Start it (<code>uvicorn services.api.app.main:app</code>) to view and download; the evidence graph works offline.</p>
-                : <iframe id="report" src={url} className="h-[760px] w-full rounded-lg border border-line bg-white" title="Decision report" />}
+                : <ReportFrame url={url} />}
             </Card>
           )}
         </div>
       </div>
     </>
   );
+}
+
+// The API sends X-Frame-Options: DENY, so the report cannot be framed by URL. Fetch the HTML and show it with srcDoc
+// instead (no navigation, so the header does not apply). The report has no scripts; the sandbox keeps it that way.
+function ReportFrame({ url }: { url: string }) {
+  const q = useQuery({ queryKey: ["report-html", url], queryFn: async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`report ${r.status}`);
+    return r.text();
+  } });
+  if (q.isError) return <p className="p-6 text-[13.5px] text-no">Could not load the report ({String((q.error as Error).message)}). Use Open to view it in a new tab.</p>;
+  if (!q.data) return <div className="h-[760px] w-full animate-pulse rounded-lg border border-line bg-subtle" aria-label="Loading report" />;
+  return <iframe id="report" srcDoc={q.data} sandbox="allow-same-origin allow-modals allow-popups" className="h-[760px] w-full rounded-lg border border-line bg-white" title="Decision report" />;
 }
