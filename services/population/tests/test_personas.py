@@ -12,7 +12,7 @@ PEOPLE = build_population(n=60, governorate="egypt", seed=7)
 def test_personas_carry_synthetic_ids_and_names_only():
     for p in PEOPLE:
         assert p["id"].startswith("A-")
-        assert p["source_record"] is None, "no source respondent identifier reaches a persona"
+        assert "source_record" not in p, "no pointer back to a source record reaches a persona"
         assert p["name"] and " " in p["name"]
 
 

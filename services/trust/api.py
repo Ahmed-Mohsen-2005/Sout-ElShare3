@@ -9,8 +9,8 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.trust import (benchmarks, bias_audit, claims, confidence, dashboard, evaluation,
-                            sensitivity)
+from services.trust import (benchmarks, bias_audit, claims, confidence, dashboard, data_safety,
+                            evaluation, human_validation, sensitivity)
 
 router = APIRouter(prefix="/api/v1/trust", tags=["trust"])
 
@@ -92,6 +92,44 @@ def run_sensitivity(body: SensitivityBody):
 def bias():
     """Bias audit and Egyptian Arabic review (M2-17)."""
     return bias_audit.audit()
+
+
+@router.get("/data-safety")
+def data_safety_checklist():
+    """The data-safety checklist, with the automated items actually run (M2-19)."""
+    return data_safety.run()
+
+
+@router.get("/human-validation")
+def human_validation_status():
+    """What has, and has not, been checked against real people (M2-18)."""
+    return human_validation.status()
+
+
+@router.get("/human-validation/studies")
+def human_studies(split: Optional[str] = None):
+    return human_validation.studies(split)
+
+
+@router.post("/human-validation/studies")
+def record_human_study(body: dict):
+    try:
+        return human_validation.register_study(body)
+    except human_validation.StudyError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/human-validation/studies/{study_id}/comparison")
+def human_comparison(study_id: int, n: int = 400, seed: int = 7):
+    try:
+        return human_validation.compare(study_id, n=n, seed=seed)
+    except human_validation.StudyError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/human-validation/weak-areas")
+def human_weak_areas(n: int = 400):
+    return human_validation.weak_areas(n=n)
 
 
 @router.get("/confidence/rubric")

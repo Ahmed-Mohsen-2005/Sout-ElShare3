@@ -188,7 +188,12 @@ def _personas_from(records, category, seed):
             "food_insecure": r["food_insecure"], "internet": r["internet"], "online_daily": r["online_daily"],
             "news": r["news"], "occupation": r["occupation"], "employment_status": r["employment_status"],
             "employed": r["employed"], "employed_woman": r["employed_woman"],
-            "weight": r.get("weight", 1.0), "source_record": r.get("source_record"), "facts": facts,
+            "weight": r.get("weight", 1.0),
+            # No pointer back to the source file ever reaches a persona. The positional row id the
+            # ingestion pipeline assigns is synthetic, but it is still an index into a licensed
+            # microdata file: anyone holding that file could link a persona to a household
+            # (data-safety checklist DS-04). Only the fact that a record was drawn survives.
+            "from_microdata": r.get("source") == "microdata", "facts": facts,
         })
         person = people[-1]
         person["attitudes"] = {k: {"p": v["probability"], "answer": v["answer"], "status": v["status"]}

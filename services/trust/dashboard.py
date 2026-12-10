@@ -20,7 +20,8 @@ from services.population import attitudes, registry, sampling
 from services.population.data_sources import CATS, PRIORS
 from services.population.ingestion import pipeline
 from services.population.persona_state import STATE_SCHEMA_VERSION
-from services.trust import benchmarks, bias_audit, confidence, evaluation, sensitivity
+from services.trust import (benchmarks, bias_audit, confidence, data_safety, evaluation,
+                            human_validation, sensitivity)
 
 DASHBOARD_VERSION = "trust-overview-1"
 
@@ -185,6 +186,10 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N,
                        "document": "docs/methodology/bias-audit.md",
                        "note": "the checks themselves run at GET /api/v1/trust/bias-audit; they "
                                "build a population and are not run on every overview"},
+        "human_validation": human_validation.status(),
+        "data_safety": {k: data_safety.run()[k] for k in
+                        ("version", "automated_passed", "failed", "manual_outstanding",
+                         "document", "label")},
         "missingness": missingness(),
         "assumptions": assumptions(),
         "versions": {
