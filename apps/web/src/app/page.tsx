@@ -34,8 +34,8 @@ export default function Overview() {
         <div className="relative grid gap-8 p-6 lg:grid-cols-[1.3fr_1fr] lg:p-8">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="blue">Leading scenario</Badge>
-              <Badge tone={CONF_TONE[best.summary.confidence.label] ?? "gray"}>Confidence: {best.summary.confidence.label}</Badge>
+              <Badge tone="blue">{t(lang, "Leading scenario", "السيناريو المتصدر")}</Badge>
+              <Badge tone={CONF_TONE[best.summary.confidence.label] ?? "gray"}>{t(lang, "Confidence", "الثقة")}: {best.summary.confidence.label}</Badge>
             </div>
             <h2 className="mt-4 text-[30px] font-semibold leading-[1.15] tracking-[-0.025em]">{best.brief.scenario_name}</h2>
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">
@@ -45,10 +45,10 @@ export default function Overview() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/reports/" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]">
-                <FileText size={15} aria-hidden /> Read the decision report
+                <FileText size={15} aria-hidden /> {t(lang, "Read the decision report", "اقرأ تقرير القرار")}
               </Link>
               <Link href="/scenarios/" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-panel px-3.5 text-[13.5px] font-medium shadow-card hover:border-line-strong">
-                <GitCompare size={15} aria-hidden /> Compare scenarios
+                <GitCompare size={15} aria-hidden /> {t(lang, "Compare scenarios", "قارن السيناريوهات")}
               </Link>
             </div>
           </div>
@@ -80,7 +80,7 @@ export default function Overview() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Scenarios in this run" sub="Same households, same seeds; only the offer changes." className="lg:col-span-2" flush
+        <Card title={t(lang, "Scenarios in this run", "سيناريوهات التشغيل ده")} sub={t(lang, "Same households, same seeds; only the offer changes.", "نفس الأسر ونفس البذور؛ العرض بس هو اللي بيتغير.")} className="lg:col-span-2" flush
           right={<Link href="/scenarios/" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">Scenario Lab <ArrowUpRight size={14} aria-hidden /></Link>}>
           <table className="w-full text-[13.5px]">
             <thead>
@@ -110,7 +110,7 @@ export default function Overview() {
           </table>
         </Card>
 
-        <Card title="Start here" flush>
+        <Card title={t(lang, "Start here", "ابدأ من هنا")} flush>
           <ul className="divide-y divide-line">
             {[
               { href: "/studio/", icon: PenLine, title: "New study from a brief", sub: "Describe the offer in Arabic or English" },
@@ -128,7 +128,7 @@ export default function Overview() {
           </ul>
         </Card>
 
-        <Card title="Recent runs" className="lg:col-span-2" flush>
+        <Card title={t(lang, "Recent runs", "آخر التشغيلات")} className="lg:col-span-2" flush>
           {runs.data?.length ? (
             <ul className="divide-y divide-line text-[13.5px]">
               {runs.data.slice(0, 6).map((r) => (
@@ -141,7 +141,7 @@ export default function Overview() {
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">No saved runs yet. Showing the cached demo run.</p>}
         </Card>
 
-        <Card title="Why this confidence" sub={`Rubric ${base.confidence.rubric}`}>
+        <Card title={t(lang, "Why this confidence", "ليه مستوى الثقة ده")} sub={`Rubric ${base.confidence.rubric}`}>
           <ul className="space-y-2 text-[13px]">
             {base.confidence.reasons.map((r) => {
               const plus = r.trim().startsWith("+");

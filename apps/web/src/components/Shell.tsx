@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 // Sidebar groups follow the research workflow: set up, simulate, decide, govern.
 const GROUPS: { en: string; ar: string; hrefs: string[] }[] = [
   { en: "", ar: "", hrefs: ["/"] },
-  { en: "Research", ar: "البحث", hrefs: ["/studio/", "/population/", "/simulation/", "/network/"] },
+  { en: "Research", ar: "البحث", hrefs: ["/studio/", "/live/", "/population/", "/simulation/", "/network/"] },
   { en: "Decide", ar: "القرار", hrefs: ["/scenarios/", "/business/", "/creative/", "/reports/"] },
   { en: "Govern", ar: "الحوكمة", hrefs: ["/trust/", "/settings/"] },
 ];
