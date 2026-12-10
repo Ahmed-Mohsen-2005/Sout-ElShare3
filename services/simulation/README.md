@@ -109,3 +109,12 @@ neutral (assumed wear-out rate). `compare_creatives(people, base_offer, creative
 scenarios on the same population and random draws and returns dimensions, stated intent with intervals, paired
 differences, segment reaction (intent and comprehension), confusing phrases, interpretations, suggestions and
 limitations.
+
+## Parallel Egypt / alternate futures (M3-12, `scenarios/futures.py`)
+`run_futures(people, base_offer, context, futures=[...], magnitudes={...})` runs the baseline and up to five
+hypothetical futures (higher price pressure, lower purchasing power, competitor promotion, better delivery
+availability, different positioning) on the same population and random draws. Each future lists its changed
+variables and plain-language assumptions and is labelled "hypothetical, not a forecast"; observed data provenance
+is reported separately and is the same in every future. Each future with a magnitude is re-run at 0.5x and 1.5x
+(sensitivity). The price scale is pinned to the study's price so the baseline does not depend on the futures
+chosen. A real-income fall raises price pain by (1/budget multiplier)^`income_price_elasticity` (0.5, assumption).
