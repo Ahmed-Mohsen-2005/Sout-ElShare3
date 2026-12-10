@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 const GROUPS: { en: string; ar: string; hrefs: string[] }[] = [
   { en: "", ar: "", hrefs: ["/"] },
   { en: "Research", ar: "البحث", hrefs: ["/studio/", "/live/", "/population/", "/simulation/", "/network/"] },
-  { en: "Decide", ar: "القرار", hrefs: ["/scenarios/", "/business/", "/creative/", "/reports/"] },
+  { en: "Decide", ar: "القرار", hrefs: ["/scenarios/", "/business/", "/council/", "/creative/", "/reports/"] },
   { en: "Govern", ar: "الحوكمة", hrefs: ["/trust/", "/settings/"] },
 ];
 

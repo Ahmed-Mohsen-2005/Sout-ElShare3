@@ -13,6 +13,7 @@ export const NAV = [
   { href: "/scenarios/", en: "Scenario Lab", ar: "معمل السيناريوهات", icon: "GitCompare" },
   { href: "/creative/", en: "Creative Studio", ar: "استوديو الإعلانات", icon: "Image" },
   { href: "/business/", en: "Business Intelligence", ar: "ذكاء الأعمال", icon: "BarChart3" },
+  { href: "/council/", en: "Decision Review", ar: "مراجعة القرار", icon: "Scale" },
   { href: "/trust/", en: "Trust & Validation", ar: "الثقة والتحقق", icon: "ShieldCheck" },
   { href: "/reports/", en: "Decision Reports", ar: "تقارير القرار", icon: "FileText" },
   { href: "/settings/", en: "Workspace Settings", ar: "إعدادات مساحة العمل", icon: "Settings" },

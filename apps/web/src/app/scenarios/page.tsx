@@ -5,6 +5,7 @@ import { exportRunJson, exportScenarioCsv } from "@/lib/export";
 import type { Run } from "@ses/api-client";
 import { Badge, Btn, Card, DecisionBar, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
+import { ParallelEgypt } from "@/components/ParallelEgypt";
 import { useRun } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
 
@@ -96,6 +97,7 @@ export default function ScenarioLab() {
           <ul className="text-sm">{saved.map((s) => <li key={s.at} className="border-b border-line py-1.5 last:border-0">{s.name} <span className="text-xs text-muted">· {new Date(s.at).toLocaleString()} · {s.scenarios.map((x) => x.name).join(" | ")}</span></li>)}</ul>
         </Card>
       )}
+      <ParallelEgypt />
     </>
   );
 }

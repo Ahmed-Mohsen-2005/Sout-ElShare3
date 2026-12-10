@@ -44,6 +44,19 @@ export function useRun() {
   return useQuery<Run>({ queryKey: ["run", runId], queryFn: () => (runId === null ? api.demo() : api.run(runId)) });
 }
 
+// The v1 run behind the selected run (council, next test, futures, exports). null for the cached demo or for runs
+// made before API v1, which have no v1 counterpart.
+export function useV1Run() {
+  const { runId } = useRunId();
+  return useQuery({
+    queryKey: ["v1run", runId],
+    queryFn: async () => {
+      if (runId === null || api.isOffline) return null;
+      try { return await api.v1.runForLegacy(runId); } catch { return null; }
+    },
+  });
+}
+
 export function useRuns() {
   return useQuery({ queryKey: ["runs"], queryFn: () => api.runs() });
 }

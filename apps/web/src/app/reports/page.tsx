@@ -1,10 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ExternalLink, GitBranch, Printer } from "lucide-react";
+import { ExternalLink, FileSpreadsheet, GitBranch, Presentation, Printer } from "lucide-react";
 import { Btn, Card, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { EvidenceGraph } from "@/components/EvidenceGraph";
-import { useRun, useRunId } from "@/lib/run";
+import { useRun, useRunId, useV1Run } from "@/lib/run";
 import { api } from "@/lib/api";
 import { bestVariant } from "@/lib/derive";
 
@@ -17,6 +17,21 @@ export default function ReportsPage() {
   const { runId } = useRunId();
   const [graph, setGraph] = useState(false);
   const [vi, setVi] = useState<number | null>(null);
+  const v1 = useV1Run();
+  const [exporting, setExporting] = useState<string | null>(null);
+  // Excel and PowerPoint are built by the API from the stored v1 run (M1-13): create the report, then download.
+  const download = async (format: "xlsx" | "pptx") => {
+    if (!v1.data) return;
+    setExporting(format);
+    try {
+      const rep = await api.v1.createReport(v1.data.id);
+      window.open(api.v1.reportUrl(rep.id, format), "_blank");
+    } catch (e) {
+      alert(`Export failed: ${(e as Error).message}`);
+    } finally {
+      setExporting(null);
+    }
+  };
   if (!q.data) return <Loading q={q} />;
   const run = q.data;
   const b = vi ?? bestVariant(run);
@@ -56,6 +71,10 @@ export default function ReportsPage() {
             <Card title="Report" right={
               <div className="flex gap-2">
                 <a href={url} target="_blank" rel="noreferrer"><Btn variant="ghost"><ExternalLink size={14} />Open</Btn></a>
+                <Btn variant="ghost" disabled={!v1.data || !!exporting} title={v1.data ? "Workbook built from the stored run" : "Needs a run made through API v1 (Live Run)"}
+                  onClick={() => download("xlsx")}><FileSpreadsheet size={14} />{exporting === "xlsx" ? "Preparing…" : "Excel"}</Btn>
+                <Btn variant="ghost" disabled={!v1.data || !!exporting} title={v1.data ? "Slides built from the stored run" : "Needs a run made through API v1 (Live Run)"}
+                  onClick={() => download("pptx")}><Presentation size={14} />{exporting === "pptx" ? "Preparing…" : "PowerPoint"}</Btn>
                 <Btn variant="ghost" onClick={() => { try { (document.getElementById("report") as HTMLIFrameElement).contentWindow!.print(); } catch { window.open(url, "_blank"); } }}><Printer size={14} />Print / PDF</Btn>
               </div>}>
               {api.isOffline
