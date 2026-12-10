@@ -99,7 +99,7 @@ sources:
     terms: Published report figures only; cite Arab Barometer. Microdata requires separate registration.
     url: https://www.arabbarometer.org/wp-content/uploads/ABVII_Food_Insecurity_Report-ENG.pdf
     file: data/processed/arab_barometer.json
-    checksum: 07e2eb0e4ace071a290ec8ba4cb708b966bbe56912f38c8b68bdb293ca0a8338
+    checksum: 2d3ba3928ab0c4887fb528a03206f850577a9c07ea6c3d11beb56ff48cbfa866
     sampling_design: Nationally representative face-to-face survey; multistage clustered sample.
     weight_variables: ["(applied inside the published percentages)"]
     variables:
@@ -243,7 +243,7 @@ sources:
       microdata access is granted (hiecs_2021_22_microdata, arab_barometer_microdata).
     url: ""
     file: data/processed/priors.json
-    checksum: 5c51cb7f86d1f44977c38a49f26494c0851f1c209294e81aed87d7fb30a6bf52
+    checksum: e6f68d6b5a5194aa4ba426a56e49ec84f1a81a90b5a2ea97204131ff05b0e28a
     sampling_design: n/a
     weight_variables: []
     variables: [hh_size_shape, age_bands, education, employment, attitude_gradients]

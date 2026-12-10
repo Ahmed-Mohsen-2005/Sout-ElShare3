@@ -8,6 +8,7 @@ import math
 import random
 from statistics import NormalDist
 
+from services.population import attitudes as attitudes_model
 from services.population import sampling
 from services.population.data_sources import (AB, CATS, GOVS, HIECS, NATIONAL, PRIORS,
                                               SIGMA_WITHIN_REGION, inflator, stratum)
@@ -24,8 +25,59 @@ NAT_SIGMA = PRIORS["spending_spread"]["national_sigma"]  # derived from HIECS me
 NAT_MU = math.log(NAT_MEAN) - NAT_SIGMA ** 2 / 2
 
 
-def _fact(key, label, value, status, source):
-    return {"key": key, "label": label, "value": value, "status": status, "source": source}
+# How a field reached the persona (blueprint 7.2: observed, derived and generated must stay apart).
+LAYER_BY_STATUS = {"published": "observed", "derived": "derived", "assumption": "modelled"}
+CONFIDENCE_BY_STATUS = {"published": "high", "derived": "medium", "assumption": "low"}
+
+
+def _fact(key, label, value, status, source, layer=None, confidence=None, missing=False):
+    """One persona field with its provenance.
+
+    status     published | derived | assumption   (where the number comes from)
+    layer      observed | derived | modelled | generated   (how it reached the persona; `generated`
+               means wording a model wrote, which may never be read as evidence)
+    confidence high | medium | low
+    missing    True when the source has no value for this field and we are saying so
+    """
+    return {"key": key, "label": label, "value": value, "status": status, "source": source,
+            "layer": layer or LAYER_BY_STATUS[status],
+            "confidence": confidence or CONFIDENCE_BY_STATUS[status],
+            "missing": missing}
+
+
+def assert_no_sensitive_attributes(persona):
+    """Blueprint 7.2: never infer a sensitive personal attribute from a weak proxy.
+
+    The engine does not produce these fields at all. This is the gate that keeps it that way.
+    """
+    bad = sorted(set(persona) & attitudes_model.SENSITIVE)
+    bad += sorted({f["key"] for f in persona.get("facts", [])} & attitudes_model.SENSITIVE)
+    if bad:
+        raise ValueError(
+            f"persona {persona.get('id')} carries sensitive attributes inferred from weak proxies: {bad}. "
+            "See data/processed/priors.json -> sensitive_attributes_never_inferred.")
+    return True
+
+
+def provenance_summary(people):
+    """Field-level provenance roll-up for the Population Explorer and the Trust Center."""
+    counts, by_field = {}, {}
+    for p in people:
+        for f in p["facts"]:
+            counts[f["layer"]] = counts.get(f["layer"], 0) + 1
+            row = by_field.setdefault(f["key"], {"label": f["label"], "status": f["status"],
+                                                 "layer": f["layer"], "confidence": f["confidence"],
+                                                 "source": f["source"], "missing": 0, "n": 0})
+            row["n"] += 1
+            row["missing"] += bool(f["missing"])
+    total = sum(counts.values()) or 1
+    return {
+        "fields": sorted(by_field.values(), key=lambda r: (r["layer"], r["label"])),
+        "layer_counts": counts,
+        "layer_shares": {k: round(v / total, 3) for k, v in counts.items()},
+        "rule": "every persona field carries a status, a layer and a confidence; generated wording is "
+                "never presented as evidence",
+    }
 
 
 def build_population(n=50, governorate="dakahlia", area="mix", category="food", seed=7, tries=25,
@@ -111,8 +163,18 @@ def _personas_from(records, category, seed):
             _fact("age", "السن", r["age"], "assumption", "Adult household shopper age bands (priors.json)"),
             _fact("kids", "عدد الأطفال (تقديري)", r["children"], "assumption", "Derived from household size and age"),
         ]
+        pid = f"A-{i+1:03d}"
+        facts += [
+            _fact("name", "الاسم", name, "assumption", "Synthetic name drawn from a fixed list; never a real respondent",
+                  layer="generated", confidence="low"),
+            _fact("tone", "اللهجة والأسلوب", "", "assumption", "Set from age, education and stratum; shapes wording only",
+                  layer="generated", confidence="low"),
+            _fact("brand_history", "تجربة سابقة مع البراند", "", "assumption",
+                  "Not available: no source tells us this household's brand history", layer="modelled",
+                  confidence="low", missing=True),
+        ]
         people.append({
-            "id": f"A-{i+1:03d}", "name": name, "gender": r["gender"], "age": r["age"], "age_band": r["age_band"],
+            "id": pid, "name": name, "gender": r["gender"], "age": r["age"], "age_band": r["age_band"],
             "gov": r["gov"], "gov_name": r["gov_name"], "stratum": r["stratum"], "urban": r["urban"], "place": place,
             "hh_size": size, "children": r["children"], "pc_exp_2122": round(pc), "hh_exp_2122": round(hh_2122),
             "hh_exp_now": round(hh_now), "food_now": round(food_now), "cat_budget": round(cat_budget),
@@ -123,6 +185,15 @@ def _personas_from(records, category, seed):
             "employed": r["employed"], "employed_woman": r["employed_woman"],
             "weight": r.get("weight", 1.0), "source_record": r.get("source_record"), "facts": facts,
         })
+        person = people[-1]
+        person["attitudes"] = {k: {"p": v["probability"], "answer": v["answer"], "status": v["status"]}
+                               for k, v in attitudes_model.attitudes(person, seed=seed).items()}
+        person["state"] = {k: v["value"] for k, v in attitudes_model.consumer_state(person, seed=seed).items()}
+        person["tone"] = attitudes_model.tone(person)
+        for f in person["facts"]:
+            if f["key"] == "tone":
+                f["value"] = f"{person['tone']['dialect_note']} / {person['tone']['formality']}"
+        assert_no_sensitive_attributes(person)
     return people
 
 
