@@ -21,6 +21,7 @@ from services.analytics.analysis import DEFAULT_CONVERSION, confidence, recommen
 from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
 from services.population.personas import build_population, population_check
 from services.reporting.report import build_report
+from services.llm import get_provider, track
 from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_variant
 
 ROOT = Path(__file__).resolve().parents[3]          # repo root
@@ -154,6 +155,9 @@ def regex_brief(text: str) -> dict:
     return out
 
 
+BRIEF_TEMPLATE = "Extract a price-test brief for a simulated Egyptian consumer panel. Brief:\n"
+
+
 @app.post("/api/brief")
 async def parse_brief(b: BriefText):
     """Brief agent: free text (Arabic/English/Franco) -> structured offer. Regex fallback without a key."""
@@ -161,7 +165,6 @@ async def parse_brief(b: BriefText):
     out["parsed_by"] = "regex"
     if llm_available():
         try:
-            import anthropic
             gov_keys = [NATIONAL] + list(GOVS)
 
             class Parsed(BaseModel):
@@ -177,12 +180,15 @@ async def parse_brief(b: BriefText):
                 reference_price: Optional[float] = Field(description="What people pay today for the closest alternative, if stated; else null")
                 notes: str
 
-            r = await anthropic.AsyncAnthropic().messages.parse(
-                model=os.environ.get("SES_BRIEF_MODEL", "claude-opus-5-5"), max_tokens=4096,
-                messages=[{"role": "user", "content": "Extract a price-test brief for a simulated Egyptian consumer panel. Brief:\n" + b.text}],
-                output_format=Parsed)
-            out.update(r.parsed_output.model_dump())
-            out["parsed_by"] = "llm"
+            with track() as usage:
+                try:
+                    parsed = await get_provider().parse(
+                        role="brief", user=BRIEF_TEMPLATE + b.text, output_format=Parsed,
+                        prompt_id="brief_extract", template=BRIEF_TEMPLATE)
+                    out.update(parsed.model_dump())
+                    out["parsed_by"] = "llm"
+                finally:
+                    out["llm_usage"] = usage.report()
         except Exception as e:
             out["parsed_by"] = f"regex ({type(e).__name__})"
     return out
