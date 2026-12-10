@@ -82,3 +82,6 @@ h1 { letter-spacing: -0.022em; }
 table { font-variant-numeric: tabular-nums; }
 
 .react-flow__attribution { display: none; }
+
+/* In Arabic mode, let each English-only paragraph take its own direction so punctuation stays put. */
+[dir="rtl"] :is(p, li, td, th, h1, h2, h3, dd, dt, label, option) { unicode-bidi: plaintext; }
