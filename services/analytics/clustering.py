@@ -82,9 +82,7 @@ def _centroid(vecs, weights, members):
     return _normalise_vec(c)
 
 
-def kmeans(vecs, weights, k, seed=7, iters=30):
-    """Spherical K-means with seeded, weighted k-means++ initialisation. Returns labels."""
-    rng = stream(seed, "kmeans", k)
+def _kmeans_once(vecs, weights, k, rng, iters):
     m = len(vecs)
     first = rng.choices(range(m), weights=weights)[0]
     cents = [vecs[first]]
@@ -94,13 +92,25 @@ def kmeans(vecs, weights, k, seed=7, iters=30):
             break
         cents.append(vecs[rng.choices(range(m), weights=d)[0]])
     labels = [0] * m
-    for _ in range(iters):
+    for it in range(iters):
         new = [max(range(len(cents)), key=lambda j: (_dot(v, cents[j]), -j)) for v in vecs]
-        if new == labels and _ > 0:
+        if new == labels and it > 0:
             break
         labels = new
         cents = [(_centroid(vecs, weights, [i for i in range(m) if labels[i] == j]) if j in labels else cents[j]) for j in range(len(cents))]
-    return labels
+    score = sum(w * _dot(v, cents[l]) for v, w, l in zip(vecs, weights, labels))
+    return score, labels
+
+
+def kmeans(vecs, weights, k, seed=7, iters=30, restarts=5):
+    """Spherical K-means with seeded, weighted k-means++ initialisation; the best of `restarts` seeded runs by
+    total weighted cosine similarity to the centroids (avoids poor local optima). Returns labels."""
+    best = None
+    for r in range(restarts):
+        score, labels = _kmeans_once(vecs, weights, k, stream(seed, "kmeans", k, r), iters)
+        if best is None or score > best[0] + 1e-12:
+            best = (score, labels)
+    return best[1]
 
 
 def silhouette(sim, labels):
