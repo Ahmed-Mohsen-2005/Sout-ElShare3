@@ -204,7 +204,10 @@ def _add_graph(people, rng, k=6):
     for p in people:
         others = [o for o in people if o is not p]
         w = [1 + 2.0 * (o["gov"] == p["gov"]) + 2.0 * (o["urban"] == p["urban"]) + 1.5 * (abs(o["age"] - p["age"]) < 10) + 1.0 * (abs(o["quintile"] - p["quintile"]) <= 1) for o in others]
-        while len(p["friends"]) < k // 2 and others:
+        # A population smaller than k//2 + 1 cannot give everyone that many distinct ties, and
+        # asking for more spins forever (build_population(n=3) used to hang here).
+        want = min(k // 2, len(others))
+        while len(p["friends"]) < want:
             o = rng.choices(others, weights=w)[0]
             p["friends"].add(o["id"])
             o["friends"].add(p["id"])

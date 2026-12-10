@@ -10,7 +10,7 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.population import audiences, registry, sampling
+from services.population import audiences, cpi, registry, sampling
 from services.population.ingestion import pipeline
 from services.population.sampling import AudienceDefinition
 
@@ -128,3 +128,13 @@ def delete_audience(audience_id: int):
     if not audiences.delete(audience_id):
         raise HTTPException(404, "No saved audience with that id")
     return {"deleted": audience_id}
+
+
+@router.get("/cpi")
+def cpi_index():
+    """The price index behind every adjusted money figure (M2-14; blueprint 11.4)."""
+    return {
+        "groups": cpi.group_factors(),
+        "monetary_fields": sorted(cpi.MONETARY_FIELDS),
+        "caveat": cpi.CAVEAT,
+    }
