@@ -43,7 +43,7 @@ def update_study(study_id: str, body: S.StudyUpdate, s: Session = Depends(sessio
     if study.status == "approved" and study.design:  # an edited plan must be approved again (7.1)
         update["status"] = "designed"
         update["design"] = study.design.model_copy(update={"approved_at": None, "approved_by": None})
-    study = study.model_copy(update=update)
+    study = S.Study.model_validate({**study.model_dump(), **update})  # validate nested objects (e.g. brief)
     save(s, study)
     return study
 

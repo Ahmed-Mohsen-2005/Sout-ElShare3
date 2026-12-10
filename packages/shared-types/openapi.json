@@ -9,7 +9,7 @@
     "/api/v1/brief": {
       "post": {
         "tags": [
-          "brief"
+          "brief and design"
         ],
         "summary": "Parse Brief",
         "description": "Extract a brief without saving it (Research Studio preview).",
@@ -51,7 +51,7 @@
     "/api/v1/studies/{study_id}/brief": {
       "post": {
         "tags": [
-          "brief"
+          "brief and design"
         ],
         "summary": "Set Brief",
         "description": "Extract a brief and store it on the study. A new brief withdraws any approval: the plan must be\napproved again, and approval stays blocked while missing_information is not empty.",
@@ -84,6 +84,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BriefResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/studies/{study_id}/design/propose": {
+      "post": {
+        "tags": [
+          "brief and design"
+        ],
+        "summary": "Propose Design",
+        "description": "Study Designer Agent: research questions, proposed hypotheses, scenarios, sample size, cost estimate and\na plan preview. Nothing is saved.",
+        "operationId": "propose_design_api_v1_studies__study_id__design_propose_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "engine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "auto",
+              "title": "Engine"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignProposal"
                 }
               }
             }
@@ -2425,6 +2478,56 @@
           "used_for"
         ],
         "title": "DataSource"
+      },
+      "DesignProposal": {
+        "properties": {
+          "design": {
+            "$ref": "#/components/schemas/StudyDesign"
+          },
+          "proposed_scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioCreate"
+            },
+            "type": "array",
+            "title": "Proposed Scenarios"
+          },
+          "plan_preview": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Preview"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "llm_usage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Usage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "design",
+          "proposed_scenarios",
+          "plan_preview"
+        ],
+        "title": "DesignProposal",
+        "description": "Study Designer output (M1-09). Not saved: edit, then POST /studies/{id}/design and /scenarios, then approve."
       },
       "EvidenceEdge": {
         "properties": {
