@@ -66,6 +66,33 @@ export interface AnalysisResult {
   status?: "published" | "derived" | "assumption" | "missing";
 }
 
+export interface ApiKeyCreate {
+  name: string;
+  role?: "viewer" | "analyst";
+}
+
+export interface ApiKeyCreated {
+  id: string;
+  name: string;
+  prefix: string;
+  role: string;
+  created_at: string;
+  last_used_at?: string | null;
+  revoked_at?: string | null;
+  /** Shown once. Send as 'Authorization: Bearer <key>' or 'X-API-Key: <key>' */
+  key: string;
+}
+
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  prefix: string;
+  role: string;
+  created_at: string;
+  last_used_at?: string | null;
+  revoked_at?: string | null;
+}
+
 export interface ApproveRequest {
   approved_by?: string | null;
   /** Required when the brief was flagged for human review (M1-17) */
@@ -153,6 +180,25 @@ export interface BriefResult {
   brief: StudyBrief;
   /** Tokens, cost and prompt version when an LLM was used */
   llm_usage?: Record<string, unknown> | null;
+}
+
+export interface Comment {
+  resource_type: "study" | "run" | "report";
+  resource_id: string;
+  body: string;
+  parent_id?: string | null;
+  id: string;
+  organization_id: string;
+  user_id: string;
+  resolved?: boolean;
+  created_at: string;
+}
+
+export interface CommentCreate {
+  resource_type: "study" | "run" | "report";
+  resource_id: string;
+  body: string;
+  parent_id?: string | null;
 }
 
 /** Output of the confidence rubric (docs/methodology/confidence.md). Labels are computed, never hard-coded. */
@@ -576,6 +622,23 @@ export interface PipelineState {
   llm_usage?: Record<string, unknown>[];
 }
 
+export interface Plan {
+  name: string;
+  limits: PlanLimits;
+  /** Not set: prices are validated in pilots first (blueprint 18.2) */
+  price?: string | null;
+}
+
+export interface PlanChange {
+  plan: string;
+}
+
+export interface PlanLimits {
+  /** null = no limit */
+  runs_per_month?: number | null;
+  max_agents?: number | null;
+}
+
 export interface PlaybackControl {
   action: "pause" | "resume" | "step" | "replay" | "seek" | "speed";
   /** For step: how many events, or rounds with unit=round */
@@ -822,6 +885,18 @@ export interface ScenarioResult {
   confidence: ConfidenceAssessment;
 }
 
+export interface ShareCreate {
+  expires_in_days?: number;
+}
+
+export interface ShareLinkInfo {
+  id: string;
+  report_id: string;
+  /** Shown once; anyone with it can read this report until it expires or is revoked */
+  url: string;
+  expires_at: string;
+}
+
 export interface Signup {
   organization_name: string;
   email: string;
@@ -1009,6 +1084,23 @@ export interface Upload {
   media_type: "image/png" | "image/jpeg" | "image/webp";
   bytes: number;
   sha256: string;
+}
+
+export interface Usage {
+  organization_id: string;
+  plan: string;
+  /** YYYY-MM (UTC) */
+  period: string;
+  runs: number;
+  agents_simulated: number;
+  llm_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  /** null when a run's cost is unknown */
+  llm_cost_usd?: number | null;
+  reports: number;
+  limits: PlanLimits;
+  runs_remaining?: number | null;
 }
 
 export interface User {

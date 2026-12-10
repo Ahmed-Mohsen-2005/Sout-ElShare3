@@ -421,3 +421,82 @@ class AbuseReport(AbuseReportCreate):
     reporter_id: Id
     status: Literal["open", "reviewed", "closed"] = "open"
     created_at: datetime
+
+
+# ------------------------------------------------------------------ collaboration, API access, usage (M1-21)
+CommentTarget = Literal["study", "run", "report"]
+
+
+class CommentCreate(Schema):
+    resource_type: CommentTarget
+    resource_id: Id
+    body: str = Field(min_length=1, max_length=5000)
+    parent_id: Optional[Id] = None
+
+
+class Comment(CommentCreate):
+    id: Id
+    organization_id: Id
+    user_id: Id
+    resolved: bool = False
+    created_at: datetime
+
+
+class ShareCreate(Schema):
+    expires_in_days: int = Field(7, ge=1, le=90)
+
+
+class ShareLinkInfo(Schema):
+    id: Id
+    report_id: Id
+    url: str = Field(description="Shown once; anyone with it can read this report until it expires or is revoked")
+    expires_at: datetime
+
+
+class ApiKeyCreate(Schema):
+    name: str = Field(min_length=1, max_length=200)
+    role: Literal["viewer", "analyst"] = "analyst"
+
+
+class ApiKeyInfo(Schema):
+    id: Id
+    name: str
+    prefix: str
+    role: str
+    created_at: datetime
+    last_used_at: Optional[datetime] = None
+    revoked_at: Optional[datetime] = None
+
+
+class ApiKeyCreated(ApiKeyInfo):
+    key: str = Field(description="Shown once. Send as 'Authorization: Bearer <key>' or 'X-API-Key: <key>'")
+
+
+class PlanLimits(Schema):
+    runs_per_month: Optional[int] = Field(None, description="null = no limit")
+    max_agents: Optional[int] = None
+
+
+class Plan(Schema):
+    name: str
+    limits: PlanLimits
+    price: Optional[str] = Field(None, description="Not set: prices are validated in pilots first (blueprint 18.2)")
+
+
+class PlanChange(Schema):
+    plan: str
+
+
+class Usage(Schema):
+    organization_id: Id
+    plan: str
+    period: str = Field(description="YYYY-MM (UTC)")
+    runs: int
+    agents_simulated: int
+    llm_calls: int
+    input_tokens: int
+    output_tokens: int
+    llm_cost_usd: Optional[float] = Field(None, description="null when a run's cost is unknown")
+    reports: int
+    limits: PlanLimits
+    runs_remaining: Optional[int] = None

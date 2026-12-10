@@ -114,6 +114,8 @@ async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCrea
         raise HTTPException(409, "A run needs 1 to 6 scenarios")
     req = _legacy_request(study, audience, scenarios, body)
     req.engine = engine_for(req.engine)  # organisation privacy setting (M1-23)
+    from .collaboration import check_quota
+    check_quota(s, req.n)  # plan limits (M1-21)
     engine = legacy.resolve_engine(req.engine)  # fail fast (400) when LLM credentials are missing
     repeats = req.repeats or (3 if engine == "rules" else 1)
     db = database()
@@ -132,6 +134,8 @@ async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depen
     if old.status not in ("failed", "cancelled"):
         raise HTTPException(409, f"Only failed or cancelled runs can be retried; this run is {old.status}")
     row = s.get(M.SimulationRun, run_id)
+    from .collaboration import check_quota
+    check_quota(s, old.sample_size)  # plan limits (M1-21)
     request = {**{k: v for k, v in row.request.items() if not k.startswith("_")}, "_retry_of": run_id}
     db = database()
     rid = _queue(db, request, old.study_id, old.scenario_ids, old.sample_size, old.rounds, old.seed, old.engine, old.repeats)
@@ -334,6 +338,8 @@ async def approve_next_test(run_id: str, body: S.NextTestApprove, background: Ba
     req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=run.seed,
                                                                   repeats=cand.repeats or 0, rounds=run.rounds))
     req.engine = engine_for(req.engine)
+    from .collaboration import check_quota
+    check_quota(s, req.n)  # plan limits (M1-21)
     engine = legacy.resolve_engine(req.engine)
     repeats = req.repeats or (3 if engine == "rules" else 1)
     db = database()
