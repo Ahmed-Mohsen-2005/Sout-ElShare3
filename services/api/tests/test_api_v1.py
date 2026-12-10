@@ -119,8 +119,11 @@ def test_scenarios_record_what_changed_against_the_baseline():
 # ------------------------------------------------------------------ runs, events, analytics, reports
 def test_full_flow_from_study_to_report():
     sid = ready_study(n=30)
-    run = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 7}), 201)
-    rid = run["id"]
+    queued = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 7}), 202)
+    assert queued["status"] == "queued"
+    rid = queued["id"]
+    run = ok(c.get(f"{V1}/runs/{rid}"))  # TestClient finishes background tasks before returning
+    assert run["status"] == "completed" and run["started_at"] and run["completed_at"]
     assert run["status"] == "completed" and run["simulated"] is True and run["study_id"] == sid
     assert run["versions"]["dataset"].startswith("processed@") and len(run["scenario_ids"]) == 3
     assert ok(c.get(f"{V1}/runs/{rid}"))["id"] == rid
@@ -132,6 +135,7 @@ def test_full_flow_from_study_to_report():
     events = [json.loads(line[6:]) for line in ev.text.splitlines() if line.startswith("data: ")]
     assert events[0]["type"] == "run_started" and events[-1]["type"] == "run_completed"
     assert sum(e["type"] == "round_completed" for e in events) == 3 * 4
+    assert sum(e["type"] == "agent_reacted" for e in events) == 3 * 4 * 30  # per agent, per round, per scenario
     resumed = ok(c.get(f"{V1}/runs/{rid}/events", headers={"Last-Event-ID": str(events[-2]["seq"])}))
     assert resumed.text.count("data: ") == 1
 
@@ -162,8 +166,8 @@ def test_full_flow_from_study_to_report():
 
 def test_run_is_reproducible_with_the_same_seed():
     sid = ready_study(n=25)
-    a = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 3}), 201)
-    b = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 3}), 201)
+    a = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 3}), 202)
+    b = ok(c.post(f"{V1}/studies/{sid}/runs", json={"engine": "rules", "seed": 3}), 202)
     ra = ok(c.get(f"{V1}/runs/{a['id']}/summary"))["scenario_results"]
     rb = ok(c.get(f"{V1}/runs/{b['id']}/summary"))["scenario_results"]
     assert [x["measures"] for x in ra] == [x["measures"] for x in rb]

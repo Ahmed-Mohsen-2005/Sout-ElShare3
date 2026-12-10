@@ -21,6 +21,8 @@ def database() -> Database:
     global _db
     if _db is None:
         _db = Database().migrate()
+        from .runner import recover_interrupted  # runs a stopped server left behind
+        recover_interrupted(_db)
     return _db
 
 
