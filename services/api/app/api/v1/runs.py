@@ -348,3 +348,44 @@ async def approve_next_test(run_id: str, body: S.NextTestApprove, background: Ba
                  run.study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
     await _dispatch(background, db, rid)
     return must_get(s, S.SimulationRun, rid)
+
+
+@router.get("/legacy-runs/{legacy_run_id}/run", response_model=S.SimulationRun)
+def run_for_legacy(legacy_run_id: int, s: Session = Depends(session)):
+    """The v1 run behind a legacy run id (the id the web app's run picker uses)."""
+    row = s.scalars(select(M.SimulationRun).filter_by(legacy_run_id=legacy_run_id).order_by(M.SimulationRun.created_at.desc())).first()
+    if row is None:
+        raise HTTPException(404, f"No v1 run for legacy run {legacy_run_id} (runs made before API v1 have none)")
+    return must_get(s, S.SimulationRun, row.id)
+
+
+def _run_payload(s, run_id):
+    from services.api.app import main as legacy
+    row = s.get(M.SimulationRun, run_id)
+    if row.payload:
+        return row.payload
+    if row.legacy_run_id is not None:
+        return legacy.run(row.legacy_run_id)
+    raise HTTPException(409, "This run has no stored engine result")
+
+
+@router.post("/runs/{run_id}/futures", tags=["parallel egypt"])
+async def run_futures_for(run_id: str, body: S.FuturesRequest = S.FuturesRequest(), s: Session = Depends(session)):
+    """Parallel Egypt (blueprint 7.9, M3-12): the run's own population under hypothetical market conditions.
+    Every result is labelled "hypothetical, not a forecast"."""
+    from services.simulation.scenarios.futures import run_futures
+    run = must_get(s, S.SimulationRun, run_id)
+    if run.status != "completed":
+        raise HTTPException(409, f"Run is {run.status}; futures use a completed run's population")
+    p = _run_payload(s, run_id)
+    brief = p["variants"][0]["brief"]
+    offer_keys = ("product", "category", "unit", "purchases_per_month", "channel", "price", "list_price", "discount_pct",
+                  "reference_price", "message", "notes")
+    base = {k: brief[k] for k in offer_keys if k in brief}
+    context = {k: brief.get(k) for k in ("category_label", "city", "conversion_rate", "price_scale")} | {"seed": run.seed}
+    try:
+        return await run_futures(p["personas"], base, context, futures=body.futures, magnitudes=body.magnitudes,
+                                 rounds=run.rounds, repeats=body.repeats, seed=run.seed, sensitivity=body.sensitivity,
+                                 data_provenance=p.get("run_data", []))
+    except ValueError as e:
+        raise HTTPException(422, str(e))

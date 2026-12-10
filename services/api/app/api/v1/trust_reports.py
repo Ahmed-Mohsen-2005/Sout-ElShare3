@@ -22,21 +22,42 @@ KNOWN_LIMITATIONS = [
     "The social network is modelled; no measured Egyptian network is used.",
     "Willingness to pay is not calibrated against real purchases.",
     "Modelled conversion uses an assumed intent-to-purchase rate; actual purchases need real sales or field data.",
-    "No hold-out benchmark has been run yet, so no accuracy figure exists.",
 ]
+
+
+def m2_benchmark() -> dict | None:
+    """The hold-out benchmark result from the Trust & Validation Center (M2-09/M2-10), or None if unavailable."""
+    try:
+        from services.trust import dashboard
+        d = dashboard.overview()
+        h, b = d["benchmark_results"]["headline"], d["benchmark"]
+        return {"mae_pts": round(100 * h["mean_absolute_error"], 1), "within": h["within_tolerance"],
+                "scored": b["questions_scorable"], "total": b["questions_total"], "ceiling": d["confidence"].get("ceiling", {}),
+                "rubric": d["confidence"]["rubric"]["version"]}
+    except Exception:
+        return None
+
+
+def benchmark_sentence(bm: dict | None) -> str:
+    if bm is None:
+        return "no hold-out benchmark result is available"
+    return (f"hold-out benchmark error {bm['mae_pts']:g} points, {bm['within']} of {bm['scored']} scored questions inside "
+            f"the survey's margin of error (Arab Barometer IX Egypt, not used to build personas)")
 
 
 # ------------------------------------------------------------------ trust
 @router.get("/trust/overview", response_model=S.TrustOverview, tags=["trust"])
 def trust_overview(s: Session = Depends(session)):
-    nb = s.scalar(select(func.count()).select_from(M.Benchmark))
+    """Summary for the platform; the full Trust & Validation Center is GET /api/v1/trust/center (M2-13)."""
+    bm = m2_benchmark()
     ne = s.scalar(select(func.count()).select_from(M.ValidationResult))
+    cap = (bm or {}).get("ceiling", {})
     return S.TrustOverview(
-        data=coverage(), benchmarks=nb, evaluations=ne,
-        benchmark_status="not yet measured: no hold-out benchmark has been run (tasks M2-09, M2-10)" if ne == 0
-        else f"{ne} evaluations stored",
-        confidence_rubric="v1, docs/methodology/confidence.md (capped at moderate until a benchmark exists)",
-        known_limitations=KNOWN_LIMITATIONS)
+        data=coverage(), benchmarks=(bm or {}).get("total", 0), evaluations=ne,
+        benchmark_status=benchmark_sentence(bm) + "; details at /api/v1/trust/center",
+        confidence_rubric=(f"{(bm or {}).get('rubric', 'v2')}, docs/methodology/confidence.md; capped at "
+                           f"{cap.get('cap', 'moderate')}: " + "; ".join(cap.get("reasons", []))),
+        known_limitations=KNOWN_LIMITATIONS + [f"Accuracy against real answers is modest: {benchmark_sentence(bm)}."])
 
 
 @router.get("/trust/benchmarks", response_model=list[S.Benchmark], tags=["trust"])
@@ -49,10 +70,11 @@ def benchmark(benchmark_id: str, s: Session = Depends(session)):
     return must_get(s, S.Benchmark, benchmark_id)
 
 
-@router.post("/trust/evaluations", status_code=501, tags=["trust"],
-             responses={501: {"description": "Evaluation runner not built yet (task M2-10)"}})
+@router.post("/trust/evaluations", tags=["trust"])
 def run_evaluation():
-    raise HTTPException(501, "The evaluation runner is task M2-10. No evaluation has been run, so no accuracy number exists.")
+    """Re-run the hold-out benchmark with default settings (same as POST /api/v1/trust/evaluations/run)."""
+    from services.trust import evaluation
+    return evaluation.run(n=400, seed=7, repeats=3, store=False)
 
 
 # ------------------------------------------------------------------ reports

@@ -2912,6 +2912,104 @@
         }
       }
     },
+    "/api/v1/legacy-runs/{legacy_run_id}/run": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Run For Legacy",
+        "description": "The v1 run behind a legacy run id (the id the web app's run picker uses).",
+        "operationId": "run_for_legacy_api_v1_legacy_runs__legacy_run_id__run_get",
+        "parameters": [
+          {
+            "name": "legacy_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Legacy Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/futures": {
+      "post": {
+        "tags": [
+          "runs",
+          "parallel egypt"
+        ],
+        "summary": "Run Futures For",
+        "description": "Parallel Egypt (blueprint 7.9, M3-12): the run's own population under hypothetical market conditions.\nEvery result is labelled \"hypothetical, not a forecast\".",
+        "operationId": "run_futures_for_api_v1_runs__run_id__futures_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuturesRequest",
+                "default": {
+                  "repeats": 2,
+                  "sensitivity": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/playback": {
       "post": {
         "tags": [
@@ -3203,6 +3301,7 @@
           "trust"
         ],
         "summary": "Trust Overview",
+        "description": "Summary for the platform; the full Trust & Validation Center is GET /api/v1/trust/center (M2-13).",
         "operationId": "trust_overview_api_v1_trust_overview_get",
         "responses": {
           "200": {
@@ -3291,10 +3390,11 @@
           "trust"
         ],
         "summary": "Run Evaluation",
+        "description": "Re-run the hold-out benchmark with default settings (same as POST /api/v1/trust/evaluations/run).",
         "operationId": "run_evaluation_api_v1_trust_evaluations_post",
         "responses": {
-          "501": {
-            "description": "Evaluation runner not built yet (task M2-10)",
+          "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
@@ -5231,6 +5331,52 @@
           "label"
         ],
         "title": "EvidenceNode"
+      },
+      "FuturesRequest": {
+        "properties": {
+          "futures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Futures"
+          },
+          "magnitudes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Magnitudes"
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "default": 2
+          },
+          "sensitivity": {
+            "type": "boolean",
+            "title": "Sensitivity",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FuturesRequest",
+        "description": "Parallel Egypt request (M3-12). Futures: higher_price_pressure, lower_purchasing_power, competitor_promotion,\nbetter_delivery, positioning; default all. Magnitudes override the defaults (e.g. {\"higher_price_pressure\": 40})."
       },
       "GuardrailFinding": {
         "properties": {

@@ -181,14 +181,22 @@ def test_scenarios_the_engine_cannot_vary_are_refused():
 
 
 # ------------------------------------------------------------------ trust
-def test_trust_reports_no_accuracy_before_a_benchmark():
+def test_trust_overview_reports_the_measured_benchmark(monkeypatch=None):
+    """The summary states M2's measured hold-out result, never a stale "not measured"."""
     t = ok(c.get(f"{V1}/trust/overview"))
-    assert t["benchmarks"] == 0 and t["evaluations"] == 0 and "not yet measured" in t["benchmark_status"]
-    assert any("No hold-out benchmark" in x for x in t["known_limitations"])
-    assert ok(c.get(f"{V1}/trust/benchmarks")) == []
+    assert t["benchmarks"] > 0 and "hold-out benchmark error" in t["benchmark_status"] and "/trust/center" in t["benchmark_status"]
+    assert "not yet measured" not in t["benchmark_status"]
+    assert any("Accuracy against real answers is modest" in x for x in t["known_limitations"])
+    assert "capped at" in t["confidence_rubric"]
     assert c.get(f"{V1}/trust/benchmarks/nope").status_code == 404
+
+
+def test_post_evaluations_runs_the_m2_benchmark(monkeypatch):
+    from services.trust import evaluation
+    seen = {}
+    monkeypatch.setattr(evaluation, "run", lambda **kw: seen.update(kw) or {"headline": {"mean_absolute_error": 0.09}})
     r = c.post(f"{V1}/trust/evaluations")
-    assert r.status_code == 501 and "M2-10" in r.text
+    assert r.status_code == 200 and r.json()["headline"]["mean_absolute_error"] == 0.09 and seen["store"] is False
 
 
 def test_every_v1_endpoint_is_in_openapi():

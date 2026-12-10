@@ -149,7 +149,8 @@ def _sections(f: dict):
             contradictory.append(f"'{s['name']}' varies across repeated runs (SD {s['stability_sd']:g} points): the ranking may not be stable.")
         if s["interval"] and s is not b and s["interval"].upper >= (b["interval"].lower if b["interval"] else 0):
             contradictory.append(f"The 95% intervals of '{s['name']}' and '{b['name']}' overlap: the difference may be noise.")
-    contradictory.append(f"Confidence for '{b['name']}' is {b['confidence']}: no hold-out benchmark has been run yet.")
+    from services.api.app.api.v1.trust_reports import benchmark_sentence, m2_benchmark
+    contradictory.append(f"Confidence for '{b['name']}' is {b['confidence']}: {benchmark_sentence(m2_benchmark())}.")
     unanswered = []
     if brief is None or not brief.success_metric:
         unanswered.append("What result would count as success (target conversion, revenue, share)?")

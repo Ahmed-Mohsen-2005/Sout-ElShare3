@@ -48,7 +48,7 @@ def test_v1_flow(db):
     from services.api.tests import test_api_v1 as T
     T.test_full_flow_from_study_to_report()
     T.test_run_is_reproducible_with_the_same_seed()
-    T.test_trust_reports_no_accuracy_before_a_benchmark()
+    T.test_trust_overview_reports_the_measured_benchmark()
 
 
 def test_orchestrator_pipeline(db):

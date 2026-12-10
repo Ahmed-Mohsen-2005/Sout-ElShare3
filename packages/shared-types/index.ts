@@ -341,6 +341,14 @@ export interface EvidenceNode {
   status?: "published" | "derived" | "assumption" | "missing" | null;
 }
 
+/** Parallel Egypt request (M3-12). Futures: higher_price_pressure, lower_purchasing_power, competitor_promotion, better_delivery, positioning; default all. Magnitudes override the defaults (e.g. {"higher_price_pressure": 40}). */
+export interface FuturesRequest {
+  futures?: string[] | null;
+  magnitudes?: Record<string, unknown> | null;
+  repeats?: number;
+  sensitivity?: boolean;
+}
+
 export interface GuardrailFinding {
   category: string;
   decision: "block" | "flag";
