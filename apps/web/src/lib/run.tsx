@@ -10,20 +10,31 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, r
 const RunCtx = createContext<{ runId: number | null; setRunId: (id: number | null) => void }>({ runId: null, setRunId: () => {} });
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [runId, setRunId] = useState<number | null>(null);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("run") ?? localStorage.getItem("ses-run");
-    if (q && q !== "demo") setRunId(Number(q));
-  }, []);
-  const choose = (id: number | null) => {
-    setRunId(id);
-    localStorage.setItem("ses-run", id === null ? "demo" : String(id));
-  };
   return (
     <QueryClientProvider client={qc}>
-      <RunCtx.Provider value={{ runId, setRunId: choose }}>{children}</RunCtx.Provider>
+      <RunProvider>{children}</RunProvider>
     </QueryClientProvider>
   );
+}
+
+// Which run to show: ?run=<id|demo> in the URL, else a choice made in this tab, else the newest saved run
+// (so a fresh live run is what every screen shows), else the cached demo run when there is none or the API is down.
+function RunProvider({ children }: { children: React.ReactNode }) {
+  const [runId, setRunId] = useState<number | null>(null);
+  const [explicit, setExplicit] = useState(false);
+  const runs = useQuery({ queryKey: ["runs"], queryFn: () => api.runs() });
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("run") ?? sessionStorage.getItem("ses-run");
+    if (q) { setExplicit(true); setRunId(q === "demo" ? null : Number(q)); }
+  }, []);
+  const newest = runs.data?.length ? Math.max(...runs.data.map((r) => r.id)) : null;
+  useEffect(() => { if (!explicit && newest !== null) setRunId(newest); }, [explicit, newest]);
+  const choose = (id: number | null) => {
+    setExplicit(true);
+    setRunId(id);
+    sessionStorage.setItem("ses-run", id === null ? "demo" : String(id));
+  };
+  return <RunCtx.Provider value={{ runId, setRunId: choose }}>{children}</RunCtx.Provider>;
 }
 
 export const useRunId = () => useContext(RunCtx);
