@@ -5,8 +5,9 @@ study nodes, saved after every node, stopping at the human approval gate.
     -> individual_simulation -> social_rounds -> scenario_comparison -> statistical_analysis -> trust_checks
     -> decision_report
 
-Nodes are plain async functions over (state, ctx), shaped for the LangGraph port (M1-16). The five
-simulation nodes run inside one engine call (services/simulation); each records what the engine produced.
+Nodes are async functions over a run context; graph.py wires the same nodes as a LangGraph graph (M1-16)
+and the plain driver runs them in sequence (SES_ORCHESTRATOR=plain). The five simulation nodes run inside one
+engine call (services/simulation); each records what the engine produced.
 """
 from datetime import datetime, timezone
 
@@ -49,18 +50,19 @@ def _mark(db, state: S.PipelineState, node: str, status: str, detail: str = ""):
     save_state(db, state)
 
 
-# ------------------------------------------------------------------ phase 1: up to the approval gate
-async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n: int) -> S.PipelineState:
-    from services.api.app.api.v1 import studies as api  # endpoint functions reused as plain functions
+# ------------------------------------------------------------------ nodes
+# Each node takes the run context (a dict: db, inputs and what earlier nodes produced) and returns the keys it
+# adds. The plain driver and the LangGraph graph (graph.py) call the same functions.
 
-    brief, usages = await screened_brief(text, use_llm=use_llm)  # blocked uses raise 422 before anything is stored
+async def node_brief(ctx: dict) -> dict:
+    from services.api.app.api.v1 import studies as api  # endpoint functions reused as plain functions
+    db, text, title = ctx["db"], ctx["text"], ctx.get("title")
+    brief, usages = await screened_brief(text, use_llm=ctx["use_llm"])  # blocked uses raise 422 before anything is stored
     with db.session() as s:
         study = api.create_study(S.StudyCreate(title=title or text.strip()[:80], business_problem=text.strip()[:2000],
                                                objective="Compare the alternatives in the brief"), s=s)
     state = new_state(study.id)
     save_state(db, state)
-
-    # brief
     _mark(db, state, "brief", "running")
     state.llm_usage += [{"node": "brief", **u} for u in usages]
     if brief.guardrail and brief.guardrail.requires_human_review:
@@ -70,38 +72,178 @@ async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n
         save(s, st.model_copy(update={"brief": brief, "title": title or brief.study_name, "updated_at": _now()}))
     _mark(db, state, "brief", "done", f"parsed by {brief.parsed_by}; {len(brief.missing_information)} missing item(s), "
                                       f"{len(brief.contradictions)} contradiction(s)")
+    return {"study_id": study.id, "study_brief": brief, "state": state}
 
-    # study design: proposal saved for the user to edit; never approved here
+
+async def node_study_design(ctx: dict) -> dict:
+    """Proposal saved for the user to edit; never approved here."""
+    from services.api.app.api.v1 import studies as api
+    db, state, brief, sid = ctx["db"], ctx["state"], ctx["study_brief"], ctx["study_id"]
     _mark(db, state, "study_design", "running")
-    engine = "llm" if use_llm else "rules"
+    engine = "llm" if ctx["use_llm"] else "rules"
     with db.session() as s:
-        design, scenarios, plan, warnings, usage = await propose(brief, engine=engine, rounds=3, max_n=max_n, use_llm=use_llm)
+        design, scenarios, plan, warnings, usage = await propose(brief, engine=engine, rounds=3, max_n=ctx["max_n"],
+                                                                use_llm=ctx["use_llm"])
         if usage:
             state.llm_usage.append({"node": "study_design", **usage})
         state.warnings += warnings
         created = []
-        if not api.study_scenarios(s, study.id):
-            created = [api.add_scenario(study.id, sc, s=s).id for sc in scenarios]
-        if api.latest_audience(s, study.id) is None:
-            api.set_audience(study.id, S.AudienceCreate(filters=S.AudienceFilters(governorate=brief.geographic_scope),
-                                                        target_sample_size=design.proposed_sample_size), s=s)
-        api.set_design(study.id, design.model_copy(update={"scenario_ids": created}), s=s)
+        if not api.study_scenarios(s, sid):
+            created = [api.add_scenario(sid, sc, s=s).id for sc in scenarios]
+        if api.latest_audience(s, sid) is None:
+            api.set_audience(sid, S.AudienceCreate(filters=S.AudienceFilters(governorate=brief.geographic_scope),
+                                                   target_sample_size=design.proposed_sample_size), s=s)
+        api.set_design(sid, design.model_copy(update={"scenario_ids": created}), s=s)
     _mark(db, state, "study_design", "done", f"{len(design.research_questions)} questions, {len(design.hypotheses)} "
                                              f"proposed hypotheses, {len(created)} scenarios, n = {design.proposed_sample_size}")
+    return {}
 
-    # approval gate
-    blocked = brief.missing_information
-    review = brief.guardrail and brief.guardrail.requires_human_review
+
+async def node_user_approval(ctx: dict) -> dict:
+    """The human gate: continue only if a person approved the study; otherwise stop and say what is needed."""
+    db, sid = ctx["db"], ctx["study_id"]
+    state = ctx.get("state") or load_state(db, sid)
+    with db.session() as s:
+        study = get(s, S.Study, sid)
+    if study.status == "approved":
+        _mark(db, state, "user_approval", "done", f"approved by {study.design.approved_by or 'user'} at {study.design.approved_at}")
+        state.status = "running"
+        save_state(db, state)
+        return {"state": state, "approved": True}
+    brief = study.brief
+    blocked = brief.missing_information if brief else []
+    review = bool(brief and brief.guardrail and brief.guardrail.requires_human_review)
     _mark(db, state, "user_approval", "waiting",
           "approve with POST /api/v1/studies/{id}/approve, then resume"
           + (f"; approval is blocked until the brief states: {', '.join(blocked)}" if blocked else "")
           + ("; flagged for human review: approve with review_acknowledged=true" if review else ""))
     state.status = "awaiting_approval"
     save_state(db, state)
-    return state
+    return {"state": state, "approved": False}
 
 
-# ------------------------------------------------------------------ phase 2: after approval
+async def node_simulation(ctx: dict) -> dict:
+    """Population sampling, persona construction, first reactions, social rounds and scenario comparison run in one
+    engine call; each of the five nodes then records what the engine produced."""
+    from services.api.app import main as legacy
+    from services.api.app.api.v1 import runner, studies as api
+    from services.api.app.api.v1.runs import _legacy_request, _queue
+    db, state, sid, body = ctx["db"], ctx["state"], ctx["study_id"], ctx["body"]
+    with db.session() as s:
+        study = get(s, S.Study, sid)
+        audience, scenarios = api.latest_audience(s, sid), api.study_scenarios(s, sid)
+    for n in SIM_NODES:
+        _mark(db, state, n, "running")
+    req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=body.seed))
+    engine = legacy.resolve_engine(req.engine)
+    repeats = req.repeats or (3 if engine == "rules" else 1)
+    rid = _queue(db, req.model_dump(), sid, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
+    state.run_id = rid
+    save_state(db, state)
+    await runner.execute(db, rid)
+    with db.session() as s:
+        run = get(s, S.SimulationRun, rid)
+        if run.status != "completed":
+            for n in SIM_NODES:
+                _mark(db, state, n, "failed", f"run {run.status}: {run.error.message if run.error else ''}")
+            state.status = "failed"
+            save_state(db, state)
+            return {"run_id": rid, "run_ok": False}
+        personas = list_(s, S.Persona, run_id=rid)
+        facts = len(personas[0].facts) if personas else 0
+        details = {
+            "population_sampling": f"{run.sample_size} simulated personas; {audience.weighting_method}",
+            "persona_construction": f"{len(personas)} personas with {facts} provenance-tagged facts each",
+            "individual_simulation": f"first reactions for {run.sample_size} agents x {len(run.scenario_ids)} scenarios ({run.engine} engine)",
+            "social_rounds": f"{run.rounds} word-of-mouth rounds over a modelled network, herding control on",
+            "scenario_comparison": f"{len(run.scenario_ids)} scenarios on the same population and seed {run.seed}",
+        }
+    for n in SIM_NODES:
+        _mark(db, state, n, "done", details[n])
+    return {"run_id": rid, "run_ok": True}
+
+
+async def node_statistical_analysis(ctx: dict) -> dict:
+    db, state, rid = ctx["db"], ctx["state"], ctx["run_id"]
+    with db.session() as s:
+        n_results = s.scalar(select(func.count()).select_from(M.AnalysisResult).filter_by(run_id=rid))
+        recs = s.get(M.SimulationRun, rid).recommendations
+    _mark(db, state, "statistical_analysis", "done",
+          f"{n_results} stored metrics with methods; {len(recs)} recommendations from structured results")
+    return {}
+
+
+async def node_trust_checks(ctx: dict) -> dict:
+    db, state, rid = ctx["db"], ctx["state"], ctx["run_id"]
+    with db.session() as s:
+        state.trust_checks = trust_checks(s, rid)
+    failed = [c.check for c in state.trust_checks if not c.passed]
+    _mark(db, state, "trust_checks", "done", f"{len(state.trust_checks) - len(failed)} of {len(state.trust_checks)} checks passed"
+          + (f"; failed: {', '.join(failed)}" if failed else ""))
+    return {}
+
+
+async def node_decision_report(ctx: dict) -> dict:
+    from services.api.app.api.v1.trust_reports import create_report
+    db, state, rid = ctx["db"], ctx["state"], ctx["run_id"]
+    with db.session() as s:
+        report = create_report(rid, s=s)
+    state.report_id = report.id
+    _mark(db, state, "decision_report", "done", f"{len(report.sections)} sections, {report.storage_location}")
+    state.status = "completed"
+    save_state(db, state)
+    return {}
+
+
+AFTER_RUN = [node_statistical_analysis, node_trust_checks, node_decision_report]
+
+
+# ------------------------------------------------------------------ drivers
+def use_graph() -> bool:
+    """SES_ORCHESTRATOR=plain forces the plain driver; otherwise LangGraph runs the nodes when installed."""
+    import os
+    if os.environ.get("SES_ORCHESTRATOR", "graph").lower() == "plain":
+        return False
+    try:
+        import langgraph  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+async def _plain(ctx: dict) -> dict:
+    steps = [node_brief, node_study_design] if "study_id" not in ctx else []
+    for step in steps + [node_user_approval]:
+        ctx |= await step(ctx)
+    if not ctx["approved"]:
+        return ctx
+    ctx |= await node_simulation(ctx)
+    if ctx["run_ok"]:
+        for step in AFTER_RUN:
+            ctx |= await step(ctx)
+    return ctx
+
+
+async def _drive(ctx: dict) -> S.PipelineState:
+    if use_graph():
+        from .graph import run_graph
+        ctx = await run_graph(ctx)
+    else:
+        ctx = await _plain(ctx)
+    return load_state(ctx["db"], ctx["study_id"])
+
+
+async def start(db: Database, text: str, title: str | None, use_llm: bool, max_n: int) -> S.PipelineState:
+    """Phase 1: brief and study design, then stop at the approval gate."""
+    return await _drive({"db": db, "text": text, "title": title, "use_llm": use_llm, "max_n": max_n})
+
+
+async def resume(db: Database, study_id: str, body: S.PipelineResume) -> S.PipelineState:
+    """Phase 2, after approval: simulation, analysis, trust checks, report."""
+    return await _drive({"db": db, "study_id": study_id, "body": body, "state": load_state(db, study_id)})
+
+
+# ------------------------------------------------------------------ trust checks
 def trust_checks(s, run_id: str) -> list[S.TrustCheck]:
     """Deterministic checks on the stored run (the full Trust Agent with claim checking is M2-12)."""
     run = get(s, S.SimulationRun, run_id)
@@ -130,64 +272,6 @@ def trust_checks(s, run_id: str) -> list[S.TrustCheck]:
     checks.append(("No herding collapse in word of mouth", not herded,
                    f"spread fell by more than 35% in {len(herded)} of {len(soc.herding_flag)} scenario(s)"))
     return [S.TrustCheck(check=c, passed=bool(ok), detail=d) for c, ok, d in checks]
-
-
-async def resume(db: Database, study_id: str, body: S.PipelineResume) -> S.PipelineState:
-    from services.api.app import main as legacy
-    from services.api.app.api.v1 import runner, studies as api
-    from services.api.app.api.v1.runs import _legacy_request, _queue
-    from services.api.app.api.v1.trust_reports import create_report
-
-    state = load_state(db, study_id)
-    with db.session() as s:
-        study = get(s, S.Study, study_id)
-        audience, scenarios = api.latest_audience(s, study_id), api.study_scenarios(s, study_id)
-    _mark(db, state, "user_approval", "done", f"approved by {study.design.approved_by or 'user'} at {study.design.approved_at}")
-    state.status = "running"
-    for n in SIM_NODES:
-        _mark(db, state, n, "running")
-    req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=body.seed))
-    engine = legacy.resolve_engine(req.engine)
-    repeats = req.repeats or (3 if engine == "rules" else 1)
-    rid = _queue(db, req.model_dump(), study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
-    state.run_id = rid
-    save_state(db, state)
-    await runner.execute(db, rid)
-
-    with db.session() as s:
-        run = get(s, S.SimulationRun, rid)
-        if run.status != "completed":
-            for n in SIM_NODES:
-                _mark(db, state, n, "failed", f"run {run.status}: {run.error.message if run.error else ''}")
-            state.status = "failed"
-            save_state(db, state)
-            return state
-        personas = list_(s, S.Persona, run_id=rid)
-        facts = len(personas[0].facts) if personas else 0
-        row = s.get(M.SimulationRun, rid)
-        details = {
-            "population_sampling": f"{run.sample_size} simulated personas; {audience.weighting_method}",
-            "persona_construction": f"{len(personas)} personas with {facts} provenance-tagged facts each",
-            "individual_simulation": f"first reactions for {run.sample_size} agents x {len(run.scenario_ids)} scenarios ({run.engine} engine)",
-            "social_rounds": f"{run.rounds} word-of-mouth rounds over a modelled network, herding control on",
-            "scenario_comparison": f"{len(run.scenario_ids)} scenarios on the same population and seed {run.seed}",
-        }
-        for n in SIM_NODES:
-            _mark(db, state, n, "done", details[n])
-        n_results = s.scalar(select(func.count()).select_from(M.AnalysisResult).filter_by(run_id=rid))
-        _mark(db, state, "statistical_analysis", "done",
-              f"{n_results} stored metrics with methods; {len(row.recommendations)} recommendations from structured results")
-        state.trust_checks = trust_checks(s, rid)
-        failed = [c.check for c in state.trust_checks if not c.passed]
-        _mark(db, state, "trust_checks", "done",
-              f"{len(state.trust_checks) - len(failed)} of {len(state.trust_checks)} checks passed"
-              + (f"; failed: {', '.join(failed)}" if failed else ""))
-        report = create_report(rid, s=s)
-        state.report_id = report.id
-    _mark(db, state, "decision_report", "done", f"{len(report.sections)} sections, {report.storage_location}")
-    state.status = "completed"
-    save_state(db, state)
-    return state
 
 
 def check_resumable(db: Database, study_id: str) -> S.PipelineState:
