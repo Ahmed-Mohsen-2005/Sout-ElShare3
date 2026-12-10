@@ -3,9 +3,8 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from services.api.app import schemas as S
 from services.orchestrator import pipeline
-from services.simulation.simulate import llm_available
 
-from .deps import MAX_N, database, must_get
+from .deps import MAX_N, database, llm_allowed, must_get
 
 router = APIRouter(tags=["orchestrator"])
 
@@ -14,7 +13,7 @@ router = APIRouter(tags=["orchestrator"])
 async def start_pipeline(body: S.PipelineStart):
     """Create a study from a free-text idea and run brief and study design, then stop at the approval gate.
     The proposed design, scenarios and audience are saved for the user to review and edit."""
-    return await pipeline.start(database(), body.text, body.title, use_llm=llm_available(), max_n=MAX_N)
+    return await pipeline.start(database(), body.text, body.title, use_llm=llm_allowed(), max_n=MAX_N)
 
 
 @router.get("/pipeline/{study_id}", response_model=S.PipelineState)

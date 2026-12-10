@@ -8,9 +8,8 @@ from services.api.app.db import models as M
 from services.api.app.db import save
 from services.orchestrator.brief import screened_brief
 from services.orchestrator.design import propose
-from services.simulation.simulate import llm_available
 
-from .deps import MAX_N, must_get, now, session
+from .deps import MAX_N, llm_allowed, must_get, now, session
 
 router = APIRouter(tags=["brief and design"])
 
@@ -18,7 +17,7 @@ router = APIRouter(tags=["brief and design"])
 @router.post("/brief", response_model=S.BriefResult)
 async def parse_brief(body: S.BriefRequest):
     """Screen and extract a brief without saving it (Research Studio preview). Blocked uses return 422 with reasons."""
-    brief, usage = await screened_brief(body.text, use_llm=llm_available())
+    brief, usage = await screened_brief(body.text, use_llm=llm_allowed())
     return S.BriefResult(brief=brief, llm_usage={"calls": usage} if usage else None)
 
 
@@ -27,7 +26,7 @@ async def set_brief(study_id: str, body: S.BriefRequest, s: Session = Depends(se
     """Extract a brief and store it on the study. A new brief withdraws any approval: the plan must be
     approved again, and approval stays blocked while missing_information is not empty."""
     study = must_get(s, S.Study, study_id)
-    brief, usage = await screened_brief(body.text, use_llm=llm_available())
+    brief, usage = await screened_brief(body.text, use_llm=llm_allowed())
     update = {"brief": brief, "updated_at": now()}
     if study.design and study.status == "approved":
         update |= {"status": "designed", "design": study.design.model_copy(update={"approved_at": None, "approved_by": None})}
@@ -52,7 +51,7 @@ async def propose_design(study_id: str, engine: str = "auto", s: Session = Depen
     study = must_get(s, S.Study, study_id)
     if study.brief is None:
         raise HTTPException(409, "Add a brief first (POST /studies/{id}/brief)")
-    use_llm = llm_available()
+    use_llm = llm_allowed()
     eng = "llm" if engine == "llm" or (engine == "auto" and use_llm) else "rules"
     design, scenarios, plan, warnings, usage = await propose(study.brief, engine=eng, rounds=3, max_n=MAX_N,
                                                             use_llm=use_llm, measured=_measured_tokens(s))

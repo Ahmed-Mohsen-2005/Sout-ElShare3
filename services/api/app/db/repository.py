@@ -25,6 +25,7 @@ TABLE = {
     S.SocialEdge: M.SocialEdge, S.RunEvent: M.RunEvent, S.AnalysisResult: M.AnalysisResult,
     S.ScenarioResult: M.ScenarioResult, S.Benchmark: M.Benchmark, S.ValidationResult: M.ValidationResult,
     S.Report: M.Report, S.Workspace: M.Workspace, S.SavedAudience: M.SavedAudience,
+    S.AbuseReport: M.AbuseReport,
 }
 ATTR = {"metadata": "metadata_"}                 # schema field -> ORM attribute, where they differ
 VERSION_FIELDS = [f for f in S.RunVersions.model_fields if f not in ("seed", "repeats")]

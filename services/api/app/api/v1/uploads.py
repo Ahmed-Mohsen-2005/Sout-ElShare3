@@ -43,6 +43,9 @@ def sniff(data: bytes) -> str | None:
 
 @router.post("/uploads", response_model=S.Upload, status_code=201)
 async def upload(request: Request):
+    from .deps import org_settings
+    if not org_settings().allow_uploads:
+        raise HTTPException(403, "Your organisation does not allow uploads (organisation settings)")
     declared = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if declared not in SIGNATURES:
         raise HTTPException(415, f"Upload an image as image/png, image/jpeg or image/webp (got '{declared or 'none'}')")

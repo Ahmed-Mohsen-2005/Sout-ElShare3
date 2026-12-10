@@ -373,3 +373,51 @@ class SavedAudience(SavedAudienceCreate):
     organization_id: Id
     created_by: Optional[Id] = None
     created_at: datetime
+
+
+# ------------------------------------------------------------------ privacy (M1-23)
+class OrgSettings(Schema):
+    retention_days: Optional[int] = Field(None, ge=1, description="Runs older than this are purged; null keeps them")
+    allow_llm_agents: bool = Field(True, description="False: runs, briefs, design and council use rules only, so no "
+                                                     "study text is sent to an LLM provider")
+    allow_uploads: bool = True
+
+
+class OrgSettingsUpdate(Schema):
+    retention_days: Optional[int] = Field(None, ge=1)
+    allow_llm_agents: Optional[bool] = None
+    allow_uploads: Optional[bool] = None
+    clear_retention: bool = Field(False, description="True: keep runs forever (retention_days = null)")
+
+
+class PurgeResult(Schema):
+    retention_days: Optional[int]
+    cutoff: Optional[datetime]
+    runs_deleted: int
+
+
+class DeleteOrgData(Schema):
+    confirm: str = Field(description="Type the organisation's name exactly")
+
+
+class DeletionResult(Schema):
+    studies_deleted: int
+    runs_deleted: int
+    saved_audiences_deleted: int
+    kept: list[str]
+
+
+class AbuseReportCreate(Schema):
+    resource_type: Literal["study", "run", "report", "other"]
+    resource_id: Optional[Id] = None
+    reason: Literal["political_manipulation", "discrimination", "impersonation", "harmful_content",
+                    "privacy", "other"]
+    details: str = Field(min_length=5, max_length=4000)
+
+
+class AbuseReport(AbuseReportCreate):
+    id: Id
+    organization_id: Id
+    reporter_id: Id
+    status: Literal["open", "reviewed", "closed"] = "open"
+    created_at: datetime

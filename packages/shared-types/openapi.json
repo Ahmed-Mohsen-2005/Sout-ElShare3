@@ -422,6 +422,230 @@
         }
       }
     },
+    "/api/v1/organization/settings": {
+      "get": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Get Settings",
+        "operationId": "get_settings_api_v1_organization_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Update Settings",
+        "operationId": "update_settings_api_v1_organization_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/purge": {
+      "post": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Purge",
+        "description": "Apply your organisation's retention period now.",
+        "operationId": "purge_api_v1_privacy_purge_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgeResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/delete-organization-data": {
+      "post": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Delete Org Data",
+        "description": "Delete every study (with its runs, personas, reactions, reports and pipeline state) and saved audience of\nyour organisation. The organisation, its members and the audit log are kept.",
+        "operationId": "delete_org_data_api_v1_privacy_delete_organization_data_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrgData"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}": {
+      "delete": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Delete User",
+        "description": "Remove a member and their sessions. Audit events keep the user id (no name or email).",
+        "operationId": "delete_user_api_v1_users__user_id__delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/abuse-reports": {
+      "get": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Abuse Reports",
+        "operationId": "abuse_reports_api_v1_abuse_reports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AbuseReport"
+                  },
+                  "type": "array",
+                  "title": "Response Abuse Reports Api V1 Abuse Reports Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Report Abuse",
+        "operationId": "report_abuse_api_v1_abuse_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbuseReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/uploads": {
       "post": {
         "tags": [
@@ -2700,6 +2924,139 @@
   },
   "components": {
     "schemas": {
+      "AbuseReport": {
+        "properties": {
+          "resource_type": {
+            "type": "string",
+            "enum": [
+              "study",
+              "run",
+              "report",
+              "other"
+            ],
+            "title": "Resource Type"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "political_manipulation",
+              "discrimination",
+              "impersonation",
+              "harmful_content",
+              "privacy",
+              "other"
+            ],
+            "title": "Reason"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 5,
+            "title": "Details"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "reporter_id": {
+            "type": "string",
+            "title": "Reporter Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "reviewed",
+              "closed"
+            ],
+            "title": "Status",
+            "default": "open"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource_type",
+          "reason",
+          "details",
+          "id",
+          "organization_id",
+          "reporter_id",
+          "created_at"
+        ],
+        "title": "AbuseReport"
+      },
+      "AbuseReportCreate": {
+        "properties": {
+          "resource_type": {
+            "type": "string",
+            "enum": [
+              "study",
+              "run",
+              "report",
+              "other"
+            ],
+            "title": "Resource Type"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "political_manipulation",
+              "discrimination",
+              "impersonation",
+              "harmful_content",
+              "privacy",
+              "other"
+            ],
+            "title": "Reason"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 5,
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource_type",
+          "reason",
+          "details"
+        ],
+        "title": "AbuseReportCreate"
+      },
       "AgentReaction": {
         "additionalProperties": false,
         "properties": {
@@ -3856,6 +4213,53 @@
         ],
         "title": "DataSource"
       },
+      "DeleteOrgData": {
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "title": "Confirm",
+            "description": "Type the organisation's name exactly"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "confirm"
+        ],
+        "title": "DeleteOrgData"
+      },
+      "DeletionResult": {
+        "properties": {
+          "studies_deleted": {
+            "type": "integer",
+            "title": "Studies Deleted"
+          },
+          "runs_deleted": {
+            "type": "integer",
+            "title": "Runs Deleted"
+          },
+          "saved_audiences_deleted": {
+            "type": "integer",
+            "title": "Saved Audiences Deleted"
+          },
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kept"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "studies_deleted",
+          "runs_deleted",
+          "saved_audiences_deleted",
+          "kept"
+        ],
+        "title": "DeletionResult"
+      },
       "DesignProposal": {
         "properties": {
           "design": {
@@ -4823,6 +5227,84 @@
         ],
         "title": "OpinionState",
         "type": "object"
+      },
+      "OrgSettings": {
+        "properties": {
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days",
+            "description": "Runs older than this are purged; null keeps them"
+          },
+          "allow_llm_agents": {
+            "type": "boolean",
+            "title": "Allow Llm Agents",
+            "description": "False: runs, briefs, design and council use rules only, so no study text is sent to an LLM provider",
+            "default": true
+          },
+          "allow_uploads": {
+            "type": "boolean",
+            "title": "Allow Uploads",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrgSettings"
+      },
+      "OrgSettingsUpdate": {
+        "properties": {
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "allow_llm_agents": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Llm Agents"
+          },
+          "allow_uploads": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Uploads"
+          },
+          "clear_retention": {
+            "type": "boolean",
+            "title": "Clear Retention",
+            "description": "True: keep runs forever (retention_days = null)",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrgSettingsUpdate"
       },
       "Organization": {
         "properties": {
@@ -5878,6 +6360,45 @@
         ],
         "title": "ProvenancedValue",
         "description": "A value plus where it came from. Used for measures, assumptions and run data rows."
+      },
+      "PurgeResult": {
+        "properties": {
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "cutoff": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff"
+          },
+          "runs_deleted": {
+            "type": "integer",
+            "title": "Runs Deleted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "retention_days",
+          "cutoff",
+          "runs_deleted"
+        ],
+        "title": "PurgeResult"
       },
       "Recommendation": {
         "properties": {

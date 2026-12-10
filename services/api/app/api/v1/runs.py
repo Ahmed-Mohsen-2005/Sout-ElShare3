@@ -18,7 +18,7 @@ from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
 
 from . import runner
-from .deps import audit, database, must_get, new_id, now, session
+from .deps import audit, database, engine_for, llm_allowed, must_get, new_id, now, session
 from .studies import latest_audience, study_scenarios
 
 router = APIRouter(tags=["runs"])
@@ -98,6 +98,7 @@ async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCrea
     if not 1 <= len(scenarios) <= 6:
         raise HTTPException(409, "A run needs 1 to 6 scenarios")
     req = _legacy_request(study, audience, scenarios, body)
+    req.engine = engine_for(req.engine)  # organisation privacy setting (M1-23)
     engine = legacy.resolve_engine(req.engine)  # fail fast (400) when LLM credentials are missing
     repeats = req.repeats or (3 if engine == "rules" else 1)
     db = database()
@@ -270,11 +271,10 @@ async def council(run_id: str, s: Session = Depends(session)):
     """Adversarial Consumer Council: analytical lenses, strongest objections, failure conditions, contradictory
     evidence, unanswered questions and experiments that could disprove the proposition (blueprint 7.10)."""
     from services.orchestrator.council import convene
-    from services.simulation.simulate import llm_available
     run = must_get(s, S.SimulationRun, run_id)
     if run.status != "completed":
         raise HTTPException(409, f"Run is {run.status}; the council reviews completed runs")
-    return await convene(s, run_id, use_llm=llm_available())
+    return await convene(s, run_id, use_llm=llm_allowed())
 
 
 @router.get("/runs/{run_id}/next-test", response_model=S.NextTestProposal, tags=["optimizer"])
@@ -316,6 +316,7 @@ async def approve_next_test(run_id: str, body: S.NextTestApprove, background: Ba
         raise HTTPException(409, "A run takes at most 6 scenarios; remove one before adding this test")
     req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=run.seed,
                                                                   repeats=cand.repeats or 0, rounds=run.rounds))
+    req.engine = engine_for(req.engine)
     engine = legacy.resolve_engine(req.engine)
     repeats = req.repeats or (3 if engine == "rules" else 1)
     db = database()
