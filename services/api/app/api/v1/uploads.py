@@ -23,7 +23,7 @@ ID = re.compile(r"^up-[0-9a-f]{32}$")
 
 
 def upload_dir() -> Path:
-    d = Path(os.environ.get("SES_UPLOAD_DIR", ROOT / "state" / "uploads"))
+    d = Path(os.environ.get("SES_UPLOAD_DIR") or ("/tmp/uploads" if os.environ.get("VERCEL") else ROOT / "state" / "uploads"))
     d.mkdir(parents=True, exist_ok=True)
     return d
 

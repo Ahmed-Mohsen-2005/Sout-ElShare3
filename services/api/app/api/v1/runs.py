@@ -75,6 +75,21 @@ def _queue(db, request: dict, study_id, scenario_ids, sample_size, rounds, seed,
     return run.id
 
 
+def inline_runs() -> bool:
+    """Run inside the request instead of after it: on serverless hosts (Vercel) work after the response is not
+    guaranteed. SES_RUN_MODE=inline|background; default inline on Vercel, background elsewhere."""
+    import os
+    mode = os.environ.get("SES_RUN_MODE") or ("inline" if os.environ.get("VERCEL") else "background")
+    return mode == "inline"
+
+
+async def _dispatch(background, db, run_id):
+    if inline_runs():
+        await _run_in_background(db, run_id)
+    else:
+        background.add_task(_run_in_background, db, run_id)
+
+
 async def _run_in_background(db, run_id):
     try:
         await runner.start(db, run_id)
@@ -103,9 +118,10 @@ async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCrea
     repeats = req.repeats or (3 if engine == "rules" else 1)
     db = database()
     rid = _queue(db, req.model_dump(), study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
-    background.add_task(_run_in_background, db, rid)
     audit(s, "run.create", "run", rid, study_id=study_id, engine=engine)
-    s.commit()  # release the write lock before the background run writes (SQLite)
+    s.commit()  # release the write lock before the run writes (SQLite)
+    await _dispatch(background, db, rid)
+    s.expire_all()
     return must_get(s, S.SimulationRun, rid)
 
 
@@ -119,9 +135,10 @@ async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depen
     request = {**{k: v for k, v in row.request.items() if not k.startswith("_")}, "_retry_of": run_id}
     db = database()
     rid = _queue(db, request, old.study_id, old.scenario_ids, old.sample_size, old.rounds, old.seed, old.engine, old.repeats)
-    background.add_task(_run_in_background, db, rid)
     audit(s, "run.retry", "run", rid, retry_of=run_id)
-    s.commit()  # release the write lock before the background run writes (SQLite)
+    s.commit()  # release the write lock before the run writes (SQLite)
+    await _dispatch(background, db, rid)
+    s.expire_all()
     return must_get(s, S.SimulationRun, rid)
 
 
@@ -323,5 +340,5 @@ async def approve_next_test(run_id: str, body: S.NextTestApprove, background: Ba
     s.commit()  # the new scenario / audience must be visible to the runner's own session
     rid = _queue(db, {**req.model_dump(), "_next_test_of": run_id, "_candidate": cand.id, "_approved_by": body.approved_by},
                  run.study_id, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)
-    background.add_task(_run_in_background, db, rid)
+    await _dispatch(background, db, rid)
     return must_get(s, S.SimulationRun, rid)

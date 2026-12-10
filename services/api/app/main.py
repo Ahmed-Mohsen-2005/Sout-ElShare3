@@ -28,7 +28,7 @@ from services.trust.api import router as trust_router
 from services.simulation.simulate import LAMBDA, MAX_STEP, llm_available, run_variant
 
 ROOT = Path(__file__).resolve().parents[3]          # repo root
-DB = Path(os.environ.get("SES_DB", ROOT / "runs.sqlite"))
+DB = Path(os.environ.get("SES_DB") or ("/tmp/runs.sqlite" if os.environ.get("VERCEL") else ROOT / "runs.sqlite"))
 DEMO = ROOT / "services" / "api" / "demo_run.json"
 WEB = ROOT / "apps" / "web" / "out"            # Next.js static export (cd apps/web && npm ci && npm run build)
 LEGACY_DIST = ROOT / "apps" / "web-vite" / "dist"  # served only until M4 retires web-vite (issue #28)

@@ -17,7 +17,20 @@ ALEMBIC_INI = ROOT / "infrastructure" / "migrations" / "alembic.ini"
 
 
 def database_url() -> str:
-    return os.environ.get("SES_DATABASE_URL") or f"sqlite:///{ROOT / 'ses.sqlite'}"
+    """SES_DATABASE_URL; otherwise SQLite in the repo root, or in /tmp on Vercel (read-only code directory;
+    /tmp does not survive a cold start, so set SES_DATABASE_URL to PostgreSQL for a real deployment)."""
+    url = os.environ.get("SES_DATABASE_URL") or os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+    if url:
+        return normalize_url(url)
+    return "sqlite:////tmp/ses.sqlite" if os.environ.get("VERCEL") else f"sqlite:///{ROOT / 'ses.sqlite'}"
+
+
+def normalize_url(url: str) -> str:
+    """Hosted PostgreSQL (Neon, Vercel, Heroku-style) gives postgres:// or postgresql://; use the psycopg driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
 
 
 def make_engine(url: str | None = None) -> Engine:

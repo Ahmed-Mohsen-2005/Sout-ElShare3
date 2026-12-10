@@ -164,7 +164,8 @@ class SimulationRun(Base):
     data_provenance: Mapped[list[Any]] = mapped_column(Json)           # every data value used, with status and source
     population_check: Mapped[list[Any]] = mapped_column(Json)
     recommendations: Mapped[list[Any]] = mapped_column(Json)
-    legacy_run_id: Mapped[Optional[int]] = mapped_column(Integer)      # row in the legacy /api/runs store (report source)
+    legacy_run_id: Mapped[Optional[int]] = mapped_column(Integer)      # row in the legacy /api/runs store
+    payload: Mapped[Optional[dict[str, Any]]] = mapped_column(Json)    # full engine result: the report source (hosted)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
