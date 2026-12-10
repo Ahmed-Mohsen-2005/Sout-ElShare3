@@ -134,7 +134,9 @@ async def node_simulation(ctx: dict) -> dict:
         audience, scenarios = api.latest_audience(s, sid), api.study_scenarios(s, sid)
     for n in SIM_NODES:
         _mark(db, state, n, "running")
+    from services.api.app.api.v1.deps import engine_for
     req = _legacy_request(study, audience, scenarios, S.RunCreate(engine=body.engine, seed=body.seed))
+    req.engine = engine_for(req.engine)  # organisation privacy setting (M1-23)
     engine = legacy.resolve_engine(req.engine)
     repeats = req.repeats or (3 if engine == "rules" else 1)
     rid = _queue(db, req.model_dump(), sid, [x.id for x in scenarios], req.n, req.rounds, req.seed, engine, repeats)

@@ -3,6 +3,25 @@
 
 export const SCHEMA_VERSION = "1.0.0";
 
+export interface AbuseReport {
+  resource_type: "study" | "run" | "report" | "other";
+  resource_id?: string | null;
+  reason: "political_manipulation" | "discrimination" | "impersonation" | "harmful_content" | "privacy" | "other";
+  details: string;
+  id: string;
+  organization_id: string;
+  reporter_id: string;
+  status?: "open" | "reviewed" | "closed";
+  created_at: string;
+}
+
+export interface AbuseReportCreate {
+  resource_type: "study" | "run" | "report" | "other";
+  resource_id?: string | null;
+  reason: "political_manipulation" | "discrimination" | "impersonation" | "harmful_content" | "privacy" | "other";
+  details: string;
+}
+
 export interface AgentReaction {
   id: string;
   run_id: string;
@@ -232,6 +251,18 @@ export interface DataSource {
   status?: "published" | "derived" | "assumption" | "missing" | null;
 }
 
+export interface DeleteOrgData {
+  /** Type the organisation's name exactly */
+  confirm: string;
+}
+
+export interface DeletionResult {
+  studies_deleted: number;
+  runs_deleted: number;
+  saved_audiences_deleted: number;
+  kept: string[];
+}
+
 /** Study Designer output (M1-09). Not saved: edit, then POST /studies/{id}/design and /scenarios, then approve. */
 export interface DesignProposal {
   design: StudyDesign;
@@ -418,6 +449,22 @@ export interface OpinionState {
   /** Why the state changed (required when changed) */
   change_reason?: string | null;
   influenced_by?: string[];
+}
+
+export interface OrgSettings {
+  /** Runs older than this are purged; null keeps them */
+  retention_days?: number | null;
+  /** False: runs, briefs, design and council use rules only, so no study text is sent to an LLM provider */
+  allow_llm_agents?: boolean;
+  allow_uploads?: boolean;
+}
+
+export interface OrgSettingsUpdate {
+  retention_days?: number | null;
+  allow_llm_agents?: boolean | null;
+  allow_uploads?: boolean | null;
+  /** True: keep runs forever (retention_days = null) */
+  clear_retention?: boolean;
 }
 
 export interface Organization {
@@ -609,6 +656,12 @@ export interface ProvenancedValue {
   status: "published" | "derived" | "assumption" | "missing";
   method: string;
   source?: string | null;
+}
+
+export interface PurgeResult {
+  retention_days: number | null;
+  cutoff: string | null;
+  runs_deleted: number;
 }
 
 export interface Recommendation {

@@ -318,3 +318,26 @@ class PipelineStateRow(Base):
     study_id: Mapped[str] = mapped_column(String(255), ForeignKey("studies.id", ondelete="CASCADE"), primary_key=True)
     state: Mapped[dict[str, Any]] = mapped_column(Json)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class OrganizationSettings(Base):
+    """Organisation-level privacy controls (M1-23)."""
+    __tablename__ = "organization_settings"
+    organization_id: Mapped[str] = mapped_column(String(255), ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True)
+    retention_days: Mapped[Optional[int]] = mapped_column(Integer)
+    allow_llm_agents: Mapped[bool] = mapped_column(Boolean, default=True)
+    allow_uploads: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AbuseReport(Base):
+    __tablename__ = "abuse_reports"
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(255), index=True)
+    reporter_id: Mapped[str] = mapped_column(String(255))
+    resource_type: Mapped[str] = mapped_column(String(20))
+    resource_id: Mapped[Optional[str]] = mapped_column(String(255))
+    reason: Mapped[str] = mapped_column(String(40))
+    details: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

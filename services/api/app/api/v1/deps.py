@@ -168,3 +168,30 @@ def check_filters(f: S.AudienceFilters) -> list[str]:
         warnings.append("Sample selection is calibrated against national targets (HIECS, Arab Barometer), "
                         "also for a single governorate; governorate-level targets are not loaded.")
     return warnings
+
+
+# ------------------------------------------------------------------ organisation privacy controls (M1-23)
+def org_settings(s=None) -> S.OrgSettings:
+    def read(sess):
+        row = sess.get(M.OrganizationSettings, actor().organization_id)
+        return S.OrgSettings() if row is None else S.OrgSettings(
+            retention_days=row.retention_days, allow_llm_agents=row.allow_llm_agents, allow_uploads=row.allow_uploads)
+    if s is not None:
+        return read(s)
+    with database().session() as sess:
+        return read(sess)
+
+
+def llm_allowed() -> bool:
+    """LLM credentials exist and the caller's organisation allows sending study text to an LLM provider."""
+    from services.simulation.simulate import llm_available
+    return llm_available() and org_settings().allow_llm_agents
+
+
+def engine_for(requested: str) -> str:
+    """The run engine the organisation permits: with LLM agents off, 'auto' becomes 'rules' and 'llm' is refused."""
+    if org_settings().allow_llm_agents:
+        return requested
+    if requested == "llm":
+        raise HTTPException(403, "Your organisation does not allow LLM agents (organisation settings)")
+    return "rules"

@@ -99,6 +99,8 @@ MEDIA = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 def download_report(report_id: str, format: str = "html", s: Session = Depends(session)):
     """html: the 15-section report. xlsx / pptx: workbook and slides built from the run's stored results (M1-13)."""
     report = must_get(s, S.Report, report_id)
+    if format in ("html", "xlsx", "pptx"):
+        audit(s, "report.download", "report", report_id, format=format)  # exports are audited (blueprint 11.3)
     if format == "html":
         return HTMLResponse(_report_html(s, report.run_id))
     if format in MEDIA:
