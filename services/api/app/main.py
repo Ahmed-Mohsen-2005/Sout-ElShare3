@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from services.api.app.api.v1 import router as v1_router
+from services.api.app.security import install as install_security
 from services.analytics.analysis import DEFAULT_CONVERSION, confidence, recommend, stability, summarize
 from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
 from services.population.personas import build_population, population_check
@@ -34,7 +35,8 @@ MAX_N = int(os.environ.get("SES_MAX_AGENTS", "1000"))
 APP_VERSION = "0.2.0"
 
 app = FastAPI(title="Sout El Share3")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+install_security(app)  # CORS from SES_CORS_ORIGINS, body limit, rate limits, security headers (M1-19)
+app.include_router(v1_router)  # /api/v1 (M1-04); registered before the SPA catch-all route at the end
 
 # M2 owns these routers; they are defined in services/population/ and services/trust/ and only
 # mounted here. See the PR note on cross-folder changes.
@@ -168,8 +170,13 @@ BRIEF_TEMPLATE = "Extract a price-test brief for a simulated Egyptian consumer p
 @app.post("/api/brief")
 async def parse_brief(b: BriefText):
     """Brief agent: free text (Arabic/English/Franco) -> structured offer. Regex fallback without a key."""
+    from services.orchestrator.guardrails import blocked_detail, rule_screen, decide
+    g = decide(rule_screen(b.text))
+    if g.decision == "block":
+        raise HTTPException(422, blocked_detail(g))
     out = regex_brief(b.text)
     out["parsed_by"] = "regex"
+    out["guardrail"] = g.model_dump(mode="json")
     if llm_available():
         try:
             gov_keys = [NATIONAL] + list(GOVS)
@@ -202,8 +209,33 @@ async def parse_brief(b: BriefText):
 
 
 # ---------------------------------------------------------------- study
+def engine_versions(engine: str, seed: int, repeats: int) -> dict:
+    """Versions of the code that produce a run (blueprint 14.2); stored with every run."""
+    return {"app": APP_VERSION, "persona_schema": "1", "behavioral_model": "rules-utility-1" if engine == "rules" else "llm-1",
+            "social_model": "fj-anchor-0.4-step1", "confidence_rubric": "v1", "seed": seed, "repeats": repeats}
+
+
+def resolve_engine(requested: str) -> str:
+    engine = "llm" if (requested == "llm" or (requested == "auto" and llm_available())) else "rules"
+    if engine == "llm" and not llm_available():
+        raise HTTPException(400, "No Claude credentials set; use engine=rules")
+    return engine
+
+
 @app.post("/api/study")
 async def study(s: Study):
+    return await execute_study(s)
+
+
+async def execute_study(s: Study, progress=None) -> dict:
+    """Run a study and store it in the legacy run table. `progress(event: dict)` is called as work completes:
+    {"type": "population_built"} and {"type": "variant_completed", "scenario_index", "repeat", "rounds"}; it is
+    also passed to the engine (run_variant), which may report finer progress."""
+    emit = progress or (lambda event: None)
+    from services.orchestrator.guardrails import blocked_detail, decide, rule_screen
+    g = decide(rule_screen(" ".join([s.product, s.business_question, s.notes, *(x.message for x in s.scenarios)])))
+    if g.decision == "block":
+        raise HTTPException(422, blocked_detail(g))
     if s.governorate != NATIONAL and s.governorate not in GOVS:
         raise HTTPException(400, f"Unknown governorate '{s.governorate}'")
     if s.category not in CATS:
@@ -212,14 +244,13 @@ async def study(s: Study):
         raise HTTPException(400, f"Sample size above {MAX_N}; raise SES_MAX_AGENTS to allow it")
     if s.price_a < 0 or s.price_b < 0:
         raise HTTPException(400, "Prices must be zero or more")
-    engine = "llm" if (s.engine == "llm" or (s.engine == "auto" and llm_available())) else "rules"
-    if engine == "llm" and not llm_available():
-        raise HTTPException(400, "No Claude credentials set; use engine=rules")
+    engine = resolve_engine(s.engine)
     t0 = time.time()
     scen = s.scenarios or [Scenario(name=f"A: {s.price_a:g} EGP", price=s.price_a), Scenario(name=f"B: {s.price_b:g} EGP", price=s.price_b)]
     if not 1 <= len(scen) <= 6:
         raise HTTPException(400, "Use 1 to 6 scenarios")
     people = build_population(n=s.n, governorate=s.governorate, area=s.area, category=s.category, seed=s.seed)
+    emit({"type": "population_built", "n": len(people)})
     scale = max([x.price for x in scen] + [1])
     base = {"product": s.product, "category": s.category, "category_label": CATS[s.category]["label"],
             "city": _place_label(s), "unit": s.unit, "purchases_per_month": s.purchases_per_month if s.unit == "per_purchase" else 1,
@@ -239,10 +270,14 @@ async def study(s: Study):
         briefs.append(b)
     repeats = s.repeats or (3 if engine == "rules" else 1)
     # same population and same seed across scenarios: only the scenario variables change (blueprint 10.3)
+    async def one(i, b, k):
+        v = await run_variant(people, b, s.rounds, engine, seed=s.seed + k, progress=progress)
+        emit({"type": "variant_completed", "scenario_index": i, "repeat": k, "rounds": v["rounds"], "people": people})
+        return v
+
     try:
-        main_runs = await asyncio.gather(*[run_variant(people, b, s.rounds, engine, seed=s.seed) for b in briefs])
-        extra = await asyncio.gather(*[run_variant(people, b, s.rounds, engine, seed=s.seed + k)
-                                       for k in range(1, repeats) for b in briefs]) if repeats > 1 else []
+        main_runs = await asyncio.gather(*[one(i, b, 0) for i, b in enumerate(briefs)])
+        extra = await asyncio.gather(*[one(i, b, k) for k in range(1, repeats) for i, b in enumerate(briefs)]) if repeats > 1 else []
     except RuntimeError as e:
         raise HTTPException(502, str(e))
     variants = []
@@ -263,8 +298,7 @@ async def study(s: Study):
         "llm_fallbacks": sum(v["llm_fallbacks"] for v in main_runs + list(extra)),
         "llm_first_error": next((v["llm_first_error"] for v in main_runs if v["llm_first_error"]), None),
         "model": os.environ.get("SES_MODEL", "claude-haiku-5-5") if engine == "llm" else None,
-        "versions": {"app": APP_VERSION, "persona_schema": "1", "behavioral_model": "rules-utility-1" if engine == "rules" else "llm-1",
-                     "social_model": "fj-anchor-0.4-step1", "confidence_rubric": "v1", "seed": s.seed, "repeats": repeats},
+        "versions": engine_versions(engine, s.seed, repeats),
     }
     gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
     prices = " vs ".join(f"{b['price']:g}" for b in briefs)

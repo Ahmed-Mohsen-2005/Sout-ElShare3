@@ -1,0 +1,67 @@
+"""Engine, sessions and migrations. SES_DATABASE_URL picks the database; default is SQLite in the repo root
+(laptop demo). PostgreSQL in docker-compose uses e.g. postgresql+psycopg://ses:ses@db/ses (M1-01).
+
+The schema is created only by Alembic migrations (infrastructure/migrations), never by create_all, so the
+laptop and the server always have the same tables.
+"""
+import os
+from contextlib import contextmanager
+from pathlib import Path
+
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+ROOT = Path(__file__).resolve().parents[4]
+ALEMBIC_INI = ROOT / "infrastructure" / "migrations" / "alembic.ini"
+
+
+def database_url() -> str:
+    return os.environ.get("SES_DATABASE_URL") or f"sqlite:///{ROOT / 'ses.sqlite'}"
+
+
+def make_engine(url: str | None = None) -> Engine:
+    url = url or database_url()
+    engine = create_engine(url)
+    if url.startswith("sqlite"):
+        @event.listens_for(engine, "connect")
+        def _sqlite_fk(dbapi_conn, _):  # SQLite ignores foreign keys unless asked
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+    return engine
+
+
+def alembic_config(url: str | None = None):
+    from alembic.config import Config
+    cfg = Config(str(ALEMBIC_INI))
+    cfg.set_main_option("script_location", str(ALEMBIC_INI.parent))
+    cfg.set_main_option("sqlalchemy.url", url or database_url())
+    return cfg
+
+
+def migrate(url: str | None = None, revision: str = "head"):
+    """Bring the database to `revision` (default: latest)."""
+    from alembic import command
+    command.upgrade(alembic_config(url), revision)
+
+
+class Database:
+    def __init__(self, url: str | None = None):
+        self.url = url or database_url()
+        self.engine = make_engine(self.url)
+        self.sessions = sessionmaker(self.engine, expire_on_commit=False)
+
+    def migrate(self):
+        migrate(self.url)
+        return self
+
+    @contextmanager
+    def session(self) -> Session:
+        s = self.sessions()
+        try:
+            yield s
+            s.commit()
+        except Exception:
+            s.rollback()
+            raise
+        finally:
+            s.close()

@@ -1,0 +1,39 @@
+"""Orchestrator endpoints (task M1-07): one call from brief to the approval gate, one call from approval to report."""
+from fastapi import APIRouter, BackgroundTasks, HTTPException
+
+from services.api.app import schemas as S
+from services.orchestrator import pipeline
+from services.simulation.simulate import llm_available
+
+from .deps import MAX_N, database
+
+router = APIRouter(tags=["orchestrator"])
+
+
+@router.post("/pipeline", response_model=S.PipelineState, status_code=201)
+async def start_pipeline(body: S.PipelineStart):
+    """Create a study from a free-text idea and run brief and study design, then stop at the approval gate.
+    The proposed design, scenarios and audience are saved for the user to review and edit."""
+    return await pipeline.start(database(), body.text, body.title, use_llm=llm_available(), max_n=MAX_N)
+
+
+@router.get("/pipeline/{study_id}", response_model=S.PipelineState)
+def get_pipeline(study_id: str):
+    state = pipeline.load_state(database(), study_id)
+    if state is None:
+        raise HTTPException(404, f"No pipeline for study '{study_id}'")
+    return state
+
+
+async def _resume(db, study_id, body):
+    await pipeline.resume(db, study_id, body)
+
+
+@router.post("/pipeline/{study_id}/resume", response_model=S.PipelineState, status_code=202)
+async def resume_pipeline(study_id: str, background: BackgroundTasks, body: S.PipelineResume = S.PipelineResume()):
+    """After approval: simulate, analyse, run trust checks and build the report. Poll GET /pipeline/{id}
+    (or follow the run's SSE events) while it runs."""
+    db = database()
+    state = pipeline.check_resumable(db, study_id)
+    background.add_task(_resume, db, study_id, body)
+    return state

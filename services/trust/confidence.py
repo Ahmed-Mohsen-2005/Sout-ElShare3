@@ -108,10 +108,15 @@ def for_scenario(summary: dict, stability: dict, n: int, category_status: str, e
             "the audience is a thin slice of the population, so its numbers are indicative only")),
     ]
     points = sum(c["ok"] for _, c in checks)
-    if message_untested:
+    # Either the caller knows the wording was not tested, or the summary says the creative
+    # assessment did not run (the scenario engine sets message_assessed).
+    if message_untested or summary.get("message_assessed") is False:
         points -= 2
         checks.append(("message_untested", {"ok": False,
-                       "reason": "- the rules engine does not read ad messages; run with LLM agents to test wording"}))
+                       "reason": "- the ad message is not scored by the behaviour model: the rules "
+                                 "engine does not read ad messages and LLM agents only word the "
+                                 "reactions, so results ignore the wording until a creative "
+                                 "assessment runs"}))
     cap = ceiling(evaluation, sampling_method)
     label = _label(max(points, 0), 8, cap["cap"])
     return {

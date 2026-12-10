@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play, RotateCcw, SkipForward, StepForward } from "lucide-react";
 import type { Decision, Reaction, Run } from "@ses/api-client";
-import { Btn, Card, Prov, DEC_AR, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
+import { Btn, Card, Prov, DEC_AR, DEC_TEXT, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
 import { personaMap } from "@/lib/derive";
 
@@ -14,6 +14,12 @@ function objectionLabels(run: Run) {
   run.variants.forEach((v) => v.summary.objections.forEach((o) => (m[o.key] = o.label)));
   return m;
 }
+
+const TILE: Record<Decision, { bg: string; border: string }> = {
+  interested: { bg: "#e9f6ef", border: "#a8dcc0" },
+  maybe: { bg: "#f5f5f5", border: "#d6d6d6" },
+  no: { bg: "#fdecec", border: "#f4b9bb" },
+};
 
 export default function ControlRoom() {
   const q = useRun();
@@ -93,7 +99,7 @@ function Room({ run }: { run: Run }) {
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3">
+      <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel p-3 shadow-card">
         <Btn variant="ghost" onClick={() => setPlaying((p) => !p)} disabled={pos >= total && !playing}>
           {playing ? <><Pause size={14} /> Pause</> : <><Play size={14} /> {pos === 0 ? "Start" : "Resume"}</>}
         </Btn>
@@ -122,7 +128,7 @@ function Room({ run }: { run: Run }) {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-3">
-          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0043ce" />
+          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0062d1" />
           <Metric label="Stated intent (would buy, ≥ 4/5)" value={metrics.intent} color={DEC_COLOR.interested} />
           <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#b28600" />
           <Card title="Interested share by round">
@@ -141,16 +147,17 @@ function Room({ run }: { run: Run }) {
 
         <Card className="lg:col-span-5" title={<>Agents <span className="font-normal text-muted">· click one</span></>}
           right={<Legend />}>
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(n * 1.6))}, minmax(0, 1fr))` }}>
+          <div className="flex flex-wrap gap-2">
             {ids.map((id) => {
               const r = state[id];
               const justNow = cur && cur.agent_id === id && pos > 0;
               return (
                 <button key={id} onClick={() => setSel(id)} title={`${people[id]?.name} (${id})`}
-                  className={`relative aspect-square rounded-md border text-[9px] transition ${sel === id ? "ring-2 ring-ink" : ""}`}
-                  style={{ background: r ? DEC_COLOR[r.decision] : "#f4f4f4", borderColor: r ? "transparent" : "#e0e0e0", color: "white" }}>
-                  {justNow && <motion.span layoutId="pulse" className="absolute inset-0 rounded-md ring-4 ring-accent" />}
-                  {people[id]?.urban ? "" : "·"}
+                  aria-label={`${people[id]?.name ?? id}: ${r ? r.decision : "waiting"}`}
+                  className={`relative grid h-7 w-7 place-items-center rounded-full border transition-colors duration-300 ${sel === id ? "ring-2 ring-ink ring-offset-2" : ""}`}
+                  style={{ background: r ? TILE[r.decision].bg : "#fafafa", borderColor: r ? TILE[r.decision].border : "#e5e5e5" }}>
+                  <span aria-hidden className="h-2.5 w-2.5 rounded-full transition-colors duration-300" style={{ background: r ? DEC_COLOR[r.decision] : "#e5e5e5" }} />
+                  {justNow && <motion.span layoutId="pulse" className="absolute -inset-1 rounded-full ring-2 ring-brand" />}
                 </button>
               );
             })}
@@ -165,10 +172,10 @@ function Room({ run }: { run: Run }) {
                 const p = people[e.agent_id];
                 return (
                   <motion.div key={`${e.idx}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-                    className="rounded-lg border border-line p-2.5" onClick={() => setSel(e.agent_id)}>
+                    className="cursor-pointer rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-strong" onClick={() => setSel(e.agent_id)}>
                     <div className="flex items-center justify-between text-[11px] text-muted">
                       <span><b className="text-ink ar">{p?.name}</b> · {p?.age} · {p?.urban ? "urban" : "rural"} · R{e.round}</span>
-                      <span className="ar rounded px-1.5 text-white" style={{ background: DEC_COLOR[e.decision] }}>{DEC_AR[e.decision]}</span>
+                      <span className="ar rounded-full px-2 text-[11px] font-medium" style={{ background: TILE[e.decision].bg, color: DEC_TEXT[e.decision] }}>{DEC_AR[e.decision]}</span>
                     </div>
                     <p dir="rtl" className="ar mt-1 text-sm leading-relaxed">{e.reason}</p>
                     {e.influenced_by.length > 0 && (
@@ -206,10 +213,10 @@ function Room({ run }: { run: Run }) {
 
 function Metric({ label, value, color }: { label: string; value: number | null; color: string }) {
   return (
-    <div className="rounded-md border border-line bg-panel p-4">
-      <div className="flex justify-between text-xs text-muted"><span>{label}</span><Prov status="derived" /></div>
-      <div className="num mt-1.5 text-[28px] font-medium leading-none" style={{ color }}>{value ?? "—"}{value !== null && "%"}</div>
-      <div className="mt-2 h-1.5 rounded bg-line"><motion.div className="h-full rounded" style={{ background: color }} animate={{ width: `${value ?? 0}%` }} /></div>
+    <div className="rounded-lg border border-line bg-panel px-5 py-4 shadow-card">
+      <div className="flex justify-between gap-2 text-[13px] font-medium text-muted"><span>{label}</span><Prov status="derived" /></div>
+      <div className="num mt-2.5 text-[30px] font-semibold leading-none tracking-[-0.03em]">{value ?? "—"}{value !== null && "%"}</div>
+      <div className="mt-3 h-1.5 rounded-full bg-subtle"><motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${value ?? 0}%` }} /></div>
     </div>
   );
 }
@@ -218,7 +225,7 @@ function Legend() {
   return (
     <div className="flex gap-2 text-[11px]">
       {(["interested", "maybe", "no"] as Decision[]).map((d) => (
-        <span key={d} className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: DEC_COLOR[d] }} />{d}</span>
+        <span key={d} className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{d}</span>
       ))}
     </div>
   );
@@ -241,7 +248,7 @@ export function AgentPanel({ run, vi, id, upTo, onClose }: { run: Run; vi: numbe
       <ol className="mt-2 space-y-1.5">
         {hist.map((r) => (
           <li key={r.round} className="text-sm">
-            <span className="me-2 rounded px-1.5 text-[11px] text-white" style={{ background: DEC_COLOR[r.decision] }}>R{r.round} {r.decision}</span>
+            <span className="me-2 rounded-full px-2 text-[11px] font-medium" style={{ background: TILE[r.decision].bg, color: DEC_TEXT[r.decision] }}>R{r.round} {r.decision}</span>
             <span className="text-xs text-muted">intent {r.intent}/5 · WTP {r.wtp_egp} EGP</span>
             <p dir="rtl" className="ar text-sm">{r.reason}</p>
             {r.influenced_by.length > 0 && <p className="text-[11px] text-brand">← {r.influenced_by.map((i) => run.personas.find((x) => x.id === i)?.name ?? i).join("، ")}</p>}

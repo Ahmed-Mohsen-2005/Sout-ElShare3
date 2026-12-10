@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Persona, Run } from "@ses/api-client";
-import { Card, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
+import { Badge, Card, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
 
 export default function PopulationPage() {
@@ -59,11 +59,11 @@ function Pop({ run }: { run: Run }) {
             <Card key={d.key} title={<>{d.label} <Prov status="derived" source="count of sampled synthetic agents" /></>}>
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={dist(d)} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                  <CartesianGrid stroke="#e0e0e0" vertical={false} />
+                  <CartesianGrid stroke="#f0f0f0" vertical={false} />
                   <XAxis dataKey="k" tick={{ fontSize: 10 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
                   <Tooltip formatter={(v) => [`${v} agents`, d.label]} />
-                  <Bar dataKey="n" fill="#0043ce" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="n" fill="#6e8fd6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Card>
@@ -88,17 +88,33 @@ function Pop({ run }: { run: Run }) {
             </div>
           </Card>
           {sel && (
-            <Card title={<span className="ar">{sel.name} <span className="text-xs font-normal text-muted">({sel.id}, synthetic persona)</span></span>}>
-              <p className="ar text-sm" dir="rtl">{sel.place} · {sel.occupation} · أسرة {sel.hh_size} أفراد</p>
-              <table className="mt-2 w-full text-sm"><tbody>
+            <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-card">
+              <div className="flex items-start gap-4 border-b border-line bg-gradient-to-b from-subtle to-panel p-5">
+                <span aria-hidden className="ar grid h-14 w-14 shrink-0 place-items-center rounded-full border border-line bg-panel text-[22px] font-semibold text-muted shadow-card">{sel.name.slice(0, 1)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="ar text-[18px] font-semibold">{sel.name}</h2>
+                    <Badge tone="violet">Simulated persona</Badge>
+                  </div>
+                  <p className="ar mt-0.5 text-[13px] text-muted" dir="rtl">{sel.place} · {sel.occupation}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {[`${sel.age} yrs`, sel.gender, sel.urban ? "urban" : "rural", `spending Q${sel.quintile}`, `household of ${sel.hh_size}`, sel.internet ? (sel.online_daily ? "online daily" : "uses internet") : "no internet"].map((x) => (
+                      <span key={x} className="rounded-md bg-subtle px-2 py-0.5 text-[12px] text-muted ring-1 ring-inset ring-line">{x}</span>
+                    ))}
+                  </div>
+                </div>
+                <span className="mono shrink-0 text-[11.5px] text-faint">{sel.id}</span>
+              </div>
+              <dl className="grid grid-cols-2 gap-px bg-line">
                 {sel.facts.map((f) => (
-                  <tr key={f.key} className="border-b border-line align-top last:border-0" title={f.source}>
-                    <td className="ar py-1 pe-2 text-xs text-muted">{f.label}</td>
-                    <td className="ar pe-2">{f.value}</td>
-                    <td><Prov status={f.status} source={f.source} /></td>
-                  </tr>))}
-              </tbody></table>
-            </Card>
+                  <div key={f.key} className="bg-panel px-4 py-3" title={f.source}>
+                    <dt className="ar flex items-center justify-between gap-2 text-[12px] text-faint">{f.label}<Prov status={f.status} source={f.source} compact /></dt>
+                    <dd className="ar mt-0.5 text-[13.5px]">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="border-t border-line px-5 py-3 text-[11.5px] text-faint">Built from published survey aggregates with a synthetic name. Not a real person and not an interview.</p>
+            </section>
           )}
           <Card title="Data sources and vintage">
             <ul className="space-y-1 text-xs">

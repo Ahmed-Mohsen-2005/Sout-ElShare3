@@ -1,62 +1,87 @@
 @import "tailwindcss";
 
-/* Neutrals and data colours follow IBM Carbon (carbondesignsystem.com, data-visualization/color-palettes). */
+/*
+ * Neutrals follow Vercel's Geist scale (vercel.com/geist/colors): one page grey for the app chrome,
+ * white for the working surface, solid grey borders drawn once, translucent shadows only.
+ * Data colours come from the Radix and Carbon scales; one accent (blue) for actions.
+ */
 :root {
   color-scheme: light;
-  --bg: #f4f4f4;
+  --bg: #fafafa;
   --panel: #ffffff;
-  --ink: #161616;
-  --muted: #525252;
-  --faint: #8d8d8d;
-  --line: #e0e0e0;
-  --line-strong: #c6c6c6;
-  --brand: #0043ce;
-  --accent: #b28600;
-  --yes: #198038;
-  --maybe: #b28600;
-  --no: #da1e28;
-  --sim: #6929c4;
+  --subtle: #f5f5f5;
+  --ink: #171717;
+  --muted: #5f5f5f;
+  --faint: #8f8f8f;
+  --line: #ebebeb;
+  --line-strong: #d6d6d6;
+  --brand: #0062d1;
+  --brand-soft: #eaf2fd;
+  --accent: #a35200;
+  --yes: #18794e;
+  --maybe: #8f8f8f;
+  --no: #ce2c31;
+  --sim: #6e56cf;
+  --sim-soft: #f3f0fd;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0);
+  --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
   --color-yes: var(--yes);
   --color-maybe: var(--maybe);
   --color-no: var(--no);
   --color-sim: var(--sim);
-  --font-sans: var(--font-plex), var(--font-plex-ar), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
-  --radius-xl: 4px;
-  --radius-lg: 4px;
-  --radius-md: 3px;
+  --color-sim-soft: var(--sim-soft);
+  --font-sans: var(--font-geist), var(--font-plex-ar), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-xl: 12px;
+  --radius-lg: 10px;
+  --radius-md: 6px;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
+html, body { background: var(--bg); }
 body {
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
 }
 
-/* Arabic: script-designed face, taller line height, never letter-spaced (W3C alreq; Arabic UI type guides). */
-.ar, [dir="rtl"] body {
-  font-family: var(--font-plex-ar), var(--font-plex), sans-serif;
+h1, h2, h3 { letter-spacing: -0.011em; }
+h1 { letter-spacing: -0.022em; }
+
+/* Arabic: a face drawn for Arabic, taller lines, never letter-spaced (W3C alreq; Arabic UI type guides). */
+.ar, [dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 {
+  font-family: var(--font-plex-ar), var(--font-geist), sans-serif;
   letter-spacing: 0;
 }
-.ar { line-height: 1.75; font-size: 1.04em; }
+.ar { line-height: 1.75; }
 
-.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--brand-soft); }
+
+table { font-variant-numeric: tabular-nums; }
 
 .react-flow__attribution { display: none; }
+
+/* In Arabic mode, let each English-only paragraph take its own direction so punctuation stays put. */
+[dir="rtl"] :is(p, li, td, th, h1, h2, h3, dd, dt, label, option) { unicode-bidi: plaintext; }
