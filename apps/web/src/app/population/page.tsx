@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { Persona, Run } from "@ses/api-client";
 import { Badge, Card, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
+import { AudienceCompare } from "@/components/AudienceCompare";
 
 export default function PopulationPage() {
   const q = useRun();
@@ -12,6 +13,7 @@ export default function PopulationPage() {
 }
 
 const DIMS: { key: string; label: string; of: (p: Persona) => string }[] = [
+  { key: "gov", label: "Governorate", of: (p) => p.gov_name },
   { key: "area", label: "Area", of: (p) => (p.urban ? "Urban" : "Rural") },
   { key: "gender", label: "Gender", of: (p) => p.gender },
   { key: "age", label: "Age", of: (p) => (p.age < 30 ? "18–29" : p.age < 45 ? "30–44" : p.age < 60 ? "45–59" : "60+") },
@@ -51,7 +53,7 @@ function Pop({ run }: { run: Run }) {
           <span className="text-sm">{nFiltered} of {run.personas.length} agents</span>
           {nFiltered < 10 && nFiltered > 0 && <span className="border-s-2 border-no ps-2 text-xs text-no">Precision warning: under 10 agents, do not read results for this segment.</span>}
         </div>
-        <p className="mt-2 text-[11px] text-muted">Counts are unweighted agent counts. Agents are drawn in proportion to Census 2017 population and urban share, so no extra weights are applied here; weighted segment totals come with M2-08.</p>
+        <p className="mt-2 text-[11px] text-muted">Counts are unweighted agent counts. Agents are drawn in proportion to Census 2017 population and urban share, so no extra weights are applied here. No survey weights are available yet (calibrated-aggregate fallback until licensed microdata), so weighted and unweighted counts are equal. HIECS publishes six regional strata, not 27 governorates: governorate rows inherit their region&apos;s spending.</p>
       </Card>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="grid gap-4 md:grid-cols-2 lg:col-span-7">
@@ -123,6 +125,7 @@ function Pop({ run }: { run: Run }) {
           </Card>
         </div>
       </div>
+      <AudienceCompare />
     </>
   );
 }
