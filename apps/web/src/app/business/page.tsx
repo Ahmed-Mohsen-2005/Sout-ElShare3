@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Run } from "@ses/api-client";
-import { Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
+import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
 import { useRun } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
@@ -86,9 +86,9 @@ function BI({ run }: { run: Run }) {
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-5">
-        <Stat label="Interest" value={s.measures.interest_pct.value} unit="%" status="derived" method={s.measures.interest_pct.method} />
-        <Stat label="Stated intent" value={s.measures.stated_intent_pct.value} unit="%" status="derived" method={s.measures.stated_intent_pct.method} hint={`95% CI ${s.interested_ci[0]}–${s.interested_ci[1]}%`} />
-        <Stat label="Modelled conversion" value={s.measures.modelled_conversion_pct.value} unit="%" status="assumption" method={s.measures.modelled_conversion_pct.method} />
+        <Stat tint="blue" label="Interest" value={s.measures.interest_pct.value} unit="%" status="derived" method={s.measures.interest_pct.method} />
+        <Stat tint="violet" label="Stated intent" value={s.measures.stated_intent_pct.value} unit="%" status="derived" method={s.measures.stated_intent_pct.method} hint={`95% CI ${s.interested_ci[0]}–${s.interested_ci[1]}%`} />
+        <Stat tint="green" label="Modelled conversion" value={s.measures.modelled_conversion_pct.value} unit="%" status="assumption" method={s.measures.modelled_conversion_pct.method} />
         <Stat label="Median WTP" value={s.median_wtp} unit=" EGP" status="derived" method="median willingness to pay of simulated agents, final round" hint={`price ${price} EGP`} />
         <Stat label="Confidence" value={<span className="capitalize">{s.confidence.label}</span>} status="derived" method={s.confidence.reasons.join("\n")} hint={`rubric ${s.confidence.rubric}`} />
       </div>
@@ -96,18 +96,26 @@ function BI({ run }: { run: Run }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-5" title="Scenario ranking"
           right={<span className="text-[11px] text-muted">revenue proxy = intent × price, per person reached</span>}>
-          <table className="w-full text-sm">
-            <thead><tr className="text-xs text-muted"><th className="text-start">#</th><th className="text-start">Scenario</th><th className="text-end">Intent</th><th className="text-end">Proxy</th><th className="text-end">Conf.</th></tr></thead>
-            <tbody>{ranking.map((r, k) => (
-              <tr key={r.i} className={`border-t border-line ${r.i === vi ? "bg-bg" : ""}`}>
-                <td className="py-1.5">{k + 1}</td>
-                <td><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: SCEN_COLORS[r.i] }} />{r.name}</td>
-                <td className="text-end tabular-nums">{r.intent}%</td>
-                <td className="text-end tabular-nums">{r.proxy} EGP</td>
-                <td className="text-end capitalize">{r.conf}</td>
-              </tr>))}
-            </tbody>
-          </table>
+          <ol className="space-y-4">
+            {ranking.map((r, k) => {
+              const top = Math.max(...ranking.map((x) => x.intent), 1);
+              return (
+                <li key={r.i}>
+                  <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="num w-4 text-[12px] text-faint">{k + 1}</span>
+                      <span className={`truncate ${k === 0 ? "font-semibold" : ""}`}>{r.name}</span>
+                      {r.i === vi && <Badge tone="blue">selected</Badge>}
+                    </span>
+                    <span className="num shrink-0"><b className="font-semibold">{r.intent}%</b> <span className="text-[12px] text-faint">· {r.proxy} EGP · {r.conf}</span></span>
+                  </div>
+                  <div className="ms-6 mt-1.5 h-2 rounded-full bg-subtle">
+                    <div className="h-full rounded-full" style={{ width: `${(100 * r.intent) / top}%`, background: k === 0 ? "#0062d1" : "#c9d7f2" }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </Card>
         <Card className="lg:col-span-7" title={<>Price response <Prov status="derived" /></>}>
           <PriceResponse run={run} only={vi} />
@@ -118,11 +126,11 @@ function BI({ run }: { run: Run }) {
             {Object.keys(s.segments).map((k) => <option key={k}>{k}</option>)}</select>}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={s.segments[segKey]} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-              <CartesianGrid stroke="#e0e0e0" vertical={false} />
+              <CartesianGrid stroke="#f0f0f0" vertical={false} />
               <XAxis dataKey="segment" tick={{ fontSize: 11 }} />
               <YAxis unit="%" tick={{ fontSize: 11 }} />
               <Tooltip formatter={(val, _n, p) => [`${val}% (n=${(p.payload as { n: number }).n})`, "would buy"]} />
-              <Bar dataKey="interested_pct" fill="#0043ce" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="interested_pct" fill="#6e8fd6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           <p className="text-[11px] text-muted">Small segments (n &lt; 10) are noisy: {s.segments[segKey].filter((r) => r.n < 10).map((r) => `${r.segment} n=${r.n}`).join(", ") || "none here"}.</p>
@@ -130,7 +138,7 @@ function BI({ run }: { run: Run }) {
         <Card className="lg:col-span-6" title={<>WTP distribution, final round <Prov status="derived" /></>}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={wtp} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-              <CartesianGrid stroke="#e0e0e0" vertical={false} />
+              <CartesianGrid stroke="#f0f0f0" vertical={false} />
               <XAxis dataKey="bin" tick={{ fontSize: 10 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(val) => [`${val} agents`, "WTP (EGP)"]} />

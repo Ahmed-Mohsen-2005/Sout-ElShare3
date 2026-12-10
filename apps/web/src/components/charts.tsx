@@ -15,7 +15,7 @@ export function PriceResponse({ run, only }: { run: Run; only?: number }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
       <LineChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
-        <CartesianGrid stroke="#e0e0e0" />
+        <CartesianGrid stroke="#f0f0f0" />
         <XAxis dataKey="price" tick={{ fontSize: 11 }} unit=" EGP" />
         <YAxis tick={{ fontSize: 11 }} unit="%" domain={[0, 100]} />
         <Tooltip formatter={(v) => `${v}%`} labelFormatter={(l) => `price ${l} EGP`} />
