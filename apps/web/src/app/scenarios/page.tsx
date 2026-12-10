@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import type { Run } from "@ses/api-client";
-import { Btn, Card, DecisionBar, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
+import { Badge, Btn, Card, DecisionBar, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
 import { useRun } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
@@ -56,7 +56,7 @@ export default function ScenarioLab() {
                 <th key={v.brief.scenario_id} className="px-3 pb-2 text-start align-bottom">
                   <span className="me-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: SCEN_COLORS[i] }} />
                   {v.brief.scenario_name}
-                  {i === best && <div className="text-[11px] font-semibold text-yes">highest stated intent</div>}
+                  {i === best && <div className="mt-1"><Badge tone="blue">highest stated intent</Badge></div>}
                 </th>
               ))}
             </tr>
@@ -64,8 +64,8 @@ export default function ScenarioLab() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-t border-line" title={r.tip}>
-                <td className="py-2 pe-2 text-xs text-muted">{r.label} {r.status && <Prov status={r.status} />}</td>
-                {run.variants.map((_, i) => <td key={i} className="px-3 py-2">{r.cell(i)}</td>)}
+                <td className="py-3 pe-3 text-[12.5px] text-muted"><div className="flex flex-col gap-1">{r.label}{r.status && <Prov status={r.status} />}</div></td>
+                {run.variants.map((_, i) => <td key={i} className={`num px-3 py-3 ${i === best ? "bg-brand-soft/40" : ""}`}>{r.cell(i)}</td>)}
               </tr>
             ))}
           </tbody>

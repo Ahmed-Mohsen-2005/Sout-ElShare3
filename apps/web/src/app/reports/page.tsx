@@ -27,14 +27,14 @@ export default function ReportsPage() {
         right={<SimLabel />} />
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-4" title="Recommendations">
-          <div className="rounded-lg border border-brand/30 bg-bg p-3">
-            <div className="text-xs text-muted">Shortlist for a real-world test</div>
+          <div className="rounded-lg border border-[#d2e3fa] bg-brand-soft/50 p-4">
+            <div className="text-[12px] font-medium text-brand">Shortlist for a real-world test</div>
             <div className="text-lg font-semibold">{run.variants[b].brief.scenario_name}</div>
             <div className="text-sm text-muted">stated intent {run.variants[b].summary.measures.stated_intent_pct.value}% · confidence {run.variants[b].summary.confidence.label}</div>
             <Btn className="mt-3" onClick={() => setGraph(true)}><GitBranch size={14} />Why this recommendation?</Btn>
           </div>
-          <ul className="mt-3 space-y-2 text-sm">
-            {run.recommendations.map((r) => <li key={r} className="rounded-lg border border-line p-2">{r}</li>)}
+          <ul className="mt-2">
+            {run.recommendations.map((r) => <li key={r} className="flex gap-2.5 border-b border-line py-3 text-[13.5px] leading-relaxed last:border-0"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-faint" />{r}</li>)}
           </ul>
           <h3 className="mt-4 text-xs font-semibold text-muted">Report sections</h3>
           <ol className="mt-1 list-decimal ps-5 text-sm">{SECTIONS.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -43,7 +43,7 @@ export default function ReportsPage() {
           {graph ? (
             <Card title="Decision Evidence Graph" right={
               <div className="flex items-center gap-2">
-                <select className="rounded-md border border-line px-2 py-1 text-xs" value={b} onChange={(e) => setVi(Number(e.target.value))}>
+                <select className="h-8 rounded-md border border-line bg-panel px-2 text-[12.5px] shadow-card" value={b} onChange={(e) => setVi(Number(e.target.value))}>
                   {run.variants.map((v, i) => <option key={i} value={i}>{v.brief.scenario_name}</option>)}
                 </select>
                 <button className="text-xs text-brand" onClick={() => setGraph(false)}>back to report</button>
