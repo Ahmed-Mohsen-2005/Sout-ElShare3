@@ -280,3 +280,11 @@ class Report(Base):
     sections: Mapped[list[Any]] = mapped_column(Json)
     simulated_notice: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PipelineStateRow(Base):
+    """Orchestrator state per study (M1-07)."""
+    __tablename__ = "pipeline_states"
+    study_id: Mapped[str] = mapped_column(String(255), ForeignKey("studies.id", ondelete="CASCADE"), primary_key=True)
+    state: Mapped[dict[str, Any]] = mapped_column(Json)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

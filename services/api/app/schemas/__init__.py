@@ -3,7 +3,8 @@
 Changing a schema: open a PR that tags all four members (CLAUDE.md), then regenerate the OpenAPI file and
 TypeScript types with `python -m services.api.app.schemas.export`; a test fails if they are out of date.
 """
-from .api import (ApproveRequest, AudienceCreate, BriefRequest, BriefResult, DesignProposal, DataCoverage, DataSource, Influencer, ObjectionCount,
+from .api import (PIPELINE_NODES, NodeRecord, PipelineResume, PipelineStart, PipelineState, TrustCheck,
+                  ApproveRequest, AudienceCreate, BriefRequest, BriefResult, DesignProposal, DataCoverage, DataSource, Influencer, ObjectionCount,
                   PopulationPreview, PopulationPreviewRequest, PricingResponse, RoundStat, RunCreate, RunSummary,
                   ScenarioCreate, SocialSummary, StudyCreate, StudyUpdate, TrustOverview)
 from .analysis import (AnalysisResult, EvidenceEdge, EvidenceGraph, EvidenceNode, Measures, Recommendation,
@@ -27,7 +28,7 @@ ALL_MODELS = [
     Benchmark, ValidationResult, Report, AuditEvent, Provenance,
 ]
 
-API_MODELS = [BriefRequest, BriefResult, DesignProposal, StudyCreate, StudyUpdate, ApproveRequest, AudienceCreate, ScenarioCreate, RunCreate, PopulationPreviewRequest,
+API_MODELS = [NodeRecord, TrustCheck, PipelineState, PipelineStart, PipelineResume, BriefRequest, BriefResult, DesignProposal, StudyCreate, StudyUpdate, ApproveRequest, AudienceCreate, ScenarioCreate, RunCreate, PopulationPreviewRequest,
               PopulationPreview, DataSource, DataCoverage, RunSummary, ObjectionCount, RoundStat, Influencer,
               SocialSummary, PricingResponse, TrustOverview]
 

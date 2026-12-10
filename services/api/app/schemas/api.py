@@ -1,4 +1,5 @@
 """Request bodies and endpoint-specific responses of /api/v1 (task M1-04). Entities live in the other modules."""
+from datetime import datetime
 from typing import Any, Literal, Optional
 
 from pydantic import Field, model_validator
@@ -159,3 +160,43 @@ class DesignProposal(Schema):
     plan_preview: list[str]
     warnings: list[str] = []
     llm_usage: Optional[dict[str, Any]] = None
+
+
+PIPELINE_NODES = ["brief", "study_design", "user_approval", "population_sampling", "persona_construction",
+                  "individual_simulation", "social_rounds", "scenario_comparison", "statistical_analysis",
+                  "trust_checks", "decision_report"]  # blueprint 9.2
+
+
+class NodeRecord(Schema):
+    node: str
+    status: Literal["pending", "running", "done", "waiting", "failed"] = "pending"
+    detail: str = ""
+    finished_at: Optional[datetime] = None
+
+
+class TrustCheck(Schema):
+    check: str
+    passed: bool
+    detail: str
+
+
+class PipelineState(Schema):
+    """Explicit state passed between orchestrator nodes (M1-07); saved after every node."""
+    study_id: Id
+    status: Literal["running", "awaiting_approval", "completed", "failed"]
+    nodes: list[NodeRecord]
+    run_id: Optional[Id] = None
+    report_id: Optional[Id] = None
+    trust_checks: list[TrustCheck] = []
+    warnings: list[str] = []
+    llm_usage: list[dict[str, Any]] = []
+
+
+class PipelineStart(Schema):
+    text: str = Field(min_length=3, description="The business idea in Egyptian Arabic, English or Franco-Arabic")
+    title: Optional[str] = None
+
+
+class PipelineResume(Schema):
+    engine: Literal["auto", "llm", "rules"] = "auto"
+    seed: int = 7

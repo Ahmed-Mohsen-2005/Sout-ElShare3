@@ -6,6 +6,146 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/pipeline": {
+      "post": {
+        "tags": [
+          "orchestrator"
+        ],
+        "summary": "Start Pipeline",
+        "description": "Create a study from a free-text idea and run brief and study design, then stop at the approval gate.\nThe proposed design, scenarios and audience are saved for the user to review and edit.",
+        "operationId": "start_pipeline_api_v1_pipeline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PipelineStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipeline/{study_id}": {
+      "get": {
+        "tags": [
+          "orchestrator"
+        ],
+        "summary": "Get Pipeline",
+        "operationId": "get_pipeline_api_v1_pipeline__study_id__get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipeline/{study_id}/resume": {
+      "post": {
+        "tags": [
+          "orchestrator"
+        ],
+        "summary": "Resume Pipeline",
+        "description": "After approval: simulate, analyse, run trust checks and build the report. Poll GET /pipeline/{id}\n(or follow the run's SSE events) while it runs.",
+        "operationId": "resume_pipeline_api_v1_pipeline__study_id__resume_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PipelineResume",
+                "default": {
+                  "engine": "auto",
+                  "seed": 7
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/brief": {
       "post": {
         "tags": [
@@ -2819,6 +2959,49 @@
         ],
         "title": "MemoryEntry"
       },
+      "NodeRecord": {
+        "properties": {
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "waiting",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node"
+        ],
+        "title": "NodeRecord"
+      },
       "ObjectionCount": {
         "properties": {
           "scenario_id": {
@@ -3522,6 +3705,136 @@
         "type": "object",
         "title": "PersonaState",
         "description": "Behavioural state (M2-07). Every change is recorded in memory with its reason; replayable from the initial state."
+      },
+      "PipelineResume": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "llm",
+              "rules"
+            ],
+            "title": "Engine",
+            "default": "auto"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "default": 7
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PipelineResume"
+      },
+      "PipelineStart": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Text",
+            "description": "The business idea in Egyptian Arabic, English or Franco-Arabic"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PipelineStart"
+      },
+      "PipelineState": {
+        "properties": {
+          "study_id": {
+            "type": "string",
+            "title": "Study Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "awaiting_approval",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeRecord"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "trust_checks": {
+            "items": {
+              "$ref": "#/components/schemas/TrustCheck"
+            },
+            "type": "array",
+            "title": "Trust Checks",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "llm_usage": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Llm Usage",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study_id",
+          "status",
+          "nodes"
+        ],
+        "title": "PipelineState",
+        "description": "Explicit state passed between orchestrator nodes (M1-07); saved after every node."
       },
       "PopulationPreview": {
         "properties": {
@@ -5547,6 +5860,30 @@
         "type": "object",
         "title": "StudyUpdate",
         "description": "Partial update. Editing an approved study withdraws the approval: the plan must be approved again."
+      },
+      "TrustCheck": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "title": "Check"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "check",
+          "passed",
+          "detail"
+        ],
+        "title": "TrustCheck"
       },
       "TrustOverview": {
         "properties": {
