@@ -128,7 +128,7 @@ sources:
     terms: Published report figures only; cite Arab Barometer.
     url: https://www.arabbarometer.org/wp-content/uploads/Arab-Barometer-Wave-9-Egypt-Public-Opinion-Report-En-.pdf
     file: data/processed/benchmarks/ab9_egypt_holdout.json
-    checksum: null
+    checksum: 3b9445a5543985ae85235e0b9cfb2c60d62c9181eb7540e9d21f1a42965586ee
     sampling_design: Nationally representative face-to-face survey; multistage clustered sample; n=1225.
     weight_variables: ["(applied inside the published percentages)"]
     variables: ["(see data/processed/benchmarks/ab9_egypt_holdout.json: one entry per benchmark question)"]

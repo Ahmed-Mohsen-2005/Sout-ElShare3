@@ -1,0 +1,160 @@
+{
+ "_source": {
+  "registry_id": "arab_barometer_ix_egypt_published",
+  "name": "Arab Barometer Wave IX Egypt Public Opinion Report",
+  "url": "https://www.arabbarometer.org/wp-content/uploads/Arab-Barometer-Wave-9-Egypt-Public-Opinion-Report-En-.pdf",
+  "fieldwork": "11-25 September 2025",
+  "n": 1225,
+  "margin_of_error_points": 3,
+  "design": "nationally representative face-to-face survey, multistage clustered sample"
+ },
+ "_split": {
+  "benchmark_id": "ab9_egypt_holdout_v1",
+  "rule": "Wave IX 2025 attitude items are hold-outs. They are never read by persona construction; the construction set holds Wave VII 2022 items, the Wave IX media and internet items, and the four 2022 comparison figures the attitude model anchors on.",
+  "excluded_because_used_in_construction": [
+   "internet use (any, daily, none)",
+   "main source of news (television, social media)",
+   "ran out of food before having money for more (Wave VII 2022)",
+   "women who are housewives / employed (Wave VII 2022)",
+   "the four 2022 comparison figures used as anchors: economy bad or very bad, economy as top challenge, considered emigration, uninterested in politics"
+  ],
+  "tuning_rule": "model coefficients and intercepts are fixed before scoring and are never fitted on these values"
+ },
+ "_precision": {
+  "exact": "the report prints this percentage",
+  "approximate": "the report prints it as 'roughly' or 'just shy of'; scored with a wider tolerance and flagged",
+  "derived_sum": "the sum of two printed categories (for example bad + very bad), stated as such"
+ },
+
+ "questions": [
+  {"key": "economy_bad", "attitude_key": "economy_bad", "modelled": true,
+   "question": "How would you evaluate the current economic situation in your country?",
+   "response": "bad or very bad", "observed": 0.72, "precision": "derived_sum",
+   "components": {"bad": 0.45, "very_bad": 0.28}, "page": 3,
+   "subgroups": [], "note": "2022 comparison printed in the same report: 0.53 (bad 0.35, very bad 0.18)"},
+
+  {"key": "economy_top_challenge", "attitude_key": "economy_top_challenge", "modelled": true,
+   "question": "What is the most important challenge facing your country today?",
+   "response": "the economic situation", "observed": 0.60, "precision": "exact", "page": 4,
+   "subgroups": [{"group": "gender", "level": "female", "observed": 0.67},
+                 {"group": "gender", "level": "male", "observed": 0.54}],
+   "note": "2022 comparison printed in the same report: 0.47"},
+
+  {"key": "cost_of_living_top_economic_issue", "attitude_key": null, "modelled": false,
+   "question": "Which is the most important economic issue facing your country?",
+   "response": "the cost of living", "observed": 0.45, "precision": "exact", "page": 4,
+   "subgroups": [],
+   "not_modelled_reason": "a choice among several economic issues; the model predicts binary items only"},
+
+  {"key": "lack_of_jobs_top_economic_issue", "attitude_key": null, "modelled": false,
+   "question": "Which is the most important economic issue facing your country?",
+   "response": "lack of jobs", "observed": 0.17, "precision": "exact", "page": 4, "subgroups": [],
+   "not_modelled_reason": "same multi-category item"},
+
+  {"key": "could_not_afford_food_30d", "attitude_key": "could_not_afford_food_30d", "modelled": true,
+   "question": "During the last 30 days, were you unable to afford to buy enough food?",
+   "response": "yes", "observed": 0.60, "precision": "approximate", "page": 4,
+   "subgroups": [{"group": "education", "level": "tertiary", "observed": 0.38}]},
+
+  {"key": "rich_poor_gap_great_problem", "attitude_key": "rich_poor_gap_great_problem", "modelled": true,
+   "question": "To what extent is the gap between rich and poor a problem?",
+   "response": "a great problem", "observed": 0.49, "precision": "exact", "page": 5,
+   "subgroups": [], "note": "95% say it is a problem to at least some extent"},
+
+  {"key": "economy_will_improve", "attitude_key": "economy_will_improve", "modelled": true,
+   "question": "What do you expect the economic situation to be in the next few years?",
+   "response": "somewhat or much better", "observed": 0.47, "precision": "derived_sum",
+   "components": {"somewhat_better": 0.31, "much_better": 0.16}, "page": 5, "subgroups": []},
+
+  {"key": "children_life_better", "attitude_key": "children_life_better", "modelled": true,
+   "question": "Do you think your children's quality of life will be better or worse than yours?",
+   "response": "better", "observed": 0.69, "precision": "exact", "page": 5,
+   "subgroups": [], "note": "12% say worse"},
+
+  {"key": "considered_emigration", "attitude_key": "considered_emigration", "modelled": true,
+   "question": "Have you thought about emigrating from your country?",
+   "response": "yes", "observed": 0.22, "precision": "exact", "page": 6,
+   "subgroups": [], "note": "2022 comparison printed in the same report: 0.13"},
+
+  {"key": "dissatisfied_education_system", "attitude_key": "dissatisfied_education_system", "modelled": true,
+   "question": "How satisfied are you with the education system?",
+   "response": "dissatisfied or completely dissatisfied", "observed": 0.58, "precision": "exact",
+   "page": 10, "subgroups": []},
+
+  {"key": "dissatisfied_healthcare", "attitude_key": "dissatisfied_healthcare", "modelled": true,
+   "question": "How satisfied are you with the healthcare system?",
+   "response": "dissatisfied or completely dissatisfied", "observed": 0.58, "precision": "exact",
+   "page": 10, "subgroups": []},
+
+  {"key": "dissatisfied_trash_collection", "attitude_key": null, "modelled": false,
+   "question": "How satisfied are you with the trash collection system?",
+   "response": "dissatisfied or completely dissatisfied", "observed": 0.46, "precision": "exact",
+   "page": 10, "subgroups": [],
+   "not_modelled_reason": "no persona attribute speaks to municipal services; adding a coefficient for it would be invention"},
+
+  {"key": "satisfied_electricity", "attitude_key": "satisfied_electricity", "modelled": true,
+   "question": "How satisfied are you with the provision of electricity?",
+   "response": "satisfied or completely satisfied", "observed": 0.87, "precision": "exact",
+   "page": 10, "subgroups": []},
+
+  {"key": "satisfied_water", "attitude_key": null, "modelled": false,
+   "question": "How satisfied are you with the government's maintenance of the water supply?",
+   "response": "satisfied or completely satisfied", "observed": 0.81, "precision": "exact",
+   "page": 10, "subgroups": [],
+   "not_modelled_reason": "not modelled; kept in the suite so the gap is visible"},
+
+  {"key": "dissatisfied_housing", "attitude_key": "dissatisfied_housing", "modelled": true,
+   "question": "How satisfied are you with housing?",
+   "response": "dissatisfied or completely dissatisfied", "observed": 0.68, "precision": "exact",
+   "page": 10, "subgroups": []},
+
+  {"key": "govt_bad_at_prices", "attitude_key": "govt_bad_at_prices", "modelled": true,
+   "question": "How would you evaluate the government's performance at keeping prices down?",
+   "response": "badly or very badly", "observed": 0.85, "precision": "exact", "page": 11, "subgroups": []},
+
+  {"key": "govt_bad_at_jobs", "attitude_key": null, "modelled": false,
+   "question": "How would you evaluate the government's performance at creating employment opportunities?",
+   "response": "badly or very badly", "observed": 0.78, "precision": "derived_sum",
+   "components": {"badly": 0.46, "very_badly": 0.32}, "page": 11, "subgroups": [],
+   "not_modelled_reason": "candidate for the next model version; no coefficient set before this benchmark was scored"},
+
+  {"key": "govt_bad_at_rich_poor_gap", "attitude_key": null, "modelled": false,
+   "question": "How would you evaluate the government's performance at narrowing the gap between rich and poor?",
+   "response": "bad or very bad", "observed": 0.69, "precision": "exact", "page": 11, "subgroups": [],
+   "not_modelled_reason": "candidate for the next model version"},
+
+  {"key": "govt_countering_corruption", "attitude_key": null, "modelled": false,
+   "question": "To what extent is the government working to counter corruption?",
+   "response": "to a medium or large extent", "observed": 0.70, "precision": "derived_sum",
+   "components": {"medium_extent": 0.47, "large_extent": 0.23}, "page": 11, "subgroups": [],
+   "not_modelled_reason": "political attitude with no consumer-behaviour analogue in the persona"},
+
+  {"key": "uninterested_in_politics", "attitude_key": "uninterested_in_politics", "modelled": true,
+   "question": "How interested are you in politics?",
+   "response": "uninterested or very uninterested", "observed": 0.76, "precision": "derived_sum",
+   "components": {"very_uninterested": 0.44, "uninterested": 0.32}, "page": 12,
+   "subgroups": [], "note": "2022 comparison printed in the same report: 0.90"},
+
+  {"key": "civil_society_no_role", "attitude_key": null, "modelled": false,
+   "question": "What role does civil society play in your country?",
+   "response": "no role at all", "observed": 0.15, "precision": "exact", "page": 13, "subgroups": [],
+   "not_modelled_reason": "political attitude with no consumer-behaviour analogue"},
+
+  {"key": "democracy_always_preferable", "attitude_key": null, "modelled": false,
+   "question": "Which statement is closest to your view?",
+   "response": "democracy is always preferable to any other kind of government", "observed": 0.59,
+   "precision": "exact", "page": 17, "subgroups": [],
+   "not_modelled_reason": "political attitude with no consumer-behaviour analogue"},
+
+  {"key": "reform_should_be_gradual", "attitude_key": null, "modelled": false,
+   "question": "Should political reform be introduced gradually or all at once?",
+   "response": "gradually", "observed": 0.74, "precision": "exact", "page": 17, "subgroups": [],
+   "not_modelled_reason": "political attitude with no consumer-behaviour analogue"},
+
+  {"key": "elections_not_free_and_fair", "attitude_key": null, "modelled": false,
+   "question": "Were the last legislative elections free and fair?",
+   "response": "no", "observed": 0.31, "precision": "exact", "page": 21,
+   "subgroups": [], "note": "24% said yes, 26% did not know",
+   "not_modelled_reason": "political attitude with no consumer-behaviour analogue"}
+ ]
+}
