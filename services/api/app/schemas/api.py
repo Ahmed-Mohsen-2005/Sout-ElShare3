@@ -500,3 +500,12 @@ class Usage(Schema):
     reports: int
     limits: PlanLimits
     runs_remaining: Optional[int] = None
+
+
+class FuturesRequest(Schema):
+    """Parallel Egypt request (M3-12). Futures: higher_price_pressure, lower_purchasing_power, competitor_promotion,
+    better_delivery, positioning; default all. Magnitudes override the defaults (e.g. {"higher_price_pressure": 40})."""
+    futures: Optional[list[str]] = None
+    magnitudes: Optional[dict[str, Any]] = None
+    repeats: int = Field(2, ge=1, le=5)
+    sensitivity: bool = True
