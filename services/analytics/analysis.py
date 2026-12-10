@@ -66,9 +66,10 @@ def confidence(summary, stab, n, category_status, engine, message_untested):
     ]:
         pts += ok
         reasons.append(("+ " if ok else "- ") + (good if ok else bad))
-    if message_untested:
+    if message_untested or summary.get("message_assessed") is False:
         pts -= 2
-        reasons.append("- the rules engine does not read ad messages; run with LLM agents to test wording")
+        reasons.append("- the ad message is not scored by the behaviour model: the rules engine does not read ad messages "
+                       "and LLM agents only word the reactions, so results ignore the wording until a creative assessment runs")
     reasons.append("- no hold-out benchmark yet, so the label is capped at moderate")
     label = "moderate" if pts >= 3 else "low"
     return {"label": label, "points": pts, "reasons": reasons, "rubric": "v1"}
@@ -154,6 +155,7 @@ def summarize(people, variant, brief):
         "switched": switched,
         "quotes": {"interested": quotes("interested"), "maybe": quotes("maybe"), "no": quotes("no")},
         "herding": variant["herding"],
+        "message_assessed": (bool(brief.get("creative")) if brief.get("message") else None),
         "social": social_outputs(people, variant, seed=brief.get("seed", 0)),
     }
 
