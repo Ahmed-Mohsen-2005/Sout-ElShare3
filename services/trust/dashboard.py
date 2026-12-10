@@ -20,7 +20,7 @@ from services.population import attitudes, registry, sampling
 from services.population.data_sources import CATS, PRIORS
 from services.population.ingestion import pipeline
 from services.population.persona_state import STATE_SCHEMA_VERSION
-from services.trust import benchmarks, confidence, evaluation
+from services.trust import benchmarks, confidence, evaluation, sensitivity
 
 DASHBOARD_VERSION = "trust-overview-1"
 
@@ -79,13 +79,20 @@ def calibration_status(ev: dict | None) -> dict:
             "what": "model coefficients and intercepts are fixed before scoring and have never been "
                     "fitted on hold-out results",
             "why": "a benchmark that the model is tuned against stops measuring anything",
-            "planned": "calibration on a separate calibration set (M2-15) and on real human "
-                       "responses (M2-18), never on the hold-out",
+            "planned": "calibration on a separate calibration set and on real human responses "
+                       "(M2-18), never on the hold-out",
+            "procedure": "docs/methodology/calibration.md",
         },
         "behavioural_model_calibration": {
             "status": "none",
             "what": "price-response coefficients have not been fitted to experimental data",
             "planned": "fit to pilot data when it exists (M3-14)",
+        },
+        "sensitivity_suite": {
+            "status": "active",
+            "what": "the headline is re-run under resampling, sample size, calibrated selection "
+                    "and prompt wording; a recommendation that flips between runs is reported",
+            "where": "services/trust/sensitivity.py; see the sensitivity block on this payload",
         },
         "holdout_untouched": True,
         "last_evaluation": None if not ev else {
@@ -133,10 +140,13 @@ def limitations(ev: dict | None) -> list:
     return out
 
 
-def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N, repeats: int = evaluation.DEFAULT_REPEATS) -> dict:
-    """The /trust/overview payload (M2-13)."""
+def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N,
+             repeats: int = evaluation.DEFAULT_REPEATS, sens: dict | None = None) -> dict:
+    """The /trust/overview payload (M2-13, extended with the sensitivity suite in M2-15)."""
     if ev is None:
         ev = evaluation.cached(n=n, repeats=repeats)
+    if sens is None:
+        sens = sensitivity.latest()
     method, method_meta = sampling.available_method()
     cap = confidence.ceiling(ev, method)
     return {
@@ -156,6 +166,15 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N, repeats: int
             "n_agents": ev["n_agents"], "repeats": ev["repeats"],
         },
         "calibration": calibration_status(ev),
+        "sensitivity": None if not sens else {
+            "headline": sens["headline"], "settings": sens["settings"],
+            "procedure": sens["procedure"],
+            "families": [{k: f.get(k) for k in
+                          ("family", "status", "question", "what_varied", "spread_pp",
+                           "tolerance_pp", "recommendation_flips", "stable", "verdict",
+                           "resampling_noise_by_n", "items")}
+                         for f in sens["families"]],
+        },
         "subgroup_performance": None if not ev else ev["subgroups"],
         "stability": None if not ev else ev["stability"],
         "diversity": None if not ev else ev["diversity"],
@@ -167,6 +186,7 @@ def overview(ev: dict | None = None, n: int = evaluation.DEFAULT_N, repeats: int
             "persona_state_schema": STATE_SCHEMA_VERSION,
             "confidence_rubric": confidence.RUBRIC_VERSION,
             "evaluation_code": evaluation.EVALUATION_CODE_VERSION,
+            "sensitivity_code": sensitivity.SENSITIVITY_CODE_VERSION,
             "sampling_method": method,
             "sampling_method_meta": method_meta,
             "registry_version": registry.load()["registry_version"],

@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.trust import benchmarks, claims, confidence, dashboard, evaluation
+from services.trust import benchmarks, claims, confidence, dashboard, evaluation, sensitivity
 
 router = APIRouter(prefix="/api/v1/trust", tags=["trust"])
 
@@ -19,6 +19,15 @@ class EvaluationBody(BaseModel):
     seed: int = 7
     repeats: int = Field(3, ge=1, le=10)
     store: bool = False
+
+
+class SensitivityBody(BaseModel):
+    n: int = Field(sensitivity.DEFAULT_N, ge=20, le=600)
+    engine: str = Field("rules", pattern="^(rules|llm)$")
+    seed: int = 7
+    category: str = "food"
+    store: bool = False
+
 
 
 class AuditBody(BaseModel):
@@ -59,6 +68,23 @@ def evaluation_history():
 def run_evaluation(body: EvaluationBody):
     """Re-run the hold-out benchmark. Optionally store the result."""
     return evaluation.run(n=body.n, seed=body.seed, repeats=body.repeats, store=body.store)
+
+
+@router.get("/sensitivity")
+def sensitivity_results():
+    """How far the headline moves when nothing that matters changed (M2-15)."""
+    return sensitivity.cached()
+
+
+@router.get("/sensitivity/history")
+def sensitivity_history():
+    return sensitivity.history()
+
+
+@router.post("/sensitivity/run")
+def run_sensitivity(body: SensitivityBody):
+    return sensitivity.run(n=body.n, engine=body.engine, seed=body.seed,
+                           category=body.category, store=body.store)
 
 
 @router.get("/confidence/rubric")
