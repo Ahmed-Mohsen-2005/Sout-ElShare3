@@ -11,6 +11,8 @@ import { t, useLang } from "@/lib/i18n";
 
 const inp = "w-full min-w-0 rounded-md border border-line bg-panel px-3 py-2 text-[13.5px] shadow-card outline-none hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15";
 
+const CREATIVE_ASSESSMENT_READY = false; // flip when M3-11 lands
+
 const START = [
   "اطلب بقالتك من الموبايل وتوصلك لحد البيت في ساعة.",
   "توصيل البقالة بـ 5 جنيه بس، أرخص من المواصلات.",
@@ -35,7 +37,10 @@ export default function Creative() {
 
   if (!meta.data) return <Loading q={meta} />;
   const m = meta.data;
-  const llm = m.llm_available;
+  // Wording moves the numbers only through the creative assessment (M3-11), which scores each message's clarity,
+  // credibility and appeal for the behaviour model. LLM agents (API key or local Claude CLI) only word the reactions
+  // and never change a computed result, so until the assessment exists every message scores the same.
+  const ready = CREATIVE_ASSESSMENT_READY;
   const filled = msgs.map((x) => x.trim()).filter(Boolean);
 
   async function go() {
@@ -46,7 +51,7 @@ export default function Creative() {
         product, business_question: "Which message makes the offer most appealing?", category, governorate: gov, area: "mix",
         price_a: price, price_b: price, unit: "per_purchase", purchases_per_month: 4, channel: "delivery", n, rounds: 3,
         scenarios: filled.map((message, i) => ({ name: `Message ${String.fromCharCode(65 + i)}`, price, message })),
-        engine: "llm", seed: p.seed,
+        engine: m.llm_available ? "llm" : "rules", seed: p.seed,
       });
       setRun(r);
       qc.invalidateQueries({ queryKey: ["runs"] });
@@ -61,10 +66,11 @@ export default function Creative() {
         sub="Compare ad messages on the same simulated audience. Price, households and seed stay fixed, so only the wording changes."
         right={<SimLabel />} />
 
-      {!llm && (
+      {!ready && (
         <div className="mb-6 rounded-lg border border-[#fde2bf] bg-[#fff4e5] p-4 text-[13.5px] text-accent">
-          Message testing needs the LLM consumer agents: the free rules engine does not read ad text, so every message would score the same.
-          Set an API key on the server to enable this page. Image creatives arrive with task M3-11.
+          Not available yet: message testing needs the creative assessment (task M3-11), which scores how clear, credible and
+          appealing each message is for each household. The consumer agents, rules or LLM, never change a computed score;
+          LLM agents only write the reactions. Without the assessment every message would score the same, so the page waits for it.
         </div>
       )}
 
@@ -82,7 +88,7 @@ export default function Creative() {
           </ol>
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
             <Btn variant="ghost" onClick={() => setMsgs([...msgs, ""])} disabled={msgs.length >= 6}><Plus size={14} /> Add message</Btn>
-            <Btn onClick={go} disabled={!llm || busy || filled.length < 2}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Test messages</Btn>
+            <Btn onClick={go} disabled={!ready || busy || filled.length < 2}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Test messages</Btn>
             {err && <span className="text-[13px] text-no">{err}</span>}
           </div>
         </Card>
