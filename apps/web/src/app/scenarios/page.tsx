@@ -50,7 +50,7 @@ export default function ScenarioLab() {
     <>
       <PageHeader title="Scenario Lab"
         sub={`${run.variants.length} scenarios on the same ${run.study.n} synthetic agents and the same seed (${run.study.seed}); only the variables listed below change.`}
-        right={<div className="flex items-center gap-2"><SimLabel /><Btn variant="ghost" onClick={() => exportScenarioCsv(run)}><Download size={14} />CSV</Btn><Btn variant="ghost" onClick={() => exportRunJson(run)}><Download size={14} />JSON</Btn><Btn onClick={save}><Save size={14} />Save scenario version</Btn></div>} />
+        right={<div className="flex flex-wrap items-center gap-2"><SimLabel /><Btn variant="ghost" onClick={() => exportScenarioCsv(run)}><Download size={14} />CSV</Btn><Btn variant="ghost" onClick={() => exportRunJson(run)}><Download size={14} />JSON</Btn><Btn onClick={save}><Save size={14} />Save scenario version</Btn></div>} />
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
@@ -81,6 +81,7 @@ export default function ScenarioLab() {
           <p className="text-[11px] text-muted">Dashed lines mark each scenario&apos;s price. Curves differ only where the scenario changes channel or message.</p>
         </Card>
         <Card title="Assumption comparison">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <tbody>
               <tr className="border-b border-line"><td className="py-1.5 text-muted">Intent → purchase rate <Prov status="assumption" /></td><td>{Math.round((run.study.conversion_rate ?? 0.3) * 100)}% (all scenarios)</td></tr>
@@ -90,6 +91,7 @@ export default function ScenarioLab() {
               <tr><td className="py-1.5 text-muted">Behavioural model</td><td>{String(run.versions.behavioral_model)} · {run.engine}{meta.data?.message_scoring ? " · ad messages scored by the creative rubric (assumption)" : " · ad message text does not change the numbers in this run"}</td></tr>
             </tbody>
           </table>
+          </div>
           <h3 className="mt-4 mb-1 text-xs font-semibold text-muted">What the model says (computed, not LLM-written)</h3>
           <ul className="list-disc space-y-1 ps-5 text-sm">{run.recommendations.map((r) => <li key={r}>{r}</li>)}</ul>
         </Card>

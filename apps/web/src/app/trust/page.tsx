@@ -27,6 +27,7 @@ export default function TrustPage() {
       <PageHeader title="Trust & Validation Center" sub="What this run is built on, how sure we are, and what is not yet validated." right={<SimLabel />} />
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8" title="Dataset registry (inputs used in this run)">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-xs text-muted"><th className="text-start">Fact</th><th className="text-start">Value</th><th className="text-start">Status</th><th className="text-start">Source</th></tr></thead>
             <tbody>{run.run_data.map((r, i) => (
@@ -38,6 +39,7 @@ export default function TrustPage() {
               </tr>))}
             </tbody>
           </table>
+          </div>
         </Card>
         <div className="space-y-4 lg:col-span-4">
           <Card title="Confidence explanation">
@@ -65,6 +67,7 @@ export default function TrustPage() {
         </div>
 
         <Card className="lg:col-span-6" title="Synthetic population vs published targets">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-xs text-muted"><th className="text-start">Metric</th><th className="text-end">Sample</th><th className="text-end">Target</th><th className="text-end">Gap</th><th className="text-start ps-3">Source</th></tr></thead>
             <tbody>{run.population_check.map((c) => {
@@ -79,6 +82,7 @@ export default function TrustPage() {
                 </tr>);
             })}</tbody>
           </table>
+          </div>
         </Card>
         <Card className="lg:col-span-6" title="Subgroup analysis (baseline, sample sizes)">
           <div className="grid grid-cols-2 gap-3 text-sm">
@@ -108,6 +112,7 @@ export default function TrustPage() {
         </Card>
         {tc.data && (
           <Card className="lg:col-span-12" title="Benchmark questions (observed vs simulated)" sub="Published Arab Barometer IX Egypt percentages; not used to build the personas.">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">Question</th><th className="text-start">Answer</th><th className="text-end">Observed</th><th className="text-end">Simulated</th><th className="text-end">Error</th><th className="text-end">Inside margin</th></tr></thead>
               <tbody>{tc.data.benchmark_results.questions.filter((x) => x.scored).map((x) => (
@@ -119,6 +124,7 @@ export default function TrustPage() {
                 </tr>))}
               </tbody>
             </table>
+            </div>
           </Card>
         )}
         {tc.data && (

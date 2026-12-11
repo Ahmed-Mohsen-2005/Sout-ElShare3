@@ -69,6 +69,7 @@ export default function Settings() {
         <Card title="Data sources" flush className="lg:col-span-2"
           sub={cov.data ? `Dataset version ${cov.data.dataset_version}` : "Engine inputs in data/processed"}>
           {cov.data ? (
+            <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead><tr className="border-b border-line text-[12px] text-faint"><th className="px-5 py-2.5 text-start font-medium">Source</th><th className="px-3 py-2.5 text-start font-medium">Used for</th><th className="px-5 py-2.5 text-end font-medium">Status</th></tr></thead>
               <tbody className="divide-y divide-line">
@@ -81,6 +82,7 @@ export default function Settings() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">{cov.isLoading ? "Loading…" : "Needs the API."}</p>}
         </Card>
 

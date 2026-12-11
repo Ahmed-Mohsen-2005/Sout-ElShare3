@@ -45,7 +45,7 @@ export function Badge({ children, tone = "gray", className }: { children: React.
     blue: "bg-brand-soft text-brand ring-[#d2e3fa]",
     violet: "bg-sim-soft text-sim ring-[#e2dbfa]",
   };
-  return <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
+  return <span className={clsx("inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
 }
 
 export function Card({ title, sub, right, children, className, flush }: {
@@ -54,12 +54,12 @@ export function Card({ title, sub, right, children, className, flush }: {
   return (
     <section className={clsx("min-w-0 rounded-lg border border-line bg-panel shadow-card", className)}>
       {(title || right) && (
-        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">{title}</h2>
             {sub && <p className="mt-0.5 text-[12.5px] text-muted">{sub}</p>}
           </div>
-          {right && <div className="shrink-0">{right}</div>}
+          {right && <div className="max-w-full shrink-0">{right}</div>}
         </header>
       )}
       <div className={flush ? "" : "p-5"}>{children}</div>
@@ -116,15 +116,15 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: React.R
         <h1 className="text-[24px] font-semibold leading-tight">{ar ? <span className="ar">{ar}</span> : title}{ar && <span className="ms-2 text-sm font-normal text-faint">{title}</span>}</h1>
         {sub && <p className="mt-1.5 max-w-3xl text-[14px] text-muted">{sub}</p>}
       </div>
-      {right && <div className="flex items-center gap-3">{right}</div>}
+      {right && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">{right}</div>}
     </div>
   );
 }
 
 export function SimLabel({ className }: { className?: string }) {
   return (
-    <Badge tone="violet" className={className}>
-      <i aria-hidden className="h-1.5 w-1.5 rounded-full bg-sim" />
+    <Badge tone="violet" className={clsx("whitespace-normal text-start", className)}>
+      <i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-sim" />
       Simulated: synthetic households, not real respondents
     </Badge>
   );
