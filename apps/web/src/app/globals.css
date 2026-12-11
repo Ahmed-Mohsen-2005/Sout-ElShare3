@@ -85,3 +85,8 @@ table { font-variant-numeric: tabular-nums; }
 
 /* In Arabic mode, let each English-only paragraph take its own direction so punctuation stays put. */
 [dir="rtl"] :is(p, li, td, th, h1, h2, h3, dd, dt, label, option) { unicode-bidi: plaintext; }
+
+/* Indeterminate progress bar for the backend warm-up banner (#114). */
+@keyframes warmup-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.warmup-bar { animation: warmup-slide 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .warmup-bar { animation: none; width: 100%; opacity: 0.5; } }

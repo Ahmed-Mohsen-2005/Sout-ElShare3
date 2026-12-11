@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Trash2, Play } from "lucide-react";
 import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
 import { Btn, Card, PageHeader, Prov } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, useApiStatus } from "@/lib/api";
+import { WAITING_TIP } from "@/components/WarmupBanner";
+import { t, useLang } from "@/lib/i18n";
 import { queryClient, useMeta, useRunId } from "@/lib/run";
 
 const DEFAULT: StudyInput = {
@@ -34,7 +36,11 @@ export default function Studio() {
   const setSc = (i: number, patch: Partial<ScenarioInput>) => set("scenarios", f.scenarios.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   useEffect(() => { if (meta.data && !meta.data.llm_available && f.engine === "llm") set("engine", "rules"); }, [meta.data]); // eslint-disable-line
 
-  const offline = api.isOffline;
+  const { lang } = useLang();
+  const apiStatus = useApiStatus();
+  const offline = apiStatus === "offline";
+  const waking = apiStatus === "waking";
+  const waitTip = waking ? t(lang, WAITING_TIP.en, WAITING_TIP.ar) : undefined;
   const llm = f.engine === "llm" || (f.engine === "auto" && !!meta.data?.llm_available);
   const repeats = f.repeats || (llm ? 1 : 3);
   const calls = llm ? f.n * f.scenarios.length * (f.rounds + 1) * repeats : 0;
@@ -110,7 +116,7 @@ export default function Studio() {
           <Card title="1. Brief">
             <textarea dir="auto" className={`${inp} ar h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} />
             <div className="mt-2 flex items-center gap-3">
-              <Btn onClick={parse} disabled={!!busy || offline}><Sparkles size={14} />Extract study</Btn>
+              <Btn onClick={parse} disabled={!!busy || offline || waking} title={waitTip}><Sparkles size={14} />Extract study</Btn>
               {msg && <span className="text-xs text-muted">{msg}</span>}
             </div>
           </Card>
@@ -192,7 +198,7 @@ export default function Studio() {
           <Card title="5. Approve and run">
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
               I checked the fields. Results are simulated screening evidence, not survey data.{flagged && " A person has reviewed the flagged brief."}</label>
-            <Btn className="mt-3 w-full justify-center" disabled={!approved || !!busy || offline || f.scenarios.length < 1} onClick={run}><Play size={14} />Run study</Btn>
+            <Btn className="mt-3 w-full justify-center" disabled={!approved || !!busy || offline || waking || f.scenarios.length < 1} title={waitTip} onClick={run}><Play size={14} />Run study</Btn>
             {busy && <p className="mt-2 text-xs text-brand">{busy}</p>}
           </Card>
         </div>
