@@ -8,6 +8,7 @@ cd apps/web
 npm ci
 npm run dev          # http://localhost:3000, talks to the API on :8000
 npm run build        # static site in apps/web/out
+npm test             # unit tests (vitest): src/**/*.test.ts and tests/
 ```
 
 Data: `@ses/api-client` (`packages/api-client`). With the API down, every screen falls back to the
