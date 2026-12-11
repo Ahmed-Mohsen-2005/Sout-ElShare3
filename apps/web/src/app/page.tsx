@@ -5,7 +5,7 @@ import { Badge, Card, DecisionBar, DecisionLegend, Loading, PageHeader, Prov, Si
 import { useQuery } from "@tanstack/react-query";
 import { useRun, useRunId, useRuns } from "@/lib/run";
 import { api } from "@/lib/api";
-import { bestVariant } from "@/lib/derive";
+import { bestVariant, interestSeries, statedIntentSeries } from "@/lib/derive";
 import { t, useLang } from "@/lib/i18n";
 
 const CONF_TONE: Record<string, "green" | "amber" | "red" | "gray"> = { high: "green", moderate: "amber", low: "red" };
@@ -22,6 +22,7 @@ export default function Overview() {
   const base = run.variants[0].summary;
   const best = run.variants[b];
   const bestIntent = best.summary.measures.stated_intent_pct.value ?? 0;
+  const bestInterest = interestSeries(best.summary.herding.per_round);
   const baseIntent = base.measures.stated_intent_pct.value ?? 0;
   const lift = Math.round((bestIntent - baseIntent) * 10) / 10;
   const ci = best.summary.interested_ci;
@@ -73,10 +74,10 @@ export default function Overview() {
         <Stat label="Baseline stated intent" value={baseIntent} unit="%"
           status={base.measures.stated_intent_pct.status} method={base.measures.stated_intent_pct.method}
           hint={run.variants[0].brief.scenario_name} tint="blue"
-          spark={run.variants[0].summary.herding.per_round.map((h) => h.interested_pct)} sparkLabel="interested by round" />
-        <Stat label="Interest (intent ≥ 3)" value={best.summary.measures.interest_pct.value} unit="%"
+          spark={statedIntentSeries(run.variants[0].summary.herding.per_round)} sparkLabel="stated intent by round" />
+        <Stat label="Interest" value={best.summary.measures.interest_pct.value} unit="%"
           status="derived" method={best.summary.measures.interest_pct.method} hint={best.brief.scenario_name} tint="violet"
-          spark={best.summary.herding.per_round.map((h) => h.interested_pct)} sparkLabel="interested by round" />
+          spark={bestInterest ?? undefined} sparkLabel={bestInterest ? "interest by round" : "per-round interest not recorded for this run"} />
         <Stat label="Modelled conversion" value={best.summary.measures.modelled_conversion_pct.value} unit="%"
           status={best.summary.measures.modelled_conversion_pct.status} method={best.summary.measures.modelled_conversion_pct.method}
           hint="Uses an assumed intent-to-purchase rate" tint="green" />

@@ -5,7 +5,7 @@ import type { Run } from "@ses/api-client";
 import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
 import { useRun } from "@/lib/run";
-import { bestVariant } from "@/lib/derive";
+import { bestVariant, segStated } from "@/lib/derive";
 import { PROXY_METHOD, rankScenarios, scenarioRows, type RankMetric } from "@/lib/ranking";
 
 export default function BusinessPage() {
@@ -148,12 +148,12 @@ function BI({ run }: { run: Run }) {
           right={<select className="rounded-md border border-line px-2 py-1 text-xs" value={segKey} onChange={(e) => setSegKey(e.target.value)}>
             {Object.keys(s.segments).map((k) => <option key={k}>{k}</option>)}</select>}>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={s.segments[segKey]} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
+            <BarChart data={s.segments[segKey].map((r) => ({ ...r, value: segStated(r) }))} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
               <CartesianGrid stroke="#f0f0f0" vertical={false} />
               <XAxis dataKey="segment" tick={{ fontSize: 11 }} />
               <YAxis unit="%" tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(val, _n, p) => [`${val}% (n=${(p.payload as { n: number }).n})`, "would buy"]} />
-              <Bar dataKey="interested_pct" fill="#6e8fd6" radius={[4, 4, 0, 0]} />
+              <Tooltip formatter={(val, _n, p) => [`${val}% (n=${(p.payload as { n: number }).n})`, "Stated intent (≥4)"]} />
+              <Bar dataKey="value" name="Stated intent (≥4)" fill="#6e8fd6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           <p className="text-[11px] text-muted">Small segments (n &lt; 10) are noisy: {s.segments[segKey].filter((r) => r.n < 10).map((r) => `${r.segment} n=${r.n}`).join(", ") || "none here"}.</p>

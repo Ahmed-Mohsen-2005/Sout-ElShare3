@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge, Card, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useRun } from "@/lib/run";
+import { segStated } from "@/lib/derive";
 
 const LIMITATIONS = [
   "Responses come from synthetic agents built from published statistics, not from interviewed Egyptians.",
@@ -87,7 +88,7 @@ export default function TrustPage() {
                 {rows.map((r) => (
                   <div key={r.segment} className="flex justify-between">
                     <span>{r.segment}</span>
-                    <span className={`tabular-nums ${r.n < 10 ? "text-no" : ""}`}>n={r.n} · {r.interested_pct}%</span>
+                    <span className={`tabular-nums ${r.n < 10 ? "text-no" : ""}`}>n={r.n} · stated intent {segStated(r)}%</span>
                   </div>))}
               </div>))}
           </div>

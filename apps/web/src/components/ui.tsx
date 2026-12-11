@@ -99,7 +99,8 @@ export function Stat({ label, value, unit, status, method, hint, tint = "none", 
           {value ?? <span className="text-faint">—</span>}
           {value !== null && value !== undefined && unit ? <span className="ms-0.5 text-[17px] font-medium text-faint">{unit}</span> : null}
         </div>
-        {spark && <div className="flex flex-col items-end" title={sparkLabel}><Spark values={spark} />{sparkLabel && <span className="mt-0.5 text-[10.5px] text-faint">{sparkLabel}</span>}</div>}
+        {spark ? <div className="flex flex-col items-end" title={sparkLabel}><Spark values={spark} />{sparkLabel && <span className="mt-0.5 text-[10.5px] text-faint">{sparkLabel}</span>}</div>
+          : sparkLabel && <span className="max-w-[9rem] text-end text-[10.5px] leading-tight text-faint">{sparkLabel}</span>}
       </div>
       {hint && <div className="mt-2.5 truncate text-[12.5px] text-muted">{hint}</div>}
     </div>
