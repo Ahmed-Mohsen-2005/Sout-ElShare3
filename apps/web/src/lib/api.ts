@@ -1,5 +1,6 @@
 "use client";
-import { createClient, type ApiMode } from "@ses/api-client";
+import { useSyncExternalStore } from "react";
+import { createClient, type ApiMode, type ApiStatus } from "@ses/api-client";
 
 // Dev: Next on :3000 talks to FastAPI on :8000 (CORS is open). Served by the API: same origin.
 function baseUrl() {
@@ -12,3 +13,11 @@ export const api = createClient({
   baseUrl: baseUrl(),
   mode: (process.env.NEXT_PUBLIC_API_MODE as ApiMode) || "auto",
 });
+
+// Start the warm-up as soon as the app loads, before the first page query: a free Render host may be asleep.
+if (typeof window !== "undefined") void api.warmUp();
+
+/** The backend status (connecting, waking, online, offline), re-rendering on every change. */
+export function useApiStatus(): ApiStatus {
+  return useSyncExternalStore(api.onStatus, () => api.status, () => "connecting");
+}

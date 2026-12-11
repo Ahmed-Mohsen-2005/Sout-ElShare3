@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, CircleDashed, FileText, Loader2, Play, Sparkles, Square, X } from "lucide-react";
 import type { V1 } from "@ses/api-client";
 import { Badge, Btn, Card, DEC_AR, DEC_COLOR, DEC_TEXT, PageHeader, SimLabel } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, useApiStatus } from "@/lib/api";
+import { WAITING_TIP } from "@/components/WarmupBanner";
 import { t, useLang } from "@/lib/i18n";
 import { readPrefs } from "@/lib/prefs";
 import { useRunId } from "@/lib/run";
@@ -139,7 +140,10 @@ export default function LiveRun() {
 
   const flaggedBrief = (state?.warnings ?? []).find((w) => w.startsWith("Flagged for human review"));
   const nodes: V1.NodeRecord[] = state?.nodes ?? Object.keys(NODE_LABEL).map((k) => ({ node: k, status: "pending" }));
-  const offline = api.isOffline;
+  const apiStatus = useApiStatus();
+  const offline = apiStatus === "offline";
+  const waking = apiStatus === "waking";
+  const waitTip = waking ? t(lang, WAITING_TIP.en, WAITING_TIP.ar) : undefined;
 
   return (
     <>
@@ -176,7 +180,7 @@ export default function LiveRun() {
             <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)}
               className="ar h-20 w-full rounded-md border border-line bg-panel px-3 py-2 text-[14px] shadow-card outline-none hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15" />
             <div className="mt-3 flex items-center gap-3">
-              <Btn onClick={startDesign} disabled={!!busy || offline || text.trim().length < 3}>
+              <Btn onClick={startDesign} disabled={!!busy || offline || waking || text.trim().length < 3} title={waitTip}>
                 {busy === "design" ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Design the study
               </Btn>
               {err && <span className="text-[13px] text-no">{err}</span>}
@@ -221,7 +225,7 @@ export default function LiveRun() {
                   {flaggedBrief && (
                     <label className="flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
                       A person has reviewed this flagged brief ({flaggedBrief.replace("Flagged for human review: ", "")}).</label>)}
-                  <Btn onClick={approveAndRun} disabled={!!busy || (!!flaggedBrief && !reviewed)}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Approve and run</Btn>
+                  <Btn onClick={approveAndRun} disabled={!!busy || waking || (!!flaggedBrief && !reviewed)} title={waitTip}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Approve and run</Btn>
                 </div>
               )}
             </Card>

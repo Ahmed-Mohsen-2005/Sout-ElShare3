@@ -5,7 +5,8 @@ import clsx from "clsx";
 import * as Icons from "lucide-react";
 import { NAV, t, useLang } from "@/lib/i18n";
 import { useMeta, useRun, useRunId, useRuns } from "@/lib/run";
-import { api } from "@/lib/api";
+import { useApiStatus } from "@/lib/api";
+import { useWakingSeconds, WarmupBanner } from "@/components/WarmupBanner";
 
 // Sidebar groups follow the research workflow: set up, simulate, decide, govern.
 const GROUPS: { en: string; ar: string; hrefs: string[] }[] = [
@@ -20,8 +21,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { lang, setLang } = useLang();
   const run = useRun();
   const runs = useRuns();
-  const meta = useMeta();
-  const offline = meta.isSuccess && api.isOffline;
+  useMeta();
+  const status = useApiStatus();
+  const secs = useWakingSeconds();
+  const offline = status === "offline";
+  const pending = status === "connecting" || status === "waking";
   const { runId, setRunId } = useRunId();
   return (
     <div className="flex min-h-screen bg-bg">
@@ -88,10 +92,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="ms-auto flex items-center gap-3">
               <span className={clsx("inline-flex items-center gap-1.5 text-[12px]", offline ? "text-accent" : "text-muted")}>
                 <span aria-hidden className="relative flex h-2 w-2">
-                  {!offline && !meta.isLoading && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#30a46c] opacity-40" />}
-                  <span className={clsx("relative inline-flex h-2 w-2 rounded-full", offline ? "bg-accent" : meta.isLoading ? "bg-faint" : "bg-[#30a46c]")} />
+                  {status === "online" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#30a46c] opacity-40" />}
+                  <span className={clsx("relative inline-flex h-2 w-2 rounded-full", offline ? "bg-accent" : pending ? "bg-faint" : "bg-[#30a46c]")} />
                 </span>
-                {meta.isLoading ? "Connecting…" : offline ? "Offline · cached data" : "API connected"}
+                <span className={clsx(lang === "ar" && "ar")}>
+                  {status === "connecting" ? t(lang, "Connecting…", "جارٍ الاتصال…")
+                    : status === "waking" ? <>{t(lang, "Waking up…", "جارٍ التشغيل…")} <span className="num" dir="ltr">{secs ?? 0} {t(lang, "s", "ث")}</span></>
+                    : offline ? t(lang, "Offline · cached data", "غير متصل · بيانات محفوظة")
+                    : t(lang, "API connected", "الخادم متصل")}
+                </span>
               </span>
               <div role="group" aria-label="Language" className="flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
                 {(["en", "ar"] as const).map((l) => (
@@ -104,6 +113,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           </header>
+          <WarmupBanner />
           <main className="mx-auto w-full max-w-[1320px] flex-1 px-6 py-8 lg:px-10">{children}</main>
         </div>
       </div>

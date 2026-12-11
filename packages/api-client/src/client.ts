@@ -6,9 +6,23 @@ import type * as V1 from "../../shared-types/index";
 // "auto" (default) tries the API and falls back to the fixture if it is unreachable.
 export type ApiMode = "auto" | "api" | "mock";
 
+/** Backend reachability: connecting (first check running), waking (a sleeping free host is starting),
+ * online, offline (gave up, or no API behind this host). */
+export type ApiStatus = "connecting" | "waking" | "online" | "offline";
+
+export interface WarmupOptions {
+  /** One /healthz attempt is aborted after this long. */
+  attemptTimeoutMs?: number;
+  /** The first attempt still unanswered after this long means the host is waking up (banner shown). */
+  slowAfterMs?: number;
+  /** Stop retrying and go offline after this long. */
+  giveUpAfterMs?: number;
+}
+
 export interface ClientOptions {
   baseUrl?: string;
   mode?: ApiMode;
+  warmup?: WarmupOptions;
 }
 
 const demo = demoFixture as unknown as Run;
@@ -20,10 +34,73 @@ export class ApiError extends Error {
   }
 }
 
-export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}) {
-  let offline = mode === "mock";
+// Delays between /healthz attempts while a free host wakes up: 1, 2, 3, then every 5 s.
+const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000];
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-  async function call<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
+export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: ClientOptions = {}) {
+  const { attemptTimeoutMs = 10_000, slowAfterMs = 2_500, giveUpAfterMs = 120_000 } = warmup;
+  let status: ApiStatus = mode === "mock" ? "offline" : "connecting";
+  let waitingSince: number | null = null;
+  let warming: Promise<ApiStatus> | null = null;
+  const listeners = new Set<(s: ApiStatus) => void>();
+
+  function setStatus(s: ApiStatus) {
+    if (s === status) return;
+    status = s;
+    if (s !== "waking") waitingSince = null;
+    listeners.forEach((l) => l(s));
+  }
+
+  // One /healthz attempt: "ok", "noapi" (a static host answering 404/405: no backend here at all) or "fail".
+  async function probe(): Promise<"ok" | "noapi" | "fail"> {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), attemptTimeoutMs);
+    try {
+      const r = await fetch(baseUrl + "/healthz", { signal: ctl.signal, cache: "no-store" });
+      if (r.ok) return "ok";
+      // Render answers 502/503 HTML while a service deploys or starts: keep waiting. A 404/405 means no API.
+      return r.status === 404 || r.status === 405 ? "noapi" : "fail";
+    } catch {
+      return "fail";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Check /healthz, retrying while a sleeping host starts. Concurrent calls share one warm-up. */
+  function warmUp(): Promise<ApiStatus> {
+    if (mode === "mock") return Promise.resolve<ApiStatus>("offline");
+    if (warming) return warming;
+    warming = (async () => {
+      const start = Date.now();
+      const wake = () => {
+        if (status !== "waking") { waitingSince = start; setStatus("waking"); }
+      };
+      if (status !== "waking") setStatus("connecting");
+      const slow = setTimeout(wake, slowAfterMs);
+      try {
+        for (let i = 0; ; i++) {
+          const res = await probe();
+          if (res === "ok") { setStatus("online"); return status; }
+          if (res === "noapi") { setStatus("offline"); return status; }
+          wake();
+          const delay = RETRY_DELAYS_MS[Math.min(i, RETRY_DELAYS_MS.length - 1)];
+          if (Date.now() - start + delay >= giveUpAfterMs) { setStatus("offline"); return status; }
+          await sleep(delay);
+        }
+      } finally {
+        clearTimeout(slow);
+        warming = null;
+      }
+    })();
+    return warming;
+  }
+
+  // Wait for a running warm-up (or start the first one) before talking to the API.
+  const ready = (): Promise<ApiStatus> => (status === "connecting" || status === "waking" ? warmUp() : Promise.resolve(status));
+
+  async function raw<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
     const r = await fetch(baseUrl + path, body === undefined ? {} : {
       method,
       headers: { "Content-Type": "application/json" },
@@ -38,34 +115,56 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
     return r.json() as Promise<T>;
   }
 
-  // GETs fall back to the fixture in auto mode; POSTs never fake a result.
+  // Every request waits out a warm-up. A network failure while online means the host may have gone to sleep or
+  // redeployed: warm up again; a read (no body) is retried once, a write is not (it may have run).
+  async function call<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
+    if ((await ready()) === "offline") throw new ApiError(0, "Backend offline: start the API and try again");
+    try {
+      return await raw<T>(path, body, method);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      if (status === "online") setStatus("connecting");
+      const s = await warmUp();
+      if (body === undefined && s === "online") return raw<T>(path);
+      throw e;
+    }
+  }
+
+  // GETs fall back to the fixture in auto mode once the backend is offline; POSTs never fake a result.
   async function get<T>(path: string, fallback: () => T): Promise<T> {
-    if (offline) return fallback();
+    if ((await ready()) === "offline") {
+      if (mode === "api") throw new ApiError(0, "Backend offline");
+      return fallback();
+    }
     try {
       return await call<T>(path);
     } catch (e) {
-      // A static host without the API (e.g. a web-only deploy) answers /api/* with a 404 HTML page: offline too.
-      // A real API 404 is JSON and still throws.
-      const noApi = e instanceof ApiError && e.notApi;
-      if (mode === "auto" && (!(e instanceof ApiError) || noApi)) {
-        // Only an unreachable /api/meta means the backend is down; other failures
-        // (e.g. a 500 without CORS headers) fall back without flagging offline.
-        if (path === "/api/meta") offline = true;
-        return fallback();
-      }
+      // A static host without the API (e.g. a web-only deploy) answers /api/* with a 404 HTML page.
+      // A real API 404 is JSON and still throws. Other failures (e.g. a 500 without CORS headers) fall back too.
+      const noApi = e instanceof ApiError && (e.notApi || e.status === 0);
+      if (mode === "auto" && (!(e instanceof ApiError) || noApi)) return fallback();
       throw e;
     }
   }
 
   return {
-    get isOffline() { return offline; },
+    /** Compatibility: true once the client has given up on the backend (status "offline"). */
+    get isOffline() { return status === "offline"; },
+    get status() { return status; },
+    /** When the current wake-up began (epoch ms), for the elapsed-time display; null unless waking. */
+    get waitingSince() { return waitingSince; },
+    onStatus(listener: (s: ApiStatus) => void): () => void {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    warmUp,
     meta: () => get<Meta>("/api/meta", () => demo.meta as Meta),
     demo: () => get<Run>("/api/demo", () => demo),
     runs: () => get<RunListItem[]>("/api/runs", () => []),
     run: (id: number) => get<Run>(`/api/runs/${id}`, () => demo),
     reportUrl: (id?: number) => baseUrl + (id ? `/api/runs/${id}/report` : "/api/demo/report"),
     parseBrief: (text: string) => {
-      if (offline) throw new ApiError(0, "Backend offline: brief parsing needs the API");
+      if (status === "offline") throw new ApiError(0, "Backend offline: brief parsing needs the API");
       return call<Partial<StudyInput> & { parsed_by: string }>("/api/brief", { text });
     },
     // ---- API v1 (generated shared types, packages/shared-types). Live only: never faked offline.
@@ -113,7 +212,7 @@ export function createClient({ baseUrl = "", mode = "auto" }: ClientOptions = {}
       plans: () => call<V1.Plan[]>("/api/v1/plans"),
     },
     runStudy: (study: StudyInput) => {
-      if (offline) throw new ApiError(0, "Backend offline: start the API to run a new study");
+      if (status === "offline") throw new ApiError(0, "Backend offline: start the API to run a new study");
       return call<Run>("/api/study", study);
     },
   };
