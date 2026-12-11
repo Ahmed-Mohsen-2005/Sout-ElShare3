@@ -68,9 +68,9 @@ export default function Creative() {
 
       {!ready && (
         <div className="mb-6 rounded-lg border border-[#fde2bf] bg-[#fff4e5] p-4 text-[13.5px] text-accent">
-          Not available yet: message testing needs the creative assessment (task M3-11), which scores how clear, credible and
-          appealing each message is for each household. The consumer agents, rules or LLM, never change a computed score;
-          LLM agents only write the reactions. Without the assessment every message would score the same, so the page waits for it.
+          Not available yet: message testing needs the creative comparison service on this server, which scores how clear,
+          credible and appealing each message is for each household. The consumer agents never change a computed score; they only
+          write the reactions. Without that service every message would score the same, so the page waits for it.
         </div>
       )}
 

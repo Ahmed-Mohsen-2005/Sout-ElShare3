@@ -100,8 +100,8 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
   // Wait for a running warm-up (or start the first one) before talking to the API.
   const ready = (): Promise<ApiStatus> => (status === "connecting" || status === "waking" ? warmUp() : Promise.resolve(status));
 
-  async function raw<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
-    const r = await fetch(baseUrl + path, body === undefined ? {} : {
+  async function raw<T>(path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST"): Promise<T> {
+    const r = await fetch(baseUrl + path, body === undefined ? (method === "DELETE" ? { method } : {}) : {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -112,12 +112,13 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
       try { msg = (await r.json()).detail ?? msg; } catch { /* not json */ }
       throw new ApiError(r.status, String(msg), !isJson && (r.status === 404 || r.status === 405));
     }
+    if (r.status === 204) return undefined as T;
     return r.json() as Promise<T>;
   }
 
   // Every request waits out a warm-up. A network failure while online means the host may have gone to sleep or
   // redeployed: warm up again; a read (no body) is retried once, a write is not (it may have run).
-  async function call<T>(path: string, body?: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
+  async function call<T>(path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST"): Promise<T> {
     if ((await ready()) === "offline") throw new ApiError(0, "Backend offline: start the API and try again");
     try {
       return await raw<T>(path, body, method);
@@ -125,7 +126,7 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
       if (e instanceof ApiError) throw e;
       if (status === "online") setStatus("connecting");
       const s = await warmUp();
-      if (body === undefined && s === "online") return raw<T>(path);
+      if (body === undefined && method !== "DELETE" && s === "online") return raw<T>(path);
       throw e;
     }
   }
@@ -175,6 +176,7 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
       startPipeline: (text: string, title?: string) => call<V1.PipelineState>("/api/v1/pipeline", { text, title }),
       pipeline: (studyId: string) => call<V1.PipelineState>(`/api/v1/pipeline/${studyId}`),
       study: (studyId: string) => call<V1.Study>(`/api/v1/studies/${studyId}`),
+      deleteStudy: (studyId: string) => call<void>(`/api/v1/studies/${studyId}`, undefined, "DELETE"),
       design: (studyId: string) => call<V1.StudyDesign>(`/api/v1/studies/${studyId}/design`),
       scenarios: (studyId: string) => call<V1.Scenario[]>(`/api/v1/studies/${studyId}/scenarios`),
       approve: (studyId: string, body: V1.ApproveRequest = {}) => call<V1.Study>(`/api/v1/studies/${studyId}/approve`, body),
