@@ -1,0 +1,972 @@
+{
+ "id": "cr-fixture",
+ "status": "completed",
+ "request": {
+  "offer": {
+   "product": "تطبيق توصيل بقالة",
+   "category": "food",
+   "unit": "per_purchase",
+   "purchases_per_month": 4,
+   "channel": "online",
+   "price": 10
+  },
+  "audience": {
+   "governorate": "dakahlia",
+   "area": "mix"
+  },
+  "sample_size": 60,
+  "creatives": [
+   {
+    "id": "C1",
+    "name": "Plain",
+    "message": "سلة بتوصلك البقالة لحد البيت في ساعة، التوصيل مجاني والاسترجاع مضمون. 10 جنيه بس."
+   },
+   {
+    "id": "C2",
+    "name": "Hype",
+    "message": "Download the app now! أحسن app في مصر رقم 1 ومفيش زيه، use promo code SALLA وخد cashback على كل order تعمله دلوقتي من غير ما تتعب نفسك وتنزل الشارع في الحر ده كله"
+   }
+  ],
+  "engine": "rules",
+  "rounds": 2,
+  "repeats": 2,
+  "exposures": 1,
+  "seed": 7,
+  "study_id": null
+ },
+ "engine_used": "rules",
+ "guardrail": {
+  "decision": "allow",
+  "findings": [],
+  "requires_human_review": false
+ },
+ "result": {
+  "creatives": [
+   {
+    "creative_id": "C1",
+    "name": "Plain",
+    "dimensions": {
+     "clarity": 0.8,
+     "comprehension": 0.775,
+     "language_ambiguity": 0.1,
+     "relevance": 0.69,
+     "credibility": 0.71,
+     "emotional_appeal": 0.35,
+     "differentiation": 0.73,
+     "purchase_motivation": 0.72,
+     "memorability_proxy": 0.45
+    },
+    "stated_intent_pct": 12,
+    "ci": [
+     5,
+     20
+    ],
+    "interest_pct": 52,
+    "rank": 1,
+    "vs_baseline": null,
+    "top_objection": "مش بيستخدم نت/أبلكيشن",
+    "confusing_phrases": [],
+    "interpretations": {
+     "positive": [],
+     "negative": []
+    },
+    "suggestions": [],
+    "method_key": "heuristic",
+    "limitations": [
+     "dimension scores come from a fixed rubric over observed cues: a screening estimate, not a measured human response",
+     "memorability_proxy is a model proxy, not a measured memory result"
+    ],
+    "fatigue_curve": [
+     {
+      "exposures": 1,
+      "retained": 1.0
+     },
+     {
+      "exposures": 2,
+      "retained": 0.874
+     },
+     {
+      "exposures": 3,
+      "retained": 0.776
+     },
+     {
+      "exposures": 4,
+      "retained": 0.698
+     },
+     {
+      "exposures": 5,
+      "retained": 0.635
+     },
+     {
+      "exposures": 6,
+      "retained": 0.581
+     },
+     {
+      "exposures": 7,
+      "retained": 0.536
+     },
+     {
+      "exposures": 8,
+      "retained": 0.498
+     }
+    ],
+    "confidence": {
+     "label": "moderate",
+     "points": 7,
+     "of": 8,
+     "rubric": "v2",
+     "checks": {
+      "sample_size": {
+       "ok": false,
+       "reason": "- only 60 agents, so sampling noise is large"
+      },
+      "repeat_stability": {
+       "ok": true,
+       "reason": "+ stable across 2 runs (SD 5.0 pts)"
+      },
+      "category_data": {
+       "ok": true,
+       "reason": "+ budget share from published data"
+      },
+      "no_herding": {
+       "ok": true,
+       "reason": "+ no herding collapse"
+      },
+      "precision": {
+       "ok": true,
+       "reason": "+ 95% interval 5-20%"
+      },
+      "benchmark_coverage": {
+       "ok": true,
+       "reason": "+ 13 hold-out questions scored"
+      },
+      "benchmark_accuracy": {
+       "ok": true,
+       "reason": "+ model is within 8.8% of published survey answers on average"
+      },
+      "audience_coverage": {
+       "ok": true,
+       "reason": "+ the audience has enough evidence behind it"
+      }
+     },
+     "reasons": [
+      "- only 60 agents, so sampling noise is large",
+      "+ stable across 2 runs (SD 5.0 pts)",
+      "+ budget share from published data",
+      "+ no herding collapse",
+      "+ 95% interval 5-20%",
+      "+ 13 hold-out questions scored",
+      "+ model is within 8.8% of published survey answers on average",
+      "+ the audience has enough evidence behind it",
+      "- ceiling: benchmark MAE is 8.8% and 2 of 13 questions land inside the survey's own margin of error; 'higher' needs MAE under 5% and 60% inside it",
+      "- ceiling: the sample comes from the calibrated-aggregate fallback, not licensed microdata"
+     ],
+     "ceiling": {
+      "cap": "moderate",
+      "reasons": [
+       "benchmark MAE is 8.8% and 2 of 13 questions land inside the survey's own margin of error; 'higher' needs MAE under 5% and 60% inside it",
+       "the sample comes from the calibrated-aggregate fallback, not licensed microdata"
+      ]
+     },
+     "level": "scenario"
+    },
+    "segments": {
+     "Age": [
+      {
+       "segment": "20-29",
+       "n": 13,
+       "stated_intent_pct": 15.4,
+       "ci": [
+        0.0,
+        38.5
+       ],
+       "comprehension": 0.78,
+       "supported": true
+      },
+      {
+       "segment": "30-44",
+       "n": 28,
+       "stated_intent_pct": 10.7,
+       "ci": [
+        0.0,
+        25.0
+       ],
+       "comprehension": 0.782,
+       "supported": true
+      },
+      {
+       "segment": "45-59",
+       "n": 9,
+       "stated_intent_pct": 11.1,
+       "ci": [
+        0.0,
+        33.3
+       ],
+       "comprehension": 0.771,
+       "supported": false
+      },
+      {
+       "segment": "60+",
+       "n": 10,
+       "stated_intent_pct": 10.0,
+       "ci": [
+        0.0,
+        30.0
+       ],
+       "comprehension": 0.765,
+       "supported": true
+      }
+     ],
+     "Internet": [
+      {
+       "segment": "Uses internet",
+       "n": 33,
+       "stated_intent_pct": 21.2,
+       "ci": [
+        9.1,
+        36.4
+       ],
+       "comprehension": 0.787,
+       "supported": true
+      },
+      {
+       "segment": "Offline",
+       "n": 27,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.765,
+       "supported": true
+      }
+     ],
+     "Area": [
+      {
+       "segment": "Urban",
+       "n": 17,
+       "stated_intent_pct": 23.5,
+       "ci": [
+        5.9,
+        47.1
+       ],
+       "comprehension": 0.778,
+       "supported": true
+      },
+      {
+       "segment": "Rural",
+       "n": 43,
+       "stated_intent_pct": 7.0,
+       "ci": [
+        0.0,
+        16.3
+       ],
+       "comprehension": 0.777,
+       "supported": true
+      }
+     ],
+     "Spending quintile": [
+      {
+       "segment": "Q1 (poorest)",
+       "n": 17,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.771,
+       "supported": true
+      },
+      {
+       "segment": "Q2",
+       "n": 8,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.778,
+       "supported": false
+      },
+      {
+       "segment": "Q3",
+       "n": 12,
+       "stated_intent_pct": 8.3,
+       "ci": [
+        0.0,
+        25.0
+       ],
+       "comprehension": 0.786,
+       "supported": true
+      },
+      {
+       "segment": "Q4",
+       "n": 13,
+       "stated_intent_pct": 30.8,
+       "ci": [
+        7.7,
+        53.8
+       ],
+       "comprehension": 0.778,
+       "supported": true
+      },
+      {
+       "segment": "Q5 (richest)",
+       "n": 10,
+       "stated_intent_pct": 20.0,
+       "ci": [
+        0.0,
+        50.0
+       ],
+       "comprehension": 0.775,
+       "supported": true
+      }
+     ],
+     "Gender": [
+      {
+       "segment": "Women",
+       "n": 32,
+       "stated_intent_pct": 12.5,
+       "ci": [
+        3.1,
+        25.0
+       ],
+       "comprehension": 0.779,
+       "supported": true
+      },
+      {
+       "segment": "Men",
+       "n": 28,
+       "stated_intent_pct": 10.7,
+       "ci": [
+        0.0,
+        25.0
+       ],
+       "comprehension": 0.775,
+       "supported": true
+      }
+     ]
+    },
+    "scenario_id": "S0",
+    "dimensions_status": "assumption"
+   },
+   {
+    "creative_id": "C2",
+    "name": "Hype",
+    "dimensions": {
+     "clarity": 0.59,
+     "comprehension": 0.393,
+     "language_ambiguity": 0.79,
+     "relevance": 0.4,
+     "credibility": 0.25,
+     "emotional_appeal": 0.38,
+     "differentiation": 0.2,
+     "purchase_motivation": 0.4,
+     "memorability_proxy": 0.25
+    },
+    "stated_intent_pct": 7,
+    "ci": [
+     2,
+     13
+    ],
+    "interest_pct": 35,
+    "rank": 2,
+    "vs_baseline": {
+     "diff_pts": -5.0,
+     "lower_pts": -10.0,
+     "upper_pts": 0.0,
+     "method": "paired bootstrap over agents, 500 resamples",
+     "repeat_diffs_pts": [
+      -5.0,
+      -13.4
+     ],
+     "consistent_direction_pct": 100,
+     "clear": false
+    },
+    "top_objection": "السعر غالي",
+    "confusing_phrases": [
+     {
+      "phrase": "use promo code SALLA وخد cashback على كل order تعمله دلوقتي من غير ما تتعب نفسك وتنزل الشارع في الحر ده كله",
+      "why": "more than 18 words"
+     }
+    ],
+    "interpretations": {
+     "positive": [],
+     "negative": []
+    },
+    "suggestions": [
+     {
+      "original": "احسن",
+      "suggested": "a checkable proof (rating, guarantee, number of customers)",
+      "reason": "unsupported superlative lowers credibility"
+     },
+     {
+      "original": "رقم",
+      "suggested": "a checkable proof (rating, guarantee, number of customers)",
+      "reason": "unsupported superlative lowers credibility"
+     },
+     {
+      "original": "مفيش زيه",
+      "suggested": "a checkable proof (rating, guarantee, number of customers)",
+      "reason": "unsupported superlative lowers credibility"
+     },
+     {
+      "original": "app",
+      "suggested": "a plain Egyptian Arabic word",
+      "reason": "jargon is harder for offline and older audiences"
+     },
+     {
+      "original": "cashback",
+      "suggested": "a plain Egyptian Arabic word",
+      "reason": "jargon is harder for offline and older audiences"
+     },
+     {
+      "original": "code",
+      "suggested": "a plain Egyptian Arabic word",
+      "reason": "jargon is harder for offline and older audiences"
+     },
+     {
+      "original": "download",
+      "suggested": "a plain Egyptian Arabic word",
+      "reason": "jargon is harder for offline and older audiences"
+     },
+     {
+      "original": "promo",
+      "suggested": "a plain Egyptian Arabic word",
+      "reason": "jargon is harder for offline and older audiences"
+     },
+     {
+      "original": "use promo code SALLA وخد cashback على كل order تعمله دلوقتي من غير ما تتعب نفسك وتنزل الشارع في الحر ده كله",
+      "suggested": "split into two short sentences",
+      "reason": "more than 18 words"
+     },
+     {
+      "original": null,
+      "suggested": "state the price",
+      "reason": "price is the most common objection in this model"
+     },
+     {
+      "original": null,
+      "suggested": "mention سلة",
+      "reason": "the brand name is not in the copy"
+     }
+    ],
+    "method_key": "heuristic",
+    "limitations": [
+     "dimension scores come from a fixed rubric over observed cues: a screening estimate, not a measured human response",
+     "memorability_proxy is a model proxy, not a measured memory result"
+    ],
+    "fatigue_curve": [
+     {
+      "exposures": 1,
+      "retained": 1.0
+     },
+     {
+      "exposures": 2,
+      "retained": 0.846
+     },
+     {
+      "exposures": 3,
+      "retained": 0.734
+     },
+     {
+      "exposures": 4,
+      "retained": 0.647
+     },
+     {
+      "exposures": 5,
+      "retained": 0.579
+     },
+     {
+      "exposures": 6,
+      "retained": 0.524
+     },
+     {
+      "exposures": 7,
+      "retained": 0.479
+     },
+     {
+      "exposures": 8,
+      "retained": 0.44
+     }
+    ],
+    "confidence": {
+     "label": "moderate",
+     "points": 7,
+     "of": 8,
+     "rubric": "v2",
+     "checks": {
+      "sample_size": {
+       "ok": false,
+       "reason": "- only 60 agents, so sampling noise is large"
+      },
+      "repeat_stability": {
+       "ok": true,
+       "reason": "+ stable across 2 runs (SD 0.8 pts)"
+      },
+      "category_data": {
+       "ok": true,
+       "reason": "+ budget share from published data"
+      },
+      "no_herding": {
+       "ok": true,
+       "reason": "+ no herding collapse"
+      },
+      "precision": {
+       "ok": true,
+       "reason": "+ 95% interval 2-13%"
+      },
+      "benchmark_coverage": {
+       "ok": true,
+       "reason": "+ 13 hold-out questions scored"
+      },
+      "benchmark_accuracy": {
+       "ok": true,
+       "reason": "+ model is within 8.8% of published survey answers on average"
+      },
+      "audience_coverage": {
+       "ok": true,
+       "reason": "+ the audience has enough evidence behind it"
+      }
+     },
+     "reasons": [
+      "- only 60 agents, so sampling noise is large",
+      "+ stable across 2 runs (SD 0.8 pts)",
+      "+ budget share from published data",
+      "+ no herding collapse",
+      "+ 95% interval 2-13%",
+      "+ 13 hold-out questions scored",
+      "+ model is within 8.8% of published survey answers on average",
+      "+ the audience has enough evidence behind it",
+      "- ceiling: benchmark MAE is 8.8% and 2 of 13 questions land inside the survey's own margin of error; 'higher' needs MAE under 5% and 60% inside it",
+      "- ceiling: the sample comes from the calibrated-aggregate fallback, not licensed microdata"
+     ],
+     "ceiling": {
+      "cap": "moderate",
+      "reasons": [
+       "benchmark MAE is 8.8% and 2 of 13 questions land inside the survey's own margin of error; 'higher' needs MAE under 5% and 60% inside it",
+       "the sample comes from the calibrated-aggregate fallback, not licensed microdata"
+      ]
+     },
+     "level": "scenario"
+    },
+    "segments": {
+     "Age": [
+      {
+       "segment": "20-29",
+       "n": 13,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.435,
+       "supported": true
+      },
+      {
+       "segment": "30-44",
+       "n": 28,
+       "stated_intent_pct": 10.7,
+       "ci": [
+        0.0,
+        25.0
+       ],
+       "comprehension": 0.448,
+       "supported": true
+      },
+      {
+       "segment": "45-59",
+       "n": 9,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.357,
+       "supported": false
+      },
+      {
+       "segment": "60+",
+       "n": 10,
+       "stated_intent_pct": 10.0,
+       "ci": [
+        0.0,
+        30.0
+       ],
+       "comprehension": 0.314,
+       "supported": true
+      }
+     ],
+     "Internet": [
+      {
+       "segment": "Uses internet",
+       "n": 33,
+       "stated_intent_pct": 12.1,
+       "ci": [
+        3.0,
+        24.2
+       ],
+       "comprehension": 0.487,
+       "supported": true
+      },
+      {
+       "segment": "Offline",
+       "n": 27,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.313,
+       "supported": true
+      }
+     ],
+     "Area": [
+      {
+       "segment": "Urban",
+       "n": 17,
+       "stated_intent_pct": 17.6,
+       "ci": [
+        0.0,
+        35.3
+       ],
+       "comprehension": 0.418,
+       "supported": true
+      },
+      {
+       "segment": "Rural",
+       "n": 43,
+       "stated_intent_pct": 2.3,
+       "ci": [
+        0.0,
+        7.0
+       ],
+       "comprehension": 0.405,
+       "supported": true
+      }
+     ],
+     "Spending quintile": [
+      {
+       "segment": "Q1 (poorest)",
+       "n": 17,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.36,
+       "supported": true
+      },
+      {
+       "segment": "Q2",
+       "n": 8,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.412,
+       "supported": false
+      },
+      {
+       "segment": "Q3",
+       "n": 12,
+       "stated_intent_pct": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "comprehension": 0.478,
+       "supported": true
+      },
+      {
+       "segment": "Q4",
+       "n": 13,
+       "stated_intent_pct": 15.4,
+       "ci": [
+        0.0,
+        38.5
+       ],
+       "comprehension": 0.42,
+       "supported": true
+      },
+      {
+       "segment": "Q5 (richest)",
+       "n": 10,
+       "stated_intent_pct": 20.0,
+       "ci": [
+        0.0,
+        50.0
+       ],
+       "comprehension": 0.392,
+       "supported": true
+      }
+     ],
+     "Gender": [
+      {
+       "segment": "Women",
+       "n": 32,
+       "stated_intent_pct": 3.1,
+       "ci": [
+        0.0,
+        9.4
+       ],
+       "comprehension": 0.425,
+       "supported": true
+      },
+      {
+       "segment": "Men",
+       "n": 28,
+       "stated_intent_pct": 10.7,
+       "ci": [
+        0.0,
+        25.0
+       ],
+       "comprehension": 0.391,
+       "supported": true
+      }
+     ]
+    },
+    "scenario_id": "S1",
+    "dimensions_status": "assumption"
+   }
+  ],
+  "best": "C1",
+  "clear_difference": false,
+  "summary": "'Plain' has the highest simulated stated intent (12%); the difference is not clear on this sample: test both with real people.",
+  "segment_differences": {
+   "Age": [
+    {
+     "segment": "20-29",
+     "best": 15.4,
+     "other": "Hype",
+     "other_pct": 0.0,
+     "diff_pts": 15.4
+    },
+    {
+     "segment": "30-44",
+     "best": 10.7,
+     "other": "Hype",
+     "other_pct": 10.7,
+     "diff_pts": 0.0
+    },
+    {
+     "segment": "60+",
+     "best": 10.0,
+     "other": "Hype",
+     "other_pct": 10.0,
+     "diff_pts": 0.0
+    }
+   ],
+   "Internet": [
+    {
+     "segment": "Uses internet",
+     "best": 21.2,
+     "other": "Hype",
+     "other_pct": 12.1,
+     "diff_pts": 9.1
+    },
+    {
+     "segment": "Offline",
+     "best": 0.0,
+     "other": "Hype",
+     "other_pct": 0.0,
+     "diff_pts": 0.0
+    }
+   ],
+   "Area": [
+    {
+     "segment": "Urban",
+     "best": 23.5,
+     "other": "Hype",
+     "other_pct": 17.6,
+     "diff_pts": 5.9
+    },
+    {
+     "segment": "Rural",
+     "best": 7.0,
+     "other": "Hype",
+     "other_pct": 2.3,
+     "diff_pts": 4.7
+    }
+   ],
+   "Spending quintile": [
+    {
+     "segment": "Q1 (poorest)",
+     "best": 0.0,
+     "other": "Hype",
+     "other_pct": 0.0,
+     "diff_pts": 0.0
+    },
+    {
+     "segment": "Q3",
+     "best": 8.3,
+     "other": "Hype",
+     "other_pct": 0.0,
+     "diff_pts": 8.3
+    },
+    {
+     "segment": "Q4",
+     "best": 30.8,
+     "other": "Hype",
+     "other_pct": 15.4,
+     "diff_pts": 15.4
+    },
+    {
+     "segment": "Q5 (richest)",
+     "best": 20.0,
+     "other": "Hype",
+     "other_pct": 20.0,
+     "diff_pts": 0.0
+    }
+   ],
+   "Gender": [
+    {
+     "segment": "Women",
+     "best": 12.5,
+     "other": "Hype",
+     "other_pct": 3.1,
+     "diff_pts": 9.4
+    },
+    {
+     "segment": "Men",
+     "best": 10.7,
+     "other": "Hype",
+     "other_pct": 10.7,
+     "diff_pts": 0.0
+    }
+   ]
+  },
+  "exposures": 1,
+  "comparison": {
+   "rows": [
+    {
+     "scenario_id": "S0",
+     "name": "Plain",
+     "types": [
+      "advertisement"
+     ],
+     "changed_variables": {},
+     "version": "sv-3f98f5e55482",
+     "hypothetical": false,
+     "stated_intent_pct": 11.7,
+     "mean_stated_intent_pct": 16.7,
+     "sd_stated_intent_pct": 5.0,
+     "rank": 1
+    },
+    {
+     "scenario_id": "S1",
+     "name": "Hype",
+     "types": [
+      "advertisement"
+     ],
+     "changed_variables": {
+      "creative_id": "C2",
+      "message": "Download the app now! أحسن app في مصر رقم 1 ومفيش زيه، use promo code SALLA وخد cashback على كل order تعمله دلوقتي من غير ما تتعب نفسك وتنزل الشارع في الحر ده كله"
+     },
+     "version": "sv-9f3a0eb09912",
+     "hypothetical": false,
+     "stated_intent_pct": 6.7,
+     "mean_stated_intent_pct": 7.5,
+     "sd_stated_intent_pct": 0.8,
+     "vs_baseline": {
+      "diff_pts": -5.0,
+      "lower_pts": -10.0,
+      "upper_pts": 0.0,
+      "method": "paired bootstrap over agents, 500 resamples",
+      "repeat_diffs_pts": [
+       -5.0,
+       -13.4
+      ],
+      "consistent_direction_pct": 100,
+      "clear": false
+     },
+     "rank": 2
+    }
+   ],
+   "ranking": [
+    "S0",
+    "S1"
+   ],
+   "top_scenario": "S0",
+   "top_rank_stability_pct": 100,
+   "method": "same population and common random numbers per agent; ranked by mean stated intent across 2 repeated runs; differences vs baseline by paired bootstrap over agents (main run)"
+  },
+  "versions": {
+   "scenario_engine": "scenario-engine-2.0",
+   "behavioral_model": "behavior-2.0",
+   "social_model": "social-2.0 (fj-anchor-0.4-step1, exposure, trust, repeat-decay, household)",
+   "social_constants": {
+    "lambda": 0.4,
+    "max_step": 1,
+    "negativity_bias": 1.25,
+    "repeat_decay": 0.5,
+    "prior_resistance": 0.3,
+    "household_weight": 0.2,
+    "wom_noise_sd": 0.3,
+    "status": "assumption"
+   },
+   "text_engine": "rules",
+   "coefficients": {
+    "sens_base": 0.6,
+    "sens_food_insecure": 0.8,
+    "sens_low_quintile": 0.4,
+    "sens_top_quintile": -0.3,
+    "fit_base": 0.9,
+    "fit_top_quintiles": 0.25,
+    "online_daily": 0.3,
+    "online_employed_woman": 0.4,
+    "online_urban": 0.35,
+    "online_rural": -0.55,
+    "online_older": -0.4,
+    "store_urban": 0.15,
+    "store_rural": -0.2,
+    "offline_online_u": -1.2,
+    "pain_price": 0.9,
+    "pain_burden": 2.5,
+    "pain_gap": 0.8,
+    "pain_gap_no_reference": 0.4,
+    "burden_cap": 4.0,
+    "one_time_budget_months": 3.0,
+    "noise_sd": 0.45,
+    "intent_slope": 1.1,
+    "delivery_speed": 0.5,
+    "return_policy": 0.6,
+    "quality_claim": 0.8,
+    "feature_benefit": 0.7,
+    "packaging": 0.4,
+    "brand_familiarity": 0.5,
+    "competitor_pull": 0.5,
+    "liquidity": 0.5,
+    "positioning": 1.0,
+    "creative": 0.8,
+    "income_price_elasticity": 0.5,
+    "gain_interest": 1.0,
+    "gain_value": 0.5,
+    "gain_trust": 0.5,
+    "gain_brand": 0.5,
+    "gain_quality": 0.3,
+    "gain_retention": 0.3
+   },
+   "seed": 7,
+   "repeats": 2,
+   "scenario_versions": {
+    "S0": "sv-3f98f5e55482",
+    "S1": "sv-9f3a0eb09912"
+   }
+  },
+  "status": "simulated",
+  "method": "each creative run as a scenario on the same population and random draws; creative dimensions from a rubric over observed cues; stated intent from the behaviour model",
+  "limitations": [
+   "simulated people, not a measured audience response",
+   "the rubric is an assumption; calibrate it with a real creative test (blueprint 19.2)"
+  ],
+  "sample_size": 60,
+  "seed": 7
+ },
+ "error": null,
+ "created_at": "2026-12-20T10:00:00Z",
+ "started_at": "2026-12-20T10:00:00Z",
+ "completed_at": "2026-12-20T10:00:02Z",
+ "simulated": true
+}

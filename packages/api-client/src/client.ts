@@ -1,5 +1,6 @@
 import demoFixture from "../fixtures/demo_run.json";
-import type { Meta, Run, RunListItem, StudyInput } from "./types";
+import creativeFixture from "../fixtures/creative_compare.json";
+import type { CreativeCompareRequest, CreativeJob, Meta, Run, RunListItem, StudyInput, UploadInfo } from "./types";
 import type * as V1 from "../../shared-types/index";
 
 // Mode: "mock" serves the bundled cached run (no backend needed); "api" calls FastAPI;
@@ -23,22 +24,36 @@ export interface ClientOptions {
   baseUrl?: string;
   mode?: ApiMode;
   warmup?: WarmupOptions;
+  /** Serve Creative Studio from the bundled fixture (development until the creative API exists). Always on in mock mode. */
+  creativeMock?: boolean;
 }
 
 const demo = demoFixture as unknown as Run;
 
 export class ApiError extends Error {
   /** notApi: the answer did not come from the API (an HTML error page from a static host without the backend). */
-  constructor(public status: number, message: string, public notApi = false) {
+  /** detail: the API's raw `detail` (a string, a guardrail object {message, guardrail}, or validation errors). */
+  constructor(public status: number, message: string, public notApi = false, public detail?: unknown) {
     super(message);
   }
+}
+
+// FastAPI details: a string, an object with a message (guardrail refusals), or a list of validation errors.
+function detailMessage(d: unknown): string | undefined {
+  if (d == null) return undefined;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map((x) => (x && typeof x === "object" && "msg" in x ? String((x as { msg: unknown }).msg) : String(x))).join("; ");
+  if (typeof d === "object" && "message" in d) return String((d as { message: unknown }).message);
+  return JSON.stringify(d);
 }
 
 // Delays between /healthz attempts while a free host wakes up: 1, 2, 3, then every 5 s.
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: ClientOptions = {}) {
+export function createClient({ baseUrl = "", mode = "auto", warmup = {}, creativeMock = false }: ClientOptions = {}) {
+  const mockCreative = creativeMock || mode === "mock";
+  const mockJobs = new Map<string, number>();  // fixture job id -> created at (ms)
   const { attemptTimeoutMs = 10_000, slowAfterMs = 2_500, giveUpAfterMs = 120_000 } = warmup;
   let status: ApiStatus = mode === "mock" ? "offline" : "connecting";
   let waitingSince: number | null = null;
@@ -108,9 +123,10 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
     });
     if (!r.ok) {
       let msg = r.statusText;
+      let detail: unknown;
       const isJson = (r.headers.get("content-type") ?? "").includes("json");
-      try { msg = (await r.json()).detail ?? msg; } catch { /* not json */ }
-      throw new ApiError(r.status, String(msg), !isJson && (r.status === 404 || r.status === 405));
+      try { detail = (await r.json()).detail; msg = detailMessage(detail) ?? msg; } catch { /* not json */ }
+      throw new ApiError(r.status, String(msg), !isJson && (r.status === 404 || r.status === 405), detail);
     }
     if (r.status === 204) return undefined as T;
     return r.json() as Promise<T>;
@@ -151,6 +167,8 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
   return {
     /** Compatibility: true once the client has given up on the backend (status "offline"). */
     get isOffline() { return status === "offline"; },
+    /** Creative Studio answers from the bundled fixture (mock mode or the development switch). */
+    get creativeMock() { return mockCreative; },
     get status() { return status; },
     /** When the current wake-up began (epoch ms), for the elapsed-time display; null unless waking. */
     get waitingSince() { return waitingSince; },
@@ -211,6 +229,36 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {} }: Clien
       resolveComment: (id: string) => call<V1.Comment>(`/api/v1/comments/${id}/resolve`, {}),
       shareReport: (reportId: string, expiresInDays = 7) => call<V1.ShareLinkInfo>(`/api/v1/reports/${reportId}/share`, { expires_in_days: expiresInDays }),
       usage: () => call<V1.Usage>("/api/v1/usage"),
+      // Creative Studio: an asynchronous comparison job, polled until it completes or fails.
+      creativeCompare: async (body: CreativeCompareRequest): Promise<CreativeJob> => {
+        if (mockCreative) {
+          void body;
+          const id = `cr-mock-${mockJobs.size + 1}`;
+          mockJobs.set(id, Date.now());
+          return { ...(creativeFixture as unknown as CreativeJob), id, status: "queued", result: null, completed_at: null };  // fixture request: its text matches its numbers
+        }
+        return call<CreativeJob>("/api/v1/creative/compare", body);
+      },
+      creativeCompareJob: async (id: string): Promise<CreativeJob> => {
+        if (mockCreative) {
+          const t0 = mockJobs.get(id);
+          if (t0 === undefined) throw new ApiError(404, "Unknown comparison job");
+          const fx = creativeFixture as unknown as CreativeJob;
+          return Date.now() - t0 < 1500 ? { ...fx, id, status: "running", result: null, completed_at: null } : { ...fx, id };
+        }
+        return call<CreativeJob>(`/api/v1/creative/compare/${id}`);
+      },
+      upload: async (file: Blob): Promise<UploadInfo> => {
+        if ((await ready()) === "offline") throw new ApiError(0, "Backend offline: uploads need the API");
+        const r = await fetch(baseUrl + "/api/v1/uploads", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+        if (!r.ok) {
+          let msg = r.statusText;
+          let detail: unknown;
+          try { detail = (await r.json()).detail; msg = detailMessage(detail) ?? msg; } catch { /* not json */ }
+          throw new ApiError(r.status, String(msg), false, detail);
+        }
+        return r.json() as Promise<UploadInfo>;
+      },
       plans: () => call<V1.Plan[]>("/api/v1/plans"),
     },
     runStudy: (study: StudyInput) => {

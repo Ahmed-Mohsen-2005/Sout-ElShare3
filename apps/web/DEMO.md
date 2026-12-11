@@ -38,7 +38,7 @@ cd apps/web && npm ci && npm run dev      # open http://localhost:3000
 | 7 | Trust & Validation | Confidence **moderate** and its reasons; benchmark and calibration shown as missing. | "We cap confidence until a hold-out benchmark exists. No accuracy claim before it is measured." |
 | 8 | Decision Reports | **Why this recommendation?** opens the evidence graph; then back to the 15-section report. | "Recommendation: shortlist the 5 EGP fee and test it with real customers, e.g. a two-week pilot with a WhatsApp ordering option for offline households." |
 
-Optional: **Creative Studio** compares ad messages on the same simulated households, when the server offers the creative comparison service (the page says so when it does not).
+Optional: **Creative Studio**: keep the two sample messages, rules engine, press **Test messages**. Read the ranked cards (stated intent with its interval, interest, the nine rubric bars marked *assumption*) and the verdict: "not clear on this sample" means test both with real people. The page says so when the server does not offer message testing.
 
 Close with the positioning line: *a screening tool to decide what to test with real customers, not a survey replacement.*
 

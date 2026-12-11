@@ -213,6 +213,13 @@ export interface Meta {
   inflators: Record<string, number>;
   /** Study runs apply the creative assessment to scenario messages (a message can change stated intent). Absent = false. */
   message_scoring?: boolean;
+  /** The creative comparison API is available (Creative Studio). Absent = false. */
+  creative_available?: boolean;
+  /** Engines the creative comparison accepts: ["rules"], plus "llm" when credentials are set. */
+  creative_engines?: ("rules" | "llm")[];
+  /** Public demo limits (absent outside the public demo). */
+  public_demo?: boolean;
+  public_demo_limits?: { max_creatives?: number; max_n?: number };
 }
 
 export interface Run {
@@ -238,3 +245,95 @@ export interface RunListItem {
   created: number;
   title: string;
 }
+
+// ---- Creative comparison (API v1, contract owned by the backend issue for /api/v1/creative/compare).
+// Hand-written until the generated shared types include it; then re-export those instead.
+
+export interface CreativeInput {
+  id?: string;
+  name: string;
+  message: string;
+  slogan?: string;
+  brand_name?: string;
+  product_description?: string;
+  image_upload_id?: string;
+  storyboard?: unknown;
+}
+
+export interface CreativeOffer {
+  product: string; category: string; price: number; unit?: Unit; purchases_per_month?: number;
+  channel?: string; discount_pct?: number; message?: string; notes?: string;
+}
+
+export interface CreativeCompareRequest {
+  offer: CreativeOffer;
+  audience: { governorate?: string; area?: string; [k: string]: unknown };
+  sample_size: number;
+  creatives: CreativeInput[];
+  engine?: "auto" | "rules" | "llm";
+  rounds?: number;
+  repeats?: number;
+  exposures?: number;
+  seed?: number;
+  study_id?: string | null;
+}
+
+export type CreativeDimension = "clarity" | "comprehension" | "language_ambiguity" | "relevance" | "credibility"
+  | "emotional_appeal" | "differentiation" | "purchase_motivation" | "memorability_proxy";
+
+export interface CreativeSegmentRow { segment: string; n: number; stated_intent_pct: number; ci: number[]; comprehension: number; supported: boolean }
+
+export interface CreativeRow {
+  creative_id: string;
+  scenario_id?: string;
+  name: string;
+  rank: number;
+  dimensions: Record<CreativeDimension, number>;
+  dimensions_status?: "assumption";
+  stated_intent_pct: number;
+  ci: number[];
+  interest_pct: number;
+  vs_baseline: null | { diff_pts: number; lower_pts: number; upper_pts: number; method: string;
+    repeat_diffs_pts: number[]; consistent_direction_pct: number; clear: boolean };
+  top_objection: string | null;
+  confusing_phrases: { phrase: string; why: string }[];
+  interpretations: { positive: string[]; negative: string[] };
+  suggestions: { original: string | null; suggested: string | null; reason: string | null }[];
+  method_key: "heuristic" | "llm_observations+rubric" | string;
+  limitations: string[];
+  fatigue_curve: { exposures: number; retained: number }[];
+  confidence: { label: string; rubric: string; reasons: string[]; [k: string]: unknown };
+  segments: Record<string, CreativeSegmentRow[]>;
+}
+
+export interface CreativeComparison {
+  creatives: CreativeRow[];
+  best: string;
+  clear_difference: boolean;
+  summary: string;
+  segment_differences: Record<string, { segment: string; best: number; other: string; other_pct: number; diff_pts: number }[]>;
+  exposures: number;
+  comparison: Record<string, unknown>;
+  versions: Record<string, unknown>;
+  status: "simulated";
+  method: string;
+  limitations: string[];
+  sample_size?: number;
+  seed?: number;
+}
+
+export interface CreativeJob {
+  id: string;
+  status: "queued" | "running" | "completed" | "failed";
+  request: CreativeCompareRequest;
+  engine_used: "rules" | "llm" | null;
+  guardrail: { decision: string; findings: { reason: string; [k: string]: unknown }[]; requires_human_review: boolean };
+  result: CreativeComparison | null;
+  error: { type: string; message: string; retryable: boolean } | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  simulated: boolean;
+}
+
+export interface UploadInfo { id: string; media_type: string; bytes: number; sha256: string }
