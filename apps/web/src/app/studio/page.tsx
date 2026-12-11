@@ -103,6 +103,8 @@ export default function Studio() {
       // a person's approval, then the run (so the council, next test and exports can read it).
       const st = draftId ? { id: draftId } : await api.v1.createStudy({ title: f.product, business_problem: f.business_question || f.product,
         objective: f.business_question || "Compare the alternatives", brief: v1brief ?? undefined });
+      // The draft is used once: a retry after a failed run starts a fresh study, so scenarios are never added twice.
+      if (draftId) setDraftId(null);
       await api.v1.setAudience(st.id, { filters: { governorate: f.governorate, area: f.area }, target_sample_size: f.n });
       for (const sc of f.scenarios) {
         await api.v1.addScenario(st.id, { name: sc.name, offer: {
