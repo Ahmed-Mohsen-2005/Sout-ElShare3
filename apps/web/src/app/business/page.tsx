@@ -6,6 +6,7 @@ import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/compon
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
 import { useRun } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
+import { PROXY_METHOD, rankScenarios, scenarioRows, type RankMetric } from "@/lib/ranking";
 
 export default function BusinessPage() {
   const q = useRun();
@@ -38,6 +39,7 @@ function BI({ run }: { run: Run }) {
   const [ppm, setPpm] = useState(v.brief.purchases_per_month || 1);
   const [unitCost, setUnitCost] = useState(Math.round(v.brief.price * 0.6 * 10) / 10);
   const [fixed, setFixed] = useState(50000);
+  const [metric, setMetric] = useState<RankMetric>("stated_intent");
   const intent = (s.measures.stated_intent_pct.value ?? 0) / 100;
   const price = v.brief.price;
   const buyers = reach * intent * (conv / 100);
@@ -68,11 +70,8 @@ function BI({ run }: { run: Run }) {
     return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5);
   }, [v]);
 
-  const ranking = run.variants.map((x, i) => ({
-    i, name: x.brief.scenario_name, intent: x.summary.measures.stated_intent_pct.value ?? 0,
-    proxy: Math.round(((x.summary.measures.stated_intent_pct.value ?? 0) / 100) * x.brief.price * 100) / 100,
-    conf: x.summary.confidence.label,
-  })).sort((a, b) => b.intent - a.intent);
+  const ranking = useMemo(() => rankScenarios(scenarioRows(run), metric), [run, metric]);
+  const intentMethod = s.measures.stated_intent_pct.method;
   const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
   return (
@@ -95,10 +94,27 @@ function BI({ run }: { run: Run }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-5" title="Scenario ranking"
-          right={<span className="text-[11px] text-muted">revenue proxy = intent × price, per person reached</span>}>
+          right={
+            <div role="radiogroup" aria-label="Rank by" className="flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
+              {([["stated_intent", "Stated intent"], ["revenue_proxy", "Revenue proxy"]] as const).map(([k, label]) => (
+                <button key={k} role="radio" aria-checked={metric === k} onClick={() => setMetric(k)}
+                  className={`h-7 rounded-[5px] px-2.5 font-medium transition-colors ${metric === k ? "bg-panel text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          }>
+          <p className="mb-3 text-[12px] text-muted">
+            {metric === "stated_intent"
+              ? "Ranked by simulated stated intent (would buy, ≥ 4/5)."
+              : "Ranked by revenue proxy = stated intent × price, EGP per person reached. Ignores cost and conversion."}
+          </p>
           <ol className="space-y-4">
             {ranking.map((r, k) => {
-              const top = Math.max(...ranking.map((x) => x.intent), 1);
+              const val = (x: typeof r) => (metric === "stated_intent" ? x.intent : x.proxy);
+              const top = Math.max(...ranking.map((x) => val(x) ?? 0), 0);
+              const v0 = val(r);
+              const width = v0 === null || top <= 0 ? 0 : (100 * v0) / top;
               return (
                 <li key={r.i}>
                   <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
@@ -107,10 +123,17 @@ function BI({ run }: { run: Run }) {
                       <span className={`truncate ${k === 0 ? "font-semibold" : ""}`}>{r.name}</span>
                       {r.i === vi && <Badge tone="blue">selected</Badge>}
                     </span>
-                    <span className="num shrink-0"><b className="font-semibold">{r.intent}%</b> <span className="text-[12px] text-faint">· {r.proxy} EGP · {r.conf}</span></span>
+                    <span className="num inline-flex shrink-0 items-baseline gap-1.5 text-[12px] text-faint">
+                      <span className={metric === "stated_intent" ? "text-[13.5px] font-semibold text-ink" : ""}>{r.intent === null ? "—" : `${r.intent}%`}</span>
+                      <Prov compact status={r.intent === null ? "missing" : "derived"} source={intentMethod} />
+                      <span>·</span>
+                      <span className={metric === "revenue_proxy" ? "text-[13.5px] font-semibold text-ink" : ""}>{r.proxy === null ? "—" : `${r.proxy} EGP`}</span>
+                      <Prov compact status={r.proxy === null ? "missing" : "derived"} source={PROXY_METHOD} />
+                      <span>· {r.conf}</span>
+                    </span>
                   </div>
                   <div className="ms-6 mt-1.5 h-2 rounded-full bg-subtle">
-                    <div className="h-full rounded-full" style={{ width: `${(100 * r.intent) / top}%`, background: k === 0 ? "#0062d1" : "#c9d7f2" }} />
+                    <div className="h-full rounded-full" style={{ width: `${width}%`, background: k === 0 ? "#0062d1" : "#c9d7f2" }} />
                   </div>
                 </li>
               );
@@ -194,7 +217,7 @@ function BI({ run }: { run: Run }) {
 
         <Card className="lg:col-span-12" title="Recommended next steps">
           <ol className="list-decimal space-y-1 ps-5 text-sm">
-            <li>Shortlist <b>{ranking[0].name}</b> (highest simulated stated intent{ranking[0].conf !== "high" ? `, confidence ${ranking[0].conf}` : ""}).</li>
+            <li>Shortlist <b>{ranking[0].name}</b> ({metric === "stated_intent" ? "highest simulated stated intent" : "highest revenue proxy, stated intent × price"}{ranking[0].conf !== "high" ? `, confidence ${ranking[0].conf}` : ""}).</li>
             <li>Address the top objection in the offer: <span className="ar">{s.objections[0]?.label ?? "—"}</span>.</li>
             <li>Validate with a small real-world test (pilot or A/B offer) before committing; replace the assumed purchase rate with measured conversion.</li>
           </ol>
