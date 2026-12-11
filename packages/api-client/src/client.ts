@@ -1,6 +1,6 @@
 import demoFixture from "../fixtures/demo_run.json";
 import creativeFixture from "../fixtures/creative_compare.json";
-import type { CreativeCompareRequest, CreativeJob, Meta, Run, RunListItem, StudyInput, UploadInfo } from "./types";
+import type { CreativeCompareRequest, CreativeJob, Meta, Run, RunListEntry, RunListItem, RunRef, StudyInput, UploadInfo } from "./types";
 import type * as V1 from "../../shared-types/index";
 
 // Mode: "mock" serves the bundled cached run (no backend needed); "api" calls FastAPI;
@@ -26,6 +26,8 @@ export interface ClientOptions {
   warmup?: WarmupOptions;
   /** Serve Creative Studio from the bundled fixture (development until the creative API exists). Always on in mock mode. */
   creativeMock?: boolean;
+  /** Serve a two-item run list built from the demo run (development until GET /api/v1/runs exists). */
+  runsMock?: boolean;
 }
 
 const demo = demoFixture as unknown as Run;
@@ -51,7 +53,7 @@ function detailMessage(d: unknown): string | undefined {
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export function createClient({ baseUrl = "", mode = "auto", warmup = {}, creativeMock = false }: ClientOptions = {}) {
+export function createClient({ baseUrl = "", mode = "auto", warmup = {}, creativeMock = false, runsMock = false }: ClientOptions = {}) {
   const mockCreative = creativeMock || mode === "mock";
   const mockJobs = new Map<string, number>();  // fixture job id -> created at (ms)
   const { attemptTimeoutMs = 10_000, slowAfterMs = 2_500, giveUpAfterMs = 120_000 } = warmup;
@@ -164,6 +166,23 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {}, creativ
     }
   }
 
+  // Before the v1 run list exists, /api/runs gives {id, created, title, run_id?}: map it to list entries.
+  const fromLegacy = (rows: { id: number; created: number; title: string; run_id?: string | null }[]): RunListEntry[] =>
+    [...rows].sort((a, b) => b.created - a.created || b.id - a.id).map((r) => {
+      const at = new Date(r.created * 1000).toISOString();
+      return { id: r.run_id ?? String(r.id), legacy_run_id: r.id, study_id: null, study_title: null, title: r.title, product: null,
+        status: "completed", engine: null, sample_size: null, rounds: null, seed: null, scenario_ids: [], scenario_names: [],
+        created_at: at, completed_at: at, error: null, simulated: true };
+    });
+  const mockRuns = (): RunListEntry[] => [0, 1].map((k) => ({
+    id: `run-mock-${k + 1}`, legacy_run_id: null, study_id: null, study_title: `${demo.study.product} (sample ${k + 1})`,
+    title: demo.variants.map((v) => v.brief.scenario_name).join(" vs "), product: demo.study.product, status: "completed",
+    engine: demo.engine as RunListEntry["engine"], sample_size: demo.study.n, rounds: demo.study.rounds ?? null, seed: demo.study.seed,
+    scenario_ids: demo.variants.map((v) => v.brief.scenario_id), scenario_names: demo.variants.map((v) => v.brief.scenario_name),
+    created_at: new Date(Date.UTC(2026, 11, 10 - k)).toISOString(), completed_at: new Date(Date.UTC(2026, 11, 10 - k)).toISOString(),
+    error: null, simulated: true,
+  }));
+
   return {
     /** Compatibility: true once the client has given up on the backend (status "offline"). */
     get isOffline() { return status === "offline"; },
@@ -179,9 +198,25 @@ export function createClient({ baseUrl = "", mode = "auto", warmup = {}, creativ
     warmUp,
     meta: () => get<Meta>("/api/meta", () => demo.meta as Meta),
     demo: () => get<Run>("/api/demo", () => demo),
+    /** @deprecated Use runList(). */
     runs: () => get<RunListItem[]>("/api/runs", () => []),
+    /** @deprecated Use runResult(ref). */
     run: (id: number) => get<Run>(`/api/runs/${id}`, () => demo),
-    reportUrl: (id?: number) => baseUrl + (id ? `/api/runs/${id}/report` : "/api/demo/report"),
+    /** Saved runs, newest first: GET /api/v1/runs, or /api/runs on an older API. Offline: empty (cached demo). */
+    runList: async (limit = 30): Promise<RunListEntry[]> => {
+      if (runsMock || mode === "mock") return runsMock ? mockRuns() : [];
+      if ((await ready()) === "offline") return [];
+      try {
+        return await call<RunListEntry[]>(`/api/v1/runs?limit=${limit}`);
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 405)) return fromLegacy(await get("/api/runs", () => []));
+        if (mode === "auto" && (!(e instanceof ApiError) || e.status === 0)) return [];
+        throw e;
+      }
+    },
+    /** The legacy-shaped result of a run, by v1 id or legacy integer. Falls back to the cached run only when offline. */
+    runResult: (ref: RunRef) => (runsMock && ref.startsWith("run-mock-") ? Promise.resolve(demo) : get<Run>(`/api/runs/${encodeURIComponent(ref)}`, () => demo)),
+    reportUrl: (ref?: RunRef | number | null) => baseUrl + (ref != null ? `/api/runs/${encodeURIComponent(String(ref))}/report` : "/api/demo/report"),
     parseBrief: (text: string) => {
       if (status === "offline") throw new ApiError(0, "Backend offline: brief parsing needs the API");
       return call<Partial<StudyInput> & { parsed_by: string }>("/api/brief", { text });

@@ -16,6 +16,7 @@ export default function Overview() {
   const studies = useQuery({ queryKey: ["studies"], queryFn: () => api.v1.studies(), enabled: !api.isOffline, retry: false });
   const { setRunId } = useRunId();
   const { lang } = useLang();
+  const drafts = (studies.data ?? []).filter((st) => st.status === "draft" || st.status === "designed");
   if (!q.data) return <Loading q={q} />;
   const run = q.data;
   const b = bestVariant(run);
@@ -135,35 +136,41 @@ export default function Overview() {
           </ul>
         </Card>
 
-        <Card title={t(lang, "Recent runs", "آخر التشغيلات")} className="lg:col-span-2" flush>
+        <Card title={t(lang, "Recent runs", "آخر التشغيلات")} className="lg:col-span-3" flush
+          right={<a href="/live/" className="text-[13px] font-medium text-brand hover:underline">New live run</a>}>
           {runs.data?.length ? (
             <ul className="divide-y divide-line text-[13.5px]">
               {runs.data.slice(0, 6).map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <span className="flex min-w-0 items-center gap-3"><span className="mono text-[12px] text-faint">#{r.id}</span><span className="truncate">{r.title}</span></span>
-                  <button className="shrink-0 rounded-md px-2 py-1 text-[12.5px] font-medium text-brand hover:bg-brand-soft" onClick={() => setRunId(r.id)}>Open</button>
+                  <span className="min-w-0">
+                    <span dir="auto" className="block truncate">{r.study_title ?? r.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-faint">
+                      <Badge tone={r.status === "completed" ? "green" : r.status === "failed" ? "red" : "blue"}>{r.status}</Badge>
+                      {r.engine && <span>{r.engine}</span>}
+                      {r.sample_size != null && <span className="num">n={r.sample_size}</span>}
+                      {r.scenario_names.length > 0 && <span>{r.scenario_names.length} scenarios</span>}
+                      <span className="num">{new Date(r.created_at).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>
+                    </span>
+                  </span>
+                  <button disabled={r.status !== "completed"} className="shrink-0 rounded-md px-2 py-1 text-[12.5px] font-medium text-brand hover:bg-brand-soft disabled:opacity-40" onClick={() => setRunId(r.id)}>Open</button>
                 </li>
               ))}
             </ul>
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">No saved runs yet. Showing the cached demo run.</p>}
         </Card>
 
-        <Card title={t(lang, "Studies", "الدراسات")} sub="From Live Run, newest first" className="lg:col-span-3" flush
-          right={<a href="/live/" className="text-[13px] font-medium text-brand hover:underline">New live run</a>}>
-          {studies.data?.length ? (
-            <table className="w-full text-[13.5px]">
-              <thead><tr className="border-b border-line text-[12px] text-faint"><th className="px-5 py-2.5 text-start font-medium">Study</th><th className="px-3 py-2.5 text-start font-medium">Status</th><th className="px-5 py-2.5 text-end font-medium">Updated</th></tr></thead>
-              <tbody className="divide-y divide-line">
-                {studies.data.slice(0, 5).map((st) => (
-                  <tr key={st.id}>
-                    <td className="max-w-0 px-5 py-3"><div dir="auto" className="truncate">{st.title}</div><div className="mono text-[11.5px] text-faint">{st.id}</div></td>
-                    <td className="px-3 py-3"><Badge tone={st.status === "completed" ? "green" : st.status === "failed" ? "red" : st.status === "designed" ? "amber" : "blue"}>{String(st.status).replace(/_/g, " ")}</Badge></td>
-                    <td className="num px-5 py-3 text-end text-muted">{new Date(st.updated_at).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="px-5 py-4 text-[13.5px] text-muted">{api.isOffline ? "Needs the API." : "No studies yet. Start one in Live Run."}</p>}
+        <Card title={t(lang, "Drafts awaiting approval", "مسودات في انتظار الموافقة")} sub="Studies designed but not run yet" className="lg:col-span-2" flush>
+          {drafts.length ? (
+            <ul className="divide-y divide-line text-[13.5px]">
+              {drafts.slice(0, 5).map((st) => (
+                <li key={st.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="min-w-0"><span dir="auto" className="block truncate">{st.title}</span>
+                    <span className="num text-[12px] text-faint">{new Date(st.updated_at).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</span></span>
+                  <Badge tone={st.status === "designed" ? "amber" : "gray"}>{st.status === "designed" ? "designed" : "draft"}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-5 py-4 text-[13.5px] text-muted">{api.isOffline ? "Needs the API." : "No drafts waiting."}</p>}
         </Card>
 
         <Card title={t(lang, "Why this confidence", "ليه مستوى الثقة ده")} sub={`Rubric ${base.confidence.rubric}`}>
