@@ -1,4 +1,4 @@
-import type { Decision, Run, Variant } from "@ses/api-client";
+import type { Decision, HerdingRound, Reaction, Run, SegmentRow, Variant } from "@ses/api-client";
 
 export const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${v}`);
 
@@ -25,3 +25,20 @@ export function personaMap(run: Run) {
 }
 
 export const egp = (x: number) => `${x.toLocaleString("en-US", { maximumFractionDigits: 1 })} EGP`;
+
+// Interest and stated intent stay separate (#104). The legacy field interested_pct means stated intent (intent >= 4).
+
+/** Stated intent per round: stated_intent_pct, else the legacy interested_pct (same measure). */
+export const statedIntentSeries = (rounds: HerdingRound[]): number[] => rounds.map((h) => h.stated_intent_pct ?? h.interested_pct);
+
+/** Interest per round, only when every round records it; null otherwise (no partial line). */
+export function interestSeries(rounds: HerdingRound[]): number[] | null {
+  if (!rounds.length || rounds.some((h) => typeof h.interest_pct !== "number")) return null;
+  return rounds.map((h) => h.interest_pct as number);
+}
+
+/** Stated intent in a segment row. */
+export const segStated = (r: SegmentRow): number => r.stated_intent_pct ?? r.interested_pct;
+
+/** Is this agent interested? Mirrors analysis.interested_in_offer: interest score >= 0.5 when recorded, else intent >= 3. */
+export const interestOf = (r: Reaction): boolean => (r.scores?.interest != null ? r.scores.interest >= 0.5 : r.intent >= 3);

@@ -5,7 +5,7 @@ import { Pause, Play, RotateCcw, SkipForward, StepForward } from "lucide-react";
 import type { Decision, Reaction, Run } from "@ses/api-client";
 import { Btn, Card, Prov, DEC_AR, DEC_TEXT, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
-import { personaMap } from "@/lib/derive";
+import { interestOf, personaMap, statedIntentSeries } from "@/lib/derive";
 
 type Ev = Reaction & { idx: number };
 
@@ -67,8 +67,9 @@ function Room({ run }: { run: Run }) {
   const shown = Object.values(state);
   const m = (f: (r: Reaction) => boolean) => (shown.length ? Math.round((100 * shown.filter(f).length) / shown.length) : null);
   const price = v.brief.price;
+  const statedSeries = statedIntentSeries(v.summary.herding.per_round);
   const metrics = {
-    interest: m((r) => r.intent >= 3),
+    interest: m(interestOf),
     intent: m((r) => r.intent >= 4),
     accept: m((r) => r.wtp_egp >= price),
   };
@@ -128,18 +129,18 @@ function Room({ run }: { run: Run }) {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-3">
-          <Metric label="Interest (intent ≥ 3/5)" value={metrics.interest} color="#0062d1" />
+          <Metric label="Interest" value={metrics.interest} color="#0062d1" method={v.summary.measures.interest_pct.method} />
           <Metric label="Stated intent (would buy, ≥ 4/5)" value={metrics.intent} color={DEC_COLOR.interested} />
           <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#b28600" />
-          <Card title="Interested share by round">
+          <Card title="Stated intent by round (≥ 4/5)">
             <div className="flex h-24 items-end gap-2">
-              {v.summary.herding.per_round.map((h) => (
+              {v.summary.herding.per_round.map((h, k) => { const val = statedSeries[k]; return (
                 <div key={h.round} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="w-full rounded-t" title={`${h.interested_pct}%`}
-                    style={{ height: `${Math.max(4, h.interested_pct * 2)}px`, background: h.round <= round && pos > 0 ? DEC_COLOR.interested : "#c6c6c6" }} />
+                  <div className="w-full rounded-t" title={`stated intent ${val}%`}
+                    style={{ height: `${Math.max(4, val * 2)}px`, background: h.round <= round && pos > 0 ? DEC_COLOR.interested : "#c6c6c6" }} />
                   <span className="text-[10px] text-muted">R{h.round}</span>
                 </div>
-              ))}
+              ); })}
             </div>
             <p className="mt-2 text-[11px] text-muted">derived · herding check: diversity drop {v.summary.herding.diversity_drop_pct}% {v.summary.herding.flag ? "(flagged)" : "(no collapse)"}</p>
           </Card>
@@ -211,10 +212,10 @@ function Room({ run }: { run: Run }) {
   );
 }
 
-function Metric({ label, value, color }: { label: string; value: number | null; color: string }) {
+function Metric({ label, value, color, method }: { label: string; value: number | null; color: string; method?: string }) {
   return (
     <div className="rounded-lg border border-line bg-panel px-5 py-4 shadow-card">
-      <div className="flex justify-between gap-2 text-[13px] font-medium text-muted"><span>{label}</span><Prov status="derived" /></div>
+      <div className="flex justify-between gap-2 text-[13px] font-medium text-muted"><span title={method}>{label}</span><Prov status="derived" source={method} /></div>
       <div className="num mt-2.5 text-[30px] font-semibold leading-none tracking-[-0.03em]">{value ?? "—"}{value !== null && "%"}</div>
       <div className="mt-3 h-1.5 rounded-full bg-subtle"><motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${value ?? 0}%` }} /></div>
     </div>

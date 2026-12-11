@@ -99,7 +99,12 @@ export interface Measure {
 export interface SegmentRow {
   segment: string;
   n: number;
+  /** @deprecated Means stated intent (intent >= 4); read stated_intent_pct, falling back to this. */
   interested_pct: number;
+  /** Stated intent in the segment: intent >= 4 of 5, percent. */
+  stated_intent_pct?: number;
+  /** Interest in the segment (engine definition), percent; null when not computed. */
+  interest_pct?: number | null;
   avg_intent: number;
 }
 
@@ -114,7 +119,12 @@ export interface HerdingRound {
   round: number;
   intent_std: number;
   raw_std: number;
+  /** @deprecated Means stated intent (intent >= 4); read stated_intent_pct, falling back to this. */
   interested_pct: number;
+  /** Stated intent this round: intent >= 4 of 5, percent. */
+  stated_intent_pct?: number;
+  /** Interest this round (engine definition), percent; null when not computed. */
+  interest_pct?: number | null;
 }
 
 export interface Reaction {
@@ -127,6 +137,8 @@ export interface Reaction {
   objection: string;
   shares_with_friends: boolean;
   influenced_by: string[];
+  /** Behaviour-model scores, when the engine records them (interest in 0..1). */
+  scores?: { interest?: number | null; [k: string]: unknown };
 }
 
 export interface Switch {

@@ -25,7 +25,7 @@ export default function ScenarioLab() {
     setSaved(next);
     localStorage.setItem("ses-scenario-versions", JSON.stringify(next));
   };
-  const rows: { label: string; status?: "derived" | "assumption" | "published"; cell: (i: number) => React.ReactNode; tip?: string }[] = [
+  const rows: { label: string; status?: "derived" | "assumption" | "published"; cell: (i: number) => React.ReactNode; tip?: string; source?: string }[] = [
     { label: "Price paid", cell: (i) => `${run.variants[i].brief.price} EGP` },
     { label: "List price / discount", cell: (i) => `${run.variants[i].brief.list_price} EGP · ${run.variants[i].brief.discount_pct}% off` },
     { label: "Channel", cell: (i) => run.variants[i].brief.channel },
@@ -33,7 +33,8 @@ export default function ScenarioLab() {
     { label: "Variables changed vs baseline", cell: (i) => i === 0 ? <span className="text-muted">baseline</span> :
         Object.keys(run.variants[i].brief.changed_variables).length ? Object.entries(run.variants[i].brief.changed_variables).map(([k, v]) =>
           <span key={k} className="me-1 inline-block rounded-sm border border-line-strong bg-bg px-1.5 text-xs num">{k} = {String(v)}</span>) : "none" },
-    { label: "Interest (intent ≥ 3)", status: "derived", cell: (i) => `${run.variants[i].summary.measures.interest_pct.value}%` },
+    { label: "Interest", status: "derived", source: run.variants[0].summary.measures.interest_pct.method, tip: run.variants[0].summary.measures.interest_pct.method,
+      cell: (i) => `${run.variants[i].summary.measures.interest_pct.value}%` },
     { label: "Stated intent (would buy)", status: "derived", cell: (i) => {
         const s = run.variants[i].summary; return <><b>{s.measures.stated_intent_pct.value}%</b> <span className="text-xs text-muted">95% CI {s.interested_ci[0]}–{s.interested_ci[1]}%</span></>; } },
     { label: "Modelled conversion", status: "assumption", cell: (i) => `${run.variants[i].summary.measures.modelled_conversion_pct.value}%`, tip: run.variants[0].summary.measures.modelled_conversion_pct.method },
@@ -66,7 +67,7 @@ export default function ScenarioLab() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-t border-line" title={r.tip}>
-                <td className="py-3 pe-3 text-[12.5px] text-muted"><div className="flex flex-col gap-1">{r.label}{r.status && <Prov status={r.status} />}</div></td>
+                <td className="py-3 pe-3 text-[12.5px] text-muted"><div className="flex flex-col gap-1">{r.label}{r.status && <Prov status={r.status} source={r.source} />}</div></td>
                 {run.variants.map((_, i) => <td key={i} className={`num px-3 py-3 ${i === best ? "bg-brand-soft/40" : ""}`}>{r.cell(i)}</td>)}
               </tr>
             ))}
