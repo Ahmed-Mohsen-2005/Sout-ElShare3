@@ -178,6 +178,7 @@ export const en = {
     pptxTip: "Slides built from the stored run",
     preparing: "Preparing…",
     print: "Print / PDF",
+    printHint: "Opened the report in a new tab; use Download PDF there.",
     recommendations: "Recommendations",
     report: "Decision report",
     sec: {

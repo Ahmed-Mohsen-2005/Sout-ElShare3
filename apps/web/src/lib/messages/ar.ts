@@ -180,6 +180,7 @@ export const ar: Messages = {
     pptxTip: "شرايح متعملة من التشغيلة المحفوظة",
     preparing: "بنجهّز…",
     print: "طباعة / PDF",
+    printHint: "فتحنا التقرير في تاب جديدة؛ استخدم زرار تحميل PDF هناك.",
     recommendations: "التوصيات",
     report: "تقرير القرار",
     sec: {

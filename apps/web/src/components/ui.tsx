@@ -140,15 +140,16 @@ export function Num({ children, className }: { children: React.ReactNode; classN
   return <bdi dir="ltr" className={clsx("num", className)}>{children}</bdi>;
 }
 
+/** Button classes, also for links that should look like a button (never nest a button in a link). */
+export const btnClass = (variant: "primary" | "ghost" = "primary", className?: string) => clsx(
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+  variant === "primary"
+    ? "bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]"
+    : "border border-line bg-panel text-ink shadow-card hover:border-line-strong hover:bg-subtle",
+  className);
+
 export function Btn({ className, variant = "primary", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
-  return (
-    <button {...p} className={clsx(
-      "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-      variant === "primary"
-        ? "bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]"
-        : "border border-line bg-panel text-ink shadow-card hover:border-line-strong hover:bg-subtle",
-      className)} />
-  );
+  return <button {...p} className={btnClass(variant, className)} />;
 }
 
 export function Loading({ q }: { q: { isLoading: boolean; error: unknown } }) {

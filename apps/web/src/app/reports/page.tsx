@@ -1,8 +1,9 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import { ExternalLink, FileSpreadsheet, GitBranch, Presentation, Printer } from "lucide-react";
-import { Btn, Card, Loading, PageHeader, SimLabel } from "@/components/ui";
+import { Btn, btnClass, Card, Loading, PageHeader, SimLabel } from "@/components/ui";
+import { sanitizeReport } from "@/lib/sanitizeReport";
 import { EvidenceGraph } from "@/components/EvidenceGraph";
 import { RunComments } from "@/components/RunComments";
 import { useRun, useRunId, useV1Run } from "@/lib/run";
@@ -21,6 +22,22 @@ export default function ReportsPage() {
   const [vi, setVi] = useState<number | null>(null);
   const v1 = useV1Run();
   const [exporting, setExporting] = useState<string | null>(null);
+  const url = api.reportUrl(runId ?? undefined);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [printHint, setPrintHint] = useState(false);
+  // Print the framed report from this page; if the frame cannot print, open the report where its own button works.
+  const print = () => {
+    setPrintHint(false);
+    const w = frame.current?.contentWindow;
+    try {
+      if (!w) throw new Error("no frame");
+      w.focus();
+      w.print();
+    } catch {
+      window.open(url, "_blank", "noopener");
+      setPrintHint(true);
+    }
+  };
   // Excel and PowerPoint are built by the API from the stored v1 run (M1-13): create the report, then download.
   const download = async (format: "xlsx" | "pptx") => {
     if (!v1.data) return;
@@ -37,7 +54,6 @@ export default function ReportsPage() {
   if (!q.data) return <Loading q={q} />;
   const run = q.data;
   const b = vi ?? bestVariant(run);
-  const url = api.reportUrl(runId ?? undefined);
   return (
     <>
       <PageHeader title="Decision Reports"
@@ -73,16 +89,17 @@ export default function ReportsPage() {
           ) : (
             <Card title={tr("rep.report")} right={
               <div className="flex flex-wrap gap-2">
-                <a href={url} target="_blank" rel="noreferrer"><Btn variant="ghost"><ExternalLink size={14} />{tr("common.open")}</Btn></a>
+                <a href={url} target="_blank" rel="noreferrer" className={btnClass("ghost")}><ExternalLink size={14} />{tr("common.open")}</a>
                 <Btn variant="ghost" disabled={!v1.data || !!exporting} title={v1.data ? tr("rep.xlsxTip") : tr("rep.needsV1")}
                   onClick={() => download("xlsx")}><FileSpreadsheet size={14} />{exporting === "xlsx" ? tr("rep.preparing") : "Excel"}</Btn>
                 <Btn variant="ghost" disabled={!v1.data || !!exporting} title={v1.data ? tr("rep.pptxTip") : tr("rep.needsV1")}
                   onClick={() => download("pptx")}><Presentation size={14} />{exporting === "pptx" ? tr("rep.preparing") : "PowerPoint"}</Btn>
-                <Btn variant="ghost" onClick={() => { try { (document.getElementById("report") as HTMLIFrameElement).contentWindow!.print(); } catch { window.open(url, "_blank"); } }}><Printer size={14} />{tr("rep.print")}</Btn>
+                <Btn variant="ghost" disabled={api.isOffline} onClick={print}><Printer size={14} />{tr("rep.print")}</Btn>
               </div>}>
               {api.isOffline
                 ? <p className="p-6 text-sm text-muted">{tr("rep.offline")} <code dir="ltr">uvicorn services.api.app.main:app</code></p>
-                : <ReportFrame url={url} />}
+                : <ReportFrame url={url} frame={frame} />}
+              {printHint && <p role="status" className="mt-2 text-[12px] text-muted">{tr("rep.printHint")}</p>}
             </Card>
           )}
         </div>
@@ -92,15 +109,17 @@ export default function ReportsPage() {
 }
 
 // The API sends X-Frame-Options: DENY, so the report cannot be framed by URL. Fetch the HTML and show it with srcDoc
-// instead (no navigation, so the header does not apply). The report has no scripts; the sandbox keeps it that way.
-function ReportFrame({ url }: { url: string }) {
+// instead (no navigation, so the header does not apply). sanitizeReport strips every script, handler and the
+// in-report print button first, so the strict sandbox (no allow-scripts) blocks nothing and logs nothing.
+function ReportFrame({ url, frame }: { url: string; frame: RefObject<HTMLIFrameElement | null> }) {
   const tr = useT();
   const q = useQuery({ queryKey: ["report-html", url], queryFn: async () => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`report ${r.status}`);
     return r.text();
   } });
+  const html = useMemo(() => (q.data ? sanitizeReport(q.data) : null), [q.data]);
   if (q.isError) return <p className="p-6 text-[13.5px] text-no">{tr("rep.loadFailed", { msg: String((q.error as Error).message) })}</p>;
-  if (!q.data) return <div className="h-[760px] w-full animate-pulse rounded-lg border border-line bg-subtle" aria-label={tr("rep.loading")} />;
-  return <iframe id="report" srcDoc={q.data} sandbox="allow-same-origin allow-modals allow-popups" className="h-[760px] w-full rounded-lg border border-line bg-white" title={tr("rep.report")} />;
+  if (!html) return <div className="h-[760px] w-full animate-pulse rounded-lg border border-line bg-subtle" aria-label={tr("rep.loading")} />;
+  return <iframe ref={frame} srcDoc={html} sandbox="allow-same-origin allow-modals allow-popups" className="h-[760px] w-full rounded-lg border border-line bg-white" title={tr("rep.report")} />;
 }
