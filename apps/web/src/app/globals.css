@@ -12,7 +12,7 @@
   --subtle: #f5f5f5;
   --ink: #171717;
   --muted: #5f5f5f;
-  --faint: #8f8f8f;
+  --faint: #6b6b6b;
   --line: #ebebeb;
   --line-strong: #d6d6d6;
   --brand: #0062d1;
@@ -97,3 +97,8 @@ table { font-variant-numeric: tabular-nums; }
 .drawer-in { animation: drawer-in-ltr 180ms ease-out; }
 [dir="rtl"] .drawer-in { animation-name: drawer-in-rtl; }
 @media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
+
+/* Reduced motion (#113): no CSS transitions or looping animations when the system asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

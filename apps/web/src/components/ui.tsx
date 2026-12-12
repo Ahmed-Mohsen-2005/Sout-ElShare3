@@ -1,7 +1,8 @@
 "use client";
 import clsx from "clsx";
 import type { Decision, Provenance } from "@ses/api-client";
-import { NAV, useLang } from "@/lib/i18n";
+import { NAV, useLang, useT, type MessageKey } from "@/lib/i18n";
+import { decKey } from "@/lib/messages";
 
 // Bar colours: green for interested, neutral grey for maybe, red for no (Radix green9 / gray / red9).
 export const DEC_COLOR: Record<Decision, string> = { interested: "#30a46c", maybe: "#c8c8c8", no: "#e5484d" };
@@ -10,20 +11,24 @@ export const DEC_TEXT: Record<Decision, string> = { interested: "#18794e", maybe
 export const DEC_AR: Record<Decision, string> = { interested: "مهتم", maybe: "ممكن", no: "لأ" };
 
 // Provenance marker: one small square whose fill says where a number comes from.
-const PROV: Record<Provenance, { label: string; mark: string; tip: string; text: string }> = {
-  published: { label: "Published", mark: "bg-ink border-ink", tip: "From a published dataset", text: "text-muted" },
-  derived: { label: "Derived", mark: "border-ink bg-[linear-gradient(135deg,var(--ink)_50%,transparent_50%)]", tip: "Computed by the model from data", text: "text-muted" },
-  assumption: { label: "Assumption", mark: "border-dashed border-accent bg-transparent", tip: "Our assumption; replace with real data", text: "text-accent" },
-  missing: { label: "Missing", mark: "border-no bg-transparent", tip: "No data loaded", text: "text-no" },
+const PROV: Record<Provenance, { mark: string; text: string }> = {
+  published: { mark: "bg-ink border-ink", text: "text-muted" },
+  derived: { mark: "border-ink bg-[linear-gradient(135deg,var(--ink)_50%,transparent_50%)]", text: "text-muted" },
+  assumption: { mark: "border-dashed border-accent bg-transparent", text: "text-accent" },
+  missing: { mark: "border-no bg-transparent", text: "text-no" },
 };
 
 export function Prov({ status, source, compact }: { status: Provenance; source?: string; compact?: boolean }) {
-  const p = PROV[status] ?? PROV.missing;
+  const tr = useT();
+  const key = (PROV[status] ? status : "missing") as Provenance;
+  const p = PROV[key];
+  const tip = tr(`prov.${key}Tip` as MessageKey);
+  const label = tr(`prov.${key}` as MessageKey);
   return (
-    <span title={source ? `${p.tip}. Source: ${source}` : p.tip}
-      className={clsx("inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium", p.text)}>
+    <span title={source ? tr("prov.withSource", { tip, source }) : tip}
+      className={clsx("relative inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium", p.text)}>
       <i aria-hidden className={clsx("inline-block h-[7px] w-[7px] rounded-[1px] border", p.mark)} />
-      {!compact && p.label}
+      {compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }
@@ -109,7 +114,9 @@ export function Stat({ label, value, unit, status, method, hint, tint = "none", 
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
   const { lang } = useLang();
-  const ar = lang === "ar" ? (title === "Live Simulation Control Room" ? "غرفة التحكم في المحاكاة" : NAV.find((n) => title.startsWith(n.en))?.ar) : undefined;
+  const tr = useT();
+  // Page titles stay English in code; Arabic comes from the nav labels, or the catalog for titles that are not nav items.
+  const ar = lang === "ar" ? (title === "Live Simulation Control Room" ? tr("pageTitle.controlRoom") : NAV.find((n) => title.startsWith(n.en))?.ar) : undefined;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
@@ -122,52 +129,84 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: React.R
 }
 
 export function SimLabel({ className }: { className?: string }) {
+  const tr = useT();
   return (
     <Badge tone="violet" className={clsx("whitespace-normal text-start", className)}>
       <i aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-sim" />
-      Simulated: synthetic households, not real respondents
+      {tr("common.simulated")}
     </Badge>
   );
 }
 
+/** A number inside text: isolated left-to-right so it never swaps with its unit in Arabic sentences. */
+export function Num({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <bdi dir="ltr" className={clsx("num", className)}>{children}</bdi>;
+}
+
+/** Button classes, also for links that should look like a button (never nest a button in a link). */
+export const btnClass = (variant: "primary" | "ghost" = "primary", className?: string) => clsx(
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+  variant === "primary"
+    ? "bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]"
+    : "border border-line bg-panel text-ink shadow-card hover:border-line-strong hover:bg-subtle",
+  className);
+
 export function Btn({ className, variant = "primary", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
-  return (
-    <button {...p} className={clsx(
-      "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-      variant === "primary"
-        ? "bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]"
-        : "border border-line bg-panel text-ink shadow-card hover:border-line-strong hover:bg-subtle",
-      className)} />
-  );
+  return <button {...p} className={btnClass(variant, className)} />;
 }
 
 export function Loading({ q }: { q: { isLoading: boolean; error: unknown } }) {
+  const tr = useT();
   if (q.isLoading) return (
     <div className="space-y-4" aria-busy>
-      <div className="h-7 w-64 animate-pulse rounded-md bg-subtle" />
-      <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-subtle" />)}</div>
-      <div className="h-64 animate-pulse rounded-lg bg-subtle" />
+      <div className="h-7 w-64 animate-pulse motion-reduce:animate-none rounded-md bg-subtle" />
+      <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse motion-reduce:animate-none rounded-lg bg-subtle" />)}</div>
+      <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-subtle" />
     </div>
   );
-  if (q.error) return <div className="rounded-lg border border-[#f8d3d4] bg-[#fdecec] p-4 text-sm text-no">Could not load: {String(q.error)}</div>;
+  if (q.error) return <div className="rounded-lg border border-[#f8d3d4] bg-[#fdecec] p-4 text-sm text-no">{tr("common.couldNotLoad")}: {String(q.error)}</div>;
   return null;
 }
 
-export function DecisionBar({ counts, thin }: { counts: Record<Decision, number>; thin?: boolean }) {
+/** A chart's data as a table for screen readers (the chart itself is hidden from them). WCAG 1.1.1. */
+export function ChartAlt({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className={clsx("flex w-full gap-[2px]", thin ? "h-1.5" : "h-2")}>
-      {(["interested", "maybe", "no"] as Decision[]).filter((d) => counts[d] > 0).map((d) => (
-        <div key={d} className="rounded-full" style={{ width: `${counts[d]}%`, background: DEC_COLOR[d] }} title={`${d} ${counts[d]}%`} />
-      ))}
+    // The wrapper is what is visually hidden: a table would grow to its content width and widen the page.
+    <div className="relative"><div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody>
+      </table>
+    </div></div>
+  );
+}
+
+// Colour bar plus a text summary for screen readers (colour alone carries no information, WCAG 1.4.1).
+export function DecisionBar({ counts, thin }: { counts: Record<Decision, number>; thin?: boolean }) {
+  const tr = useT();
+  const shown = (["interested", "maybe", "no"] as Decision[]).filter((d) => counts[d] > 0);
+  const text = (d: Decision) => `${tr(decKey(d))} ${Math.round(counts[d])}%`;
+  return (
+    // relative: keeps the visually hidden text inside the bar, so it cannot widen a scrolling table or the page.
+    <div className="relative w-full">
+      <div aria-hidden className={clsx("flex w-full gap-[2px]", thin ? "h-1.5" : "h-2")}>
+        {shown.map((d) => (
+          <div key={d} className="rounded-full" style={{ width: `${counts[d]}%`, background: DEC_COLOR[d] }} title={text(d)} />
+        ))}
+      </div>
+      <span className="sr-only">{shown.map(text).join(", ")}</span>
     </div>
   );
 }
 
 export function DecisionLegend() {
+  const { lang } = useLang();
+  const tr = useT();
   return (
     <div className="flex items-center gap-3 text-[12px] text-muted">
       {(["interested", "maybe", "no"] as Decision[]).map((d) => (
-        <span key={d} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{d}</span>
+        <span key={d} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{lang === "ar" ? <span className="ar">{DEC_AR[d]}</span> : tr(decKey(d))}</span>
       ))}
     </div>
   );
