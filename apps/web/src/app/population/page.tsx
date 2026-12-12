@@ -71,22 +71,26 @@ function Pop({ run }: { run: Run }) {
             </Card>
           ))}
           <Card className="md:col-span-2" title="Sample vs published targets">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm"><tbody>
               {run.population_check.map((c) => (
                 <tr key={c.metric} className="border-b border-line last:border-0"><td className="py-1">{c.metric}</td><td className="text-end tabular-nums">{c.sample}</td><td className="text-end tabular-nums text-muted">target {c.target}</td><td className="ps-3 text-xs text-muted">{c.source}</td></tr>
               ))}
             </tbody></table>
+            </div>
           </Card>
         </div>
         <div className="space-y-4 lg:col-span-5">
           <Card title="Agents">
             <div className="max-h-72 overflow-y-auto">
+              <div className="overflow-x-auto">
               <table className="w-full text-sm"><tbody>
                 {people.map((p) => (
                   <tr key={p.id} onClick={() => setSel(p)} className={`cursor-pointer border-b border-line hover:bg-bg ${sel?.id === p.id ? "bg-bg" : ""}`}>
                     <td className="py-1 text-xs text-muted">{p.id}</td><td className="ar">{p.name}</td><td className="text-xs">{p.age} · {p.urban ? "urban" : "rural"} · Q{p.quintile}</td>
                   </tr>))}
               </tbody></table>
+              </div>
             </div>
           </Card>
           {sel && (

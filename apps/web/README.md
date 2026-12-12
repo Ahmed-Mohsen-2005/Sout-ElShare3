@@ -17,3 +17,12 @@ Force a mode with `NEXT_PUBLIC_API_MODE=mock|api|auto`; point at another API wit
 
 Every number carries a provenance badge (published / derived / assumption / missing), and every
 screen showing agents is labelled simulated.
+
+## E2E tests (Playwright)
+
+```bash
+npm run build            # the API serves apps/web/out
+npm run e2e              # starts the API on :8010 (rules engine, temp databases) and runs e2e/
+```
+
+`e2e/mobile.spec.ts` checks every page at 390 px and 360 px, English and Arabic, for horizontal overflow, and the mobile navigation drawer.

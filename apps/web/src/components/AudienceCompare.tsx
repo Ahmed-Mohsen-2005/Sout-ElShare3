@@ -78,6 +78,7 @@ export function AudienceCompare() {
         {cmp.error && <p className="mt-2 text-sm text-no">{String((cmp.error as Error).message)}</p>}
         {r && (
           <div className="mt-4 space-y-4">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">Measure</th><th className="text-end">A</th><th className="text-end">B</th><th className="text-end">B − A</th></tr></thead>
               <tbody>{r.composition_differences.map((d) => (
@@ -85,6 +86,7 @@ export function AudienceCompare() {
                   <td className="num text-end">{d.a}</td><td className="num text-end">{d.b}</td><td className="num text-end">{d.difference > 0 ? "+" : ""}{d.difference}</td></tr>))}
               </tbody>
             </table>
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               {Object.entries(r.distribution_differences).filter(([k]) => !["Governorate", "Area", "HIECS stratum"].includes(k)).map(([k, rows]) => (
                 <div key={k}><div className="text-xs font-semibold text-muted">{k}</div>

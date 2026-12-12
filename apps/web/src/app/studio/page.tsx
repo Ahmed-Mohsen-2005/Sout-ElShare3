@@ -185,6 +185,7 @@ export default function Studio() {
             <p className="mt-2 text-[11px] text-muted">Households are sampled from HIECS 2021/22 strata and Census 2017 shares for the chosen place. Governorate results inherit regional survey precision.</p>
           </Card>
           <Card title="4. Scenario matrix" right={<Btn variant="ghost" disabled={f.scenarios.length >= 6} onClick={() => set("scenarios", [...f.scenarios, { name: `Alternative ${f.scenarios.length}`, price: f.scenarios[0]?.price ?? 10, discount_pct: 0, channel: null, message: "" }])}><Plus size={14} />Add</Btn>}>
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">Name</th><th className="text-start">Price</th><th className="text-start">Discount %</th><th className="text-start">Channel</th><th className="text-start">Ad message</th><th /></tr></thead>
               <tbody>{f.scenarios.map((s, i) => (
@@ -199,6 +200,7 @@ export default function Studio() {
                 </tr>))}
               </tbody>
             </table>
+            </div>
           </Card>
         </div>
         <div className="space-y-6 lg:col-span-4">

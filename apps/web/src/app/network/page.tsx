@@ -190,6 +190,7 @@ function Network({ run }: { run: Run }) {
             </Card>
           )}
           <Card title="Opinion change, first to final round">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 {v.summary.transitions.filter((x) => x.from !== x.to).sort((a, b) => b.count - a.count).map((x) => (
@@ -200,6 +201,7 @@ function Network({ run }: { run: Run }) {
                 ))}
               </tbody>
             </table>
+            </div>
             <p className="mt-2 text-[11px] text-muted">derived · social model {String(run.versions.social_model)}: {v.summary.herding.method}</p>
           </Card>
         </div>

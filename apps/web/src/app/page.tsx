@@ -89,6 +89,7 @@ export default function Overview() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card title={t(lang, "Scenarios in this run", "سيناريوهات التشغيل ده")} sub={t(lang, "Same households, same seeds; only the offer changes.", "نفس الأسر ونفس البذور؛ العرض بس هو اللي بيتغير.")} className="lg:col-span-2" flush
           right={<Link href="/scenarios/" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">Scenario Lab <ArrowUpRight size={14} aria-hidden /></Link>}>
+          <div className="overflow-x-auto">
           <table className="w-full text-[13.5px]">
             <thead>
               <tr className="border-b border-line text-start text-[12px] text-faint">
@@ -115,6 +116,7 @@ export default function Overview() {
               ))}
             </tbody>
           </table>
+          </div>
         </Card>
 
         <Card title={t(lang, "Start here", "ابدأ من هنا")} flush>

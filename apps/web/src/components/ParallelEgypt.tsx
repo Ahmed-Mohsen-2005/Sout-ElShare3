@@ -41,6 +41,7 @@ export function ParallelEgypt() {
           {run.error && <p className="text-sm text-no">{String((run.error as Error).message)}</p>}
           {r && (
             <>
+              <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-muted"><th className="text-start">Future</th><th className="text-start">What changes (assumptions)</th>
                   <th className="text-end">Stated intent</th><th className="text-end">vs today</th><th className="text-start ps-3">Top objection</th><th className="text-start ps-3">Sensitivity</th></tr></thead>
@@ -55,6 +56,7 @@ export function ParallelEgypt() {
                   </tr>))}
                 </tbody>
               </table>
+              </div>
               <p className="mt-2 text-[12px] text-muted">{r.disclaimer} Range vs today: {r.range_pts ? `${r.range_pts[0]} to +${r.range_pts[1]} points` : "—"}.</p>
             </>
           )}

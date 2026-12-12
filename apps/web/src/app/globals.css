@@ -90,3 +90,10 @@ table { font-variant-numeric: tabular-nums; }
 @keyframes warmup-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .warmup-bar { animation: warmup-slide 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .warmup-bar { animation: none; width: 100%; opacity: 0.5; } }
+
+/* Mobile navigation drawer (#102): slides in from the inline start. */
+@keyframes drawer-in-ltr { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes drawer-in-rtl { from { transform: translateX(100%); } to { transform: none; } }
+.drawer-in { animation: drawer-in-ltr 180ms ease-out; }
+[dir="rtl"] .drawer-in { animation-name: drawer-in-rtl; }
+@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
