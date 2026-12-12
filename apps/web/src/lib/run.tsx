@@ -1,6 +1,6 @@
 "use client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Run, RunListEntry, RunRef } from "@ses/api-client";
 import { api } from "./api";
 
@@ -22,16 +22,15 @@ const isV1 = (ref: RunRef) => !/^\d+$/.test(ref);
 // Which run to show: ?run=<demo|run-...|digits> in the URL, else a choice made in this tab, else the newest completed run
 // in the list, else the cached demo run. A choice is written back to ?run= (no navigation) and to this tab's storage.
 function RunProvider({ children }: { children: React.ReactNode }) {
-  const [runId, setRun] = useState<RunRef | null>(null);
-  const [explicit, setExplicit] = useState(false);
+  // The person's choice in this tab (from ?run=, this tab's storage or a click); null until they made one.
+  const [chosen, setChosen] = useState<{ ref: RunRef | null } | null>(null);
   const runs = useQuery({ queryKey: ["runs"], queryFn: () => api.runList() });
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("run") ?? sessionStorage.getItem("ses-run");
-    if (q) { setExplicit(true); setRun(q === "demo" ? null : q); }
+    if (q) setChosen({ ref: q === "demo" ? null : q }); // eslint-disable-line react-hooks/set-state-in-effect -- the URL and storage are read after mount on purpose: reading them during render would not match the static HTML (hydration)
   }, []);
   const choose = useCallback((ref: RunRef | null) => {
-    setExplicit(true);
-    setRun(ref);
+    setChosen({ ref });
     const v = ref ?? "demo";
     sessionStorage.setItem("ses-run", v);
     const url = new URL(window.location.href);
@@ -39,14 +38,12 @@ function RunProvider({ children }: { children: React.ReactNode }) {
     window.history.replaceState(window.history.state, "", url);
   }, []);
   const newest = runs.data?.find((r) => r.status === "completed")?.id ?? null;
-  useEffect(() => { if (!explicit && newest !== null) setRun(newest); }, [explicit, newest]);
-  // A legacy integer that the list knows under a v1 id becomes that id (old runs without one keep their integer).
-  useEffect(() => {
-    if (!runId || isV1(runId) || !runs.data) return;
-    const hit = runs.data.find((r) => r.legacy_run_id === Number(runId) && isV1(r.id));
-    if (hit) choose(hit.id);
-  }, [runId, runs.data, choose]);
-  return <RunCtx.Provider value={{ runId, setRunId: choose }}>{children}</RunCtx.Provider>;
+  const picked = chosen ? chosen.ref : newest;
+  // A legacy integer that the list knows under a v1 id is shown as that id (old runs without one keep their integer).
+  const hit = picked && !isV1(picked) ? runs.data?.find((r) => r.legacy_run_id === Number(picked) && isV1(r.id)) : undefined;
+  const runId = hit ? hit.id : picked;
+  const value = useMemo(() => ({ runId, setRunId: choose }), [runId, choose]);
+  return <RunCtx.Provider value={value}>{children}</RunCtx.Provider>;
 }
 
 export const useRunId = () => useContext(RunCtx);

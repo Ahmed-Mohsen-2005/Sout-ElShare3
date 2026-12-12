@@ -13,7 +13,7 @@ export function readPrefs(): Prefs {
 
 export function usePrefs() {
   const [prefs, set] = useState<Prefs>(DEFAULT_PREFS);
-  useEffect(() => { set(readPrefs()); }, []);
+  useEffect(() => { set(readPrefs()); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- storage is read after mount on purpose: reading it during render would not match the static HTML (hydration)
   const update = (p: Partial<Prefs>) => set((cur) => { const n = { ...cur, ...p }; localStorage.setItem(KEY, JSON.stringify(n)); return n; });
   return { prefs, update, reset: () => { localStorage.removeItem(KEY); set(DEFAULT_PREFS); } };
 }
