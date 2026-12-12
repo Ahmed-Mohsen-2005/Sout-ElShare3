@@ -43,16 +43,16 @@ export default function Settings() {
             </div>
           </Row>
           <Row label={tr("set.engine")} hint={tr("set.engineHint")}>
-            <select className={ctl} value={prefs.engine} onChange={(e) => update({ engine: e.target.value as "rules" | "auto" })}>
+            <select aria-label={tr("set.engine")} className={ctl} value={prefs.engine} onChange={(e) => update({ engine: e.target.value as "rules" | "auto" })}>
               <option value="rules">{tr("live.engineRules")}</option>
               <option value="auto" disabled={!m.llm_available}>{m.llm_available ? tr("set.auto") : tr("set.autoNoKey")}</option>
             </select>
           </Row>
           <Row label={tr("set.seed")} hint={tr("set.seedHint")}>
-            <input type="number" className={ctl} value={prefs.seed} onChange={(e) => update({ seed: Number(e.target.value) || 0 })} />
+            <input type="number" aria-label={tr("set.seed")} className={ctl} value={prefs.seed} onChange={(e) => update({ seed: Number(e.target.value) || 0 })} />
           </Row>
           <Row label={tr("set.speed")} hint={tr("set.speedHint")}>
-            <div className="flex items-center gap-3"><input type="range" min={5} max={200} className="flex-1" value={prefs.replaySpeed} onChange={(e) => update({ replaySpeed: Number(e.target.value) })} /><span className="num w-10 text-end text-[13px]">{prefs.replaySpeed}</span></div>
+            <div className="flex items-center gap-3"><input type="range" aria-label={tr("set.speed")} min={5} max={200} className="flex-1" value={prefs.replaySpeed} onChange={(e) => update({ replaySpeed: Number(e.target.value) })} /><span className="num w-10 text-end text-[13px]">{prefs.replaySpeed}</span></div>
           </Row>
           <div className="pt-4"><Btn variant="ghost" onClick={reset}><RotateCcw size={13} /> {tr("set.reset")}</Btn></div>
         </Card>
@@ -71,7 +71,7 @@ export default function Settings() {
         <Card title={tr("set.sources")} flush className="lg:col-span-2"
           sub={cov.data ? tr("set.datasetVersion", { v: cov.data.dataset_version }) : tr("set.engineInputs")}>
           {cov.data ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-[13px]">
               <thead><tr className="border-b border-line text-[12px] text-faint"><th className="px-5 py-2.5 text-start font-medium">{tr("trust.source")}</th><th className="px-3 py-2.5 text-start font-medium">{tr("set.usedFor")}</th><th className="px-5 py-2.5 text-end font-medium">{tr("trust.status")}</th></tr></thead>
               <tbody className="divide-y divide-line">

@@ -139,7 +139,7 @@ export default function Studio() {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           <Card title={tr("studio.c1")}>
-            <textarea dir="auto" className={`${inp} ar h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} />
+            <textarea dir="auto" aria-label={tr("studio.c1")} className={`${inp} ar h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} />
             <div className="mt-2 flex items-center gap-3">
               <Btn onClick={parse} disabled={!!busy || offline || waking} title={waitTip}><Sparkles size={14} />{tr("studio.extract")}</Btn>
               {msg && <span className="text-xs text-muted">{msg}</span>}
@@ -188,17 +188,17 @@ export default function Studio() {
             <p className="mt-2 text-[11px] text-muted">{tr("studio.sampling")}</p>
           </Card>
           <Card title={tr("studio.c4")} right={<Btn variant="ghost" disabled={f.scenarios.length >= 6} onClick={() => set("scenarios", [...f.scenarios, { name: `Alternative ${f.scenarios.length}`, price: f.scenarios[0]?.price ?? 10, discount_pct: 0, channel: null, message: "" }])}><Plus size={14} />{tr("studio.add")}</Btn>}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">{tr("studio.th.name")}</th><th className="text-start">{tr("studio.th.price")}</th><th className="text-start">{tr("studio.th.discount")}</th><th className="text-start">{tr("studio.f.channel")}</th><th className="text-start">{tr("scen.adMessage")}</th><th /></tr></thead>
               <tbody>{f.scenarios.map((s, i) => (
                 <tr key={i} className="border-t border-line">
-                  <td className="py-1.5 pe-2"><input dir="auto" className={inp} value={s.name} onChange={(e) => setSc(i, { name: e.target.value })} />{i === 0 && <span className="text-[10px] text-muted">{tr("common.baseline")}</span>}</td>
-                  <td className="pe-2"><input type="number" className={`${inp} w-20`} value={s.price} onChange={(e) => setSc(i, { price: Number(e.target.value) })} /></td>
-                  <td className="pe-2"><input type="number" className={`${inp} w-16`} value={s.discount_pct ?? 0} onChange={(e) => setSc(i, { discount_pct: Number(e.target.value) })} /></td>
-                  <td className="pe-2"><select className={inp} value={s.channel ?? ""} onChange={(e) => setSc(i, { channel: (e.target.value || null) as ScenarioInput["channel"] })}>
+                  <td className="py-1.5 pe-2"><input dir="auto" aria-label={`${tr("studio.th.name")} ${i + 1}`} className={inp} value={s.name} onChange={(e) => setSc(i, { name: e.target.value })} />{i === 0 && <span className="text-[10px] text-muted">{tr("common.baseline")}</span>}</td>
+                  <td className="pe-2"><input type="number" aria-label={`${tr("studio.th.price")} ${i + 1}`} className={`${inp} w-20`} value={s.price} onChange={(e) => setSc(i, { price: Number(e.target.value) })} /></td>
+                  <td className="pe-2"><input type="number" aria-label={`${tr("studio.th.discount")} ${i + 1}`} className={`${inp} w-16`} value={s.discount_pct ?? 0} onChange={(e) => setSc(i, { discount_pct: Number(e.target.value) })} /></td>
+                  <td className="pe-2"><select aria-label={`${tr("studio.f.channel")} ${i + 1}`} className={inp} value={s.channel ?? ""} onChange={(e) => setSc(i, { channel: (e.target.value || null) as ScenarioInput["channel"] })}>
                     <option value="">{tr("studio.sameAsStudy")}</option>{meta.data?.channels.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></td>
-                  <td className="pe-2"><input dir="auto" className={inp} value={s.message ?? ""} onChange={(e) => setSc(i, { message: e.target.value })} /></td>
+                  <td className="pe-2"><input dir="auto" aria-label={`${tr("scen.adMessage")} ${i + 1}`} className={inp} value={s.message ?? ""} onChange={(e) => setSc(i, { message: e.target.value })} /></td>
                   <td>{i > 0 && <button aria-label={tr("studio.remove")} onClick={() => set("scenarios", f.scenarios.filter((_, j) => j !== i))}><Trash2 size={14} className="text-muted" /></button>}</td>
                 </tr>))}
               </tbody>

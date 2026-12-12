@@ -100,7 +100,10 @@ export const en = {
     title: "Message rubric scores (0-100)",
   },
   charts: {
+    price: "Price (EGP)",
+    priceAlt: "Share of agents whose willingness to pay covers each price, by scenario (simulated)",
     priceLabel: "price {p} EGP",
+    segment: "Segment",
   },
   cmt: {
     create: "Create share link",
@@ -313,11 +316,18 @@ export const en = {
     scenarios: "Scenario Lab",
   },
   net: {
+    agentsTable: "Agents table",
+    agentsTableSub: "Same data as the graph, round {r}. Select a name to trace its influences.",
     allCommunities: "All communities",
     clear: "clear selection",
     clickBody: "Select a node to see its initial vs current opinion, who influenced it, whom it influenced, and the full upstream propagation path.",
     clickTitle: "Click an agent",
+    colAgent: "Agent (synthetic)",
+    colCommunity: "Community",
+    colInfluencedBy: "Influenced by",
+    community: "Community",
     friendship: "friendship ties",
+    graphLabel: "Influence graph. The agents table below the graph lists the same information for keyboard and screen reader use.",
     influenced: "Influenced (round {r})",
     influencedBy: "Influenced by (round {r})",
     initial: "Initial (R0)",
@@ -403,6 +413,7 @@ export const en = {
   },
   pop: {
     agents: "Agents",
+    agentsList: "Agents list (scrolls)",
     all: "all",
     count: "{k} of {n} agents",
     countSource: "count of sampled synthetic agents",

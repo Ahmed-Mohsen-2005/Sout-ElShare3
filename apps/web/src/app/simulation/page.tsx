@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play, RotateCcw, SkipForward, StepForward } from "lucide-react";
 import type { Decision, Reaction, Run } from "@ses/api-client";
+import { Tabs, TabPanel } from "@/components/Tabs";
 import { Btn, Card, Prov, DEC_AR, DEC_TEXT, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
 import { interestOf, personaMap, statedIntentSeries } from "@/lib/derive";
@@ -98,14 +99,8 @@ function Room({ run }: { run: Run }) {
         sub={<>{tr("sim.subA")} <b dir="auto">{v.brief.product}</b> {tr("sim.subB", { city: v.brief.city, model: String(run.versions.social_model) })}</>}
         right={<SimLabel />} />
 
-      <div role="tablist" className="mb-4 flex flex-wrap border-b border-line">
-        {run.variants.map((x, i) => (
-          <button key={x.brief.scenario_id} onClick={() => setVi(i)}
-            role="tab" aria-selected={i === vi} className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${i === vi ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-            {x.brief.scenario_name}
-          </button>
-        ))}
-      </div>
+      <Tabs id="sim-scen" label={tr("live.scenarios")} items={run.variants.map((x) => ({ key: x.brief.scenario_id, label: x.brief.scenario_name }))} value={vi} onChange={setVi} className="mb-4" />
+      <TabPanel id="sim-scen" value={vi}>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel p-3 shadow-card">
         <Btn variant="ghost" onClick={() => setPlaying((p) => !p)} disabled={pos >= total && !playing}>
@@ -215,6 +210,7 @@ function Room({ run }: { run: Run }) {
           <p className="mt-2 text-[11px] text-muted">{tr("sim.logs", { k: roundRevealed.length, r: round, f: run.llm_fallbacks })}{run.llm_first_error ? ` ${tr("sim.firstError", { e: run.llm_first_error })}` : ""}</p>
         </Card>
       </div>
+      </TabPanel>
     </>
   );
 }

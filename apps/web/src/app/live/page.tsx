@@ -1,4 +1,6 @@
 "use client";
+import { decKey } from "@/lib/messages";
+import { Tabs, TabPanel } from "@/components/Tabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, CircleDashed, FileText, Loader2, Play, Sparkles, Square, X } from "lucide-react";
@@ -175,7 +177,7 @@ export default function LiveRun() {
         <div className="min-w-0 space-y-6">
           {/* 1. Idea */}
           <Card title={tr("live.s1YourIdea")} sub={tr("live.ideaSub")}>
-            <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)}
+            <textarea dir="auto" aria-label={tr("live.s1YourIdea")} value={text} onChange={(e) => setText(e.target.value)}
               className="ar h-20 w-full rounded-md border border-line bg-panel px-3 py-2 text-[14px] shadow-card outline-none hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15" />
             <div className="mt-3 flex items-center gap-3">
               <Btn onClick={startDesign} disabled={!!busy || offline || waking || text.trim().length < 3} title={waitTip}>
@@ -234,17 +236,12 @@ export default function LiveRun() {
             <Card flush title={<>{tr("live.s3LiveRun")} <span className="mono text-[11.5px] font-normal text-faint">{runId}</span></>}
               right={done ? <Badge tone="green">{tr("live.completed")}</Badge> : failed ? <Badge tone="red">{tr("live.failed")}</Badge> : <Badge tone="blue"><Loader2 size={11} className="animate-spin" /> {tr("live.streaming")}</Badge>}>
               <div className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-3 text-[13px]">
-                <div role="tablist" className="flex flex-wrap gap-1">
-                  {scenarios.map((s, i) => (
-                    <button key={s.id} role="tab" aria-selected={i === tab} onClick={() => setTab(i)} dir="auto"
-                      className={`h-8 rounded-md px-3 ${i === tab ? "bg-subtle font-medium text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`}>{s.name}</button>
-                  ))}
-                </div>
+                <Tabs id="live-scen" label={tr("live.scenarios")} items={scenarios.map((x) => ({ key: x.id, label: x.name }))} value={tab} onChange={setTab} variant="pill" />
                 <label className="ms-auto flex items-center gap-2 text-muted">{tr("live.speed")} <input type="range" min={5} max={200} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
                 <span className="num text-muted">{tr("live.events", { shown, total: events.length })}</span>
                 {!done && !failed && <Btn variant="ghost" onClick={() => api.v1.cancel(runId)}><Square size={12} /> {tr("live.cancel")}</Btn>}
               </div>
-              <div className="grid 2xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-cols-[minmax(0,1fr)_320px]">
+              <TabPanel id="live-scen" value={tab} className="grid 2xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="p-5">
                   <div className="mb-4 flex flex-wrap items-end gap-6">
                     <div><div className="text-[12px] text-faint">{tr("live.round")}</div><div className="num text-[26px] font-semibold leading-none">{roundNow}<span className="text-[15px] text-faint"> / {design?.rounds ?? 3}</span></div></div>
@@ -253,11 +250,12 @@ export default function LiveRun() {
                     ))}
                     <div className="text-[12px] text-faint">{tr("live.reacted", { k: agents.size, n })}</div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5" role="img"
+                    aria-label={(["interested", "maybe", "no"] as const).map((d) => `${tr(decKey(d))} ${[...agents.values()].filter((r) => r.decision === d).length}`).join(", ") + ` / ${n}`}>
                     {Array.from({ length: n }, (_, i) => `A-${String(i + 1).padStart(3, "0")}`).map((id) => {
                       const r = agents.get(id);
                       return (
-                        <span key={id} title={r ? `${r.name}: ${r.decision}` : id}
+                        <span key={id} aria-hidden title={r ? `${r.name}: ${tr(decKey(r.decision))}` : id}
                           className="grid h-6 w-6 place-items-center rounded-full border transition-colors duration-300"
                           style={{ background: r ? TILE[r.decision].bg : "#fafafa", borderColor: r ? TILE[r.decision].border : "#e5e5e5" }}>
                           <span className="h-2 w-2 rounded-full transition-colors duration-300" style={{ background: r ? DEC_COLOR[r.decision] : "#e5e5e5" }} />
@@ -291,7 +289,7 @@ export default function LiveRun() {
                     </AnimatePresence>
                   </div>
                 </div>
-              </div>
+              </TabPanel>
             </Card>
           )}
         </div>

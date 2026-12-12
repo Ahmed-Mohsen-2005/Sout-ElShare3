@@ -39,10 +39,10 @@ function AudienceForm({ label, value, onChange, govs }: { label: string; value: 
     <div className="space-y-2 rounded-lg border border-line p-3">
       <div className="text-[13px] font-semibold">{label}</div>
       <div className="flex flex-wrap gap-2">
-        <select className={sel} value={value.governorate} onChange={(e) => onChange({ ...value, governorate: e.target.value })}>
+        <select aria-label={`${label}: ${tr("dims.gov")}`} className={sel} value={value.governorate} onChange={(e) => onChange({ ...value, governorate: e.target.value })}>
           {govs.map((g) => <option key={g.key} value={g.key}>{lang === "ar" && g.name_ar ? g.name_ar : g.name}</option>)}
         </select>
-        <select className={sel} value={value.area} onChange={(e) => onChange({ ...value, area: e.target.value })}>
+        <select aria-label={`${label}: ${tr("dims.area")}`} className={sel} value={value.area} onChange={(e) => onChange({ ...value, area: e.target.value })}>
           {AREAS.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
       </div>
@@ -83,7 +83,7 @@ export function AudienceCompare() {
         {cmp.error && <p className="mt-2 text-sm text-no">{String((cmp.error as Error).message)}</p>}
         {r && (
           <div className="mt-4 space-y-4">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">{tr("aud.measure")}</th><th className="text-end">A</th><th className="text-end">B</th><th className="text-end">B − A</th></tr></thead>
               <tbody>{r.composition_differences.map((d) => (

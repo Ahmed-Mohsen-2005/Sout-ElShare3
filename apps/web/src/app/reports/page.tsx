@@ -120,6 +120,6 @@ function ReportFrame({ url, frame }: { url: string; frame: RefObject<HTMLIFrameE
   } });
   const html = useMemo(() => (q.data ? sanitizeReport(q.data) : null), [q.data]);
   if (q.isError) return <p className="p-6 text-[13.5px] text-no">{tr("rep.loadFailed", { msg: String((q.error as Error).message) })}</p>;
-  if (!html) return <div className="h-[760px] w-full animate-pulse rounded-lg border border-line bg-subtle" aria-label={tr("rep.loading")} />;
+  if (!html) return <div className="h-[760px] w-full animate-pulse motion-reduce:animate-none rounded-lg border border-line bg-subtle" aria-label={tr("rep.loading")} />;
   return <iframe ref={frame} srcDoc={html} sandbox="allow-same-origin allow-modals allow-popups" className="h-[760px] w-full rounded-lg border border-line bg-white" title={tr("rep.report")} />;
 }

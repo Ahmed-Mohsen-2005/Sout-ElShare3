@@ -96,7 +96,7 @@ export default function CouncilPage() {
           {done && <p className="mb-3 rounded-md bg-brand-soft/60 p-2 text-sm">{done} <button className="text-brand underline" onClick={() => setRunId(null)}>{tr("council.showDemo")}</button></p>}
           {approve.error && <p className="mb-3 text-sm text-no">{String((approve.error as Error).message)}</p>}
           {n && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">{tr("council.candidate")}</th><th className="text-start">{tr("council.why")}</th><th className="text-start">{tr("council.effect")}</th><th className="text-end">{tr("council.score")}</th><th /></tr></thead>
               <tbody>{n.candidates.map((x) => (

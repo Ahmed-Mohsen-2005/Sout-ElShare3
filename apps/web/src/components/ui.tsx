@@ -2,6 +2,7 @@
 import clsx from "clsx";
 import type { Decision, Provenance } from "@ses/api-client";
 import { NAV, useLang, useT, type MessageKey } from "@/lib/i18n";
+import { decKey } from "@/lib/messages";
 
 // Bar colours: green for interested, neutral grey for maybe, red for no (Radix green9 / gray / red9).
 export const DEC_COLOR: Record<Decision, string> = { interested: "#30a46c", maybe: "#c8c8c8", no: "#e5484d" };
@@ -25,9 +26,9 @@ export function Prov({ status, source, compact }: { status: Provenance; source?:
   const label = tr(`prov.${key}` as MessageKey);
   return (
     <span title={source ? tr("prov.withSource", { tip, source }) : tip}
-      className={clsx("inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium", p.text)}>
+      className={clsx("relative inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium", p.text)}>
       <i aria-hidden className={clsx("inline-block h-[7px] w-[7px] rounded-[1px] border", p.mark)} />
-      {!compact && label}
+      {compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }
@@ -158,31 +159,54 @@ export function Loading({ q }: { q: { isLoading: boolean; error: unknown } }) {
   const tr = useT();
   if (q.isLoading) return (
     <div className="space-y-4" aria-busy>
-      <div className="h-7 w-64 animate-pulse rounded-md bg-subtle" />
-      <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-subtle" />)}</div>
-      <div className="h-64 animate-pulse rounded-lg bg-subtle" />
+      <div className="h-7 w-64 animate-pulse motion-reduce:animate-none rounded-md bg-subtle" />
+      <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse motion-reduce:animate-none rounded-lg bg-subtle" />)}</div>
+      <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-subtle" />
     </div>
   );
   if (q.error) return <div className="rounded-lg border border-[#f8d3d4] bg-[#fdecec] p-4 text-sm text-no">{tr("common.couldNotLoad")}: {String(q.error)}</div>;
   return null;
 }
 
-export function DecisionBar({ counts, thin }: { counts: Record<Decision, number>; thin?: boolean }) {
+/** A chart's data as a table for screen readers (the chart itself is hidden from them). WCAG 1.1.1. */
+export function ChartAlt({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className={clsx("flex w-full gap-[2px]", thin ? "h-1.5" : "h-2")}>
-      {(["interested", "maybe", "no"] as Decision[]).filter((d) => counts[d] > 0).map((d) => (
-        <div key={d} className="rounded-full" style={{ width: `${counts[d]}%`, background: DEC_COLOR[d] }} title={`${d} ${counts[d]}%`} />
-      ))}
+    // The wrapper is what is visually hidden: a table would grow to its content width and widen the page.
+    <div className="relative"><div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody>
+      </table>
+    </div></div>
+  );
+}
+
+// Colour bar plus a text summary for screen readers (colour alone carries no information, WCAG 1.4.1).
+export function DecisionBar({ counts, thin }: { counts: Record<Decision, number>; thin?: boolean }) {
+  const tr = useT();
+  const shown = (["interested", "maybe", "no"] as Decision[]).filter((d) => counts[d] > 0);
+  const text = (d: Decision) => `${tr(decKey(d))} ${Math.round(counts[d])}%`;
+  return (
+    // relative: keeps the visually hidden text inside the bar, so it cannot widen a scrolling table or the page.
+    <div className="relative w-full">
+      <div aria-hidden className={clsx("flex w-full gap-[2px]", thin ? "h-1.5" : "h-2")}>
+        {shown.map((d) => (
+          <div key={d} className="rounded-full" style={{ width: `${counts[d]}%`, background: DEC_COLOR[d] }} title={text(d)} />
+        ))}
+      </div>
+      <span className="sr-only">{shown.map(text).join(", ")}</span>
     </div>
   );
 }
 
 export function DecisionLegend() {
   const { lang } = useLang();
+  const tr = useT();
   return (
     <div className="flex items-center gap-3 text-[12px] text-muted">
       {(["interested", "maybe", "no"] as Decision[]).map((d) => (
-        <span key={d} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{lang === "ar" ? <span className="ar">{DEC_AR[d]}</span> : d}</span>
+        <span key={d} className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{lang === "ar" ? <span className="ar">{DEC_AR[d]}</span> : tr(decKey(d))}</span>
       ))}
     </div>
   );

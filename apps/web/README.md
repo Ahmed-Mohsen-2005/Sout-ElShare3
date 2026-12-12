@@ -38,6 +38,7 @@ The smoke suite (#110):
 - `e2e/crawl.spec.ts`: 13 routes x English/Arabic x 1440/390 px on that run. `e2e/fixtures.ts` fails a visit on any console error, page error or HTTP error >= 400 from the app, unless `e2e/allowlist.ts` lists it with a reason.
 - `e2e/flows.spec.ts`: Live Run idea to report, Decision Review, Parallel Egypt, Creative Studio (skipped until the server offers it) and the offline fallback.
 - `e2e/reports.spec.ts`: the report frame has no script and Print / PDF prints it.
+- `e2e/a11y.spec.ts` (#113): axe WCAG 2.1 AA scan of every route in both languages at 1440 and 390 px (fails on critical or serious findings), plus keyboard checks for tabs and the network agents table. Run it alone with `npx playwright test a11y.spec.ts`. Audit notes: `ACCESSIBILITY.md`.
 - Failures keep a trace and screenshot; `npx playwright show-report` opens `playwright-report/`.
 
 ## Adding text (English and Arabic)

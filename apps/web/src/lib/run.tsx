@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Run, RunListEntry, RunRef } from "@ses/api-client";
+import { MotionConfig } from "framer-motion";
 import { api } from "./api";
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchOnWindowFocus: false } } });
@@ -12,7 +13,10 @@ const RunCtx = createContext<{ runId: RunRef | null; setRunId: (ref: RunRef | nu
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
-      <RunProvider>{children}</RunProvider>
+      {/* Animations follow the system "reduce motion" setting (issue #113). */}
+      <MotionConfig reducedMotion="user">
+        <RunProvider>{children}</RunProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

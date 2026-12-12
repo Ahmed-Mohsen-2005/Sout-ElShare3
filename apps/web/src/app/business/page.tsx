@@ -1,8 +1,9 @@
 "use client";
+import { Tabs, TabPanel } from "@/components/Tabs";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Run } from "@ses/api-client";
-import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
+import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat, ChartAlt } from "@/components/ui";
 import { PriceResponse } from "@/components/charts";
 import { useRun } from "@/lib/run";
 import { useLang, useT } from "@/lib/i18n";
@@ -85,12 +86,8 @@ function BI({ run }: { run: Run }) {
     <>
       <PageHeader title="Business Intelligence" sub={tr("bi.sub")}
         right={<SimLabel />} />
-      <div role="tablist" className="mb-4 flex flex-wrap border-b border-line">
-        {run.variants.map((x, i) => (
-          <button key={x.brief.scenario_id} onClick={() => setVi(i)}
-            role="tab" aria-selected={i === vi} className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${i === vi ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{x.brief.scenario_name}</button>
-        ))}
-      </div>
+      <Tabs id="bi-scen" label={tr("live.scenarios")} items={run.variants.map((x) => ({ key: x.brief.scenario_id, label: x.brief.scenario_name }))} value={vi} onChange={setVi} className="mb-4" />
+      <TabPanel id="bi-scen" value={vi}>
       <div className="grid gap-4 md:grid-cols-5">
         <Stat tint="blue" label={tr("measure.interest")} value={s.measures.interest_pct.value} unit="%" status="derived" method={s.measures.interest_pct.method} />
         <Stat tint="violet" label={tr("measure.stated")} value={s.measures.stated_intent_pct.value} unit="%" status="derived" method={s.measures.stated_intent_pct.method} hint={tr("common.interval95", { lo: s.interested_ci[0], hi: s.interested_ci[1] })} />
@@ -152,10 +149,12 @@ function BI({ run }: { run: Run }) {
         </Card>
 
         <Card className="lg:col-span-6" title={<>{tr("bi.segments")} <Prov status="derived" /></>}
-          right={<select className="rounded-md border border-line px-2 py-1 text-xs" value={segKey} onChange={(e) => setSegKey(e.target.value)}>
+          right={<select aria-label={tr("bi.segments")} className="rounded-md border border-line px-2 py-1 text-xs" value={segKey} onChange={(e) => setSegKey(e.target.value)}>
             {Object.keys(s.segments).map((k) => <option key={k}>{k}</option>)}</select>}>
-          <div dir="ltr"><ResponsiveContainer width="100%" height={220}>
-            <BarChart data={s.segments[segKey].map((r) => ({ ...r, value: segStated(r) }))} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
+          <ChartAlt caption={tr("bi.segments")} head={[tr("charts.segment"), tr("bi.statedGe4"), "n"]}
+            rows={s.segments[segKey].map((r) => [r.segment, `${segStated(r)}%`, r.n])} />
+          <div dir="ltr" aria-hidden><ResponsiveContainer width="100%" height={220}>
+            <BarChart accessibilityLayer={false} data={s.segments[segKey].map((r) => ({ ...r, value: segStated(r) }))} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
               <CartesianGrid stroke="#f0f0f0" vertical={false} />
               <XAxis dataKey="segment" tick={{ fontSize: 11 }} />
               <YAxis unit="%" tick={{ fontSize: 11 }} />
@@ -166,8 +165,9 @@ function BI({ run }: { run: Run }) {
           <p className="text-[11px] text-muted">{tr("bi.smallSegments", { list: s.segments[segKey].filter((r) => r.n < 10).map((r) => `${r.segment} n=${r.n}`).join(", ") || tr("bi.noneHere") })}</p>
         </Card>
         <Card className="lg:col-span-6" title={<>{tr("bi.wtpDist")} <Prov status="derived" /></>}>
-          <div dir="ltr"><ResponsiveContainer width="100%" height={220}>
-            <BarChart data={wtp} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
+          <ChartAlt caption={tr("bi.wtpDist")} head={[tr("bi.wtpEgp"), tr("pop.agents")]} rows={wtp.map((b) => [b.bin, b.n])} />
+          <div dir="ltr" aria-hidden><ResponsiveContainer width="100%" height={220}>
+            <BarChart accessibilityLayer={false} data={wtp} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
               <CartesianGrid stroke="#f0f0f0" vertical={false} />
               <XAxis dataKey="bin" tick={{ fontSize: 10 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
@@ -230,6 +230,7 @@ function BI({ run }: { run: Run }) {
           </ol>
         </Card>
       </div>
+      </TabPanel>
     </>
   );
 }

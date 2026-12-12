@@ -2,6 +2,7 @@
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Run } from "@ses/api-client";
 import { useT } from "@/lib/i18n";
+import { ChartAlt } from "@/components/ui";
 
 export const SCEN_COLORS = ["#6929c4", "#1192e8", "#005d5d", "#9f1853", "#fa4d56", "#570408"]; // Carbon categorical sequence
 
@@ -16,8 +17,11 @@ export function PriceResponse({ run, only }: { run: Run; only?: number }) {
   });
   // Axes stay left-to-right in Arabic too (numbers read LTR); only the labels are translated.
   return (
-    <div dir="ltr"><ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+    <>
+    <ChartAlt caption={tr("charts.priceAlt")} head={[tr("charts.price"), ...run.variants.filter((_, vi) => only === undefined || only === vi).map((v) => v.brief.scenario_name)]}
+      rows={data.map((row) => [row.price, ...run.variants.map((_, vi) => vi).filter((vi) => only === undefined || only === vi).map((vi) => `${row[`s${vi}`] ?? "—"}%`)])} />
+    <div dir="ltr" aria-hidden><ResponsiveContainer width="100%" height={260}>
+      <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
         <CartesianGrid stroke="#f0f0f0" />
         <XAxis dataKey="price" tick={{ fontSize: 11 }} unit={` ${tr("bi.egp")}`} />
         <YAxis tick={{ fontSize: 11 }} unit="%" domain={[0, 100]} />
@@ -31,5 +35,6 @@ export function PriceResponse({ run, only }: { run: Run; only?: number }) {
         ))}
       </LineChart>
     </ResponsiveContainer></div>
+    </>
   );
 }

@@ -40,7 +40,7 @@ export function ParallelEgypt() {
           {run.error && <p className="text-sm text-no">{String((run.error as Error).message)}</p>}
           {r && (
             <>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0}>
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-muted"><th className="text-start">{tr("pe.future")}</th><th className="text-start">{tr("pe.changes")}</th>
                   <th className="text-end">{tr("measure.stated")}</th><th className="text-end">{tr("pe.vsToday")}</th><th className="text-start ps-3">{tr("pe.topObjection")}</th><th className="text-start ps-3">{tr("pe.sensitivity")}</th></tr></thead>

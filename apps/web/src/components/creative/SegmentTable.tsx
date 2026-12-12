@@ -21,7 +21,7 @@ export function SegmentTable({ rows }: { rows: CreativeRow[] }) {
             className={clsx("-mb-px border-b-2 px-3 py-1.5 text-[12.5px]", d === dim ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink")} dir="auto">{d}</button>
         ))}
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="w-full min-w-[520px] text-[12.5px]">
           <thead>
             <tr className="text-start text-[11.5px] text-faint">

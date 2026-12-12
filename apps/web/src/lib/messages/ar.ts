@@ -102,7 +102,10 @@ export const ar: Messages = {
     title: "درجات معيار الرسالة (٠ لـ ١٠٠)",
   },
   charts: {
+    price: "السعر (جنيه)",
+    priceAlt: "نسبة الوكلاء اللي استعدادهم للدفع يغطي كل سعر، حسب السيناريو (محاكاة)",
     priceLabel: "السعر {p} جنيه",
+    segment: "الشريحة",
   },
   cmt: {
     create: "اعمل رابط مشاركة",
@@ -315,11 +318,18 @@ export const ar: Messages = {
     scenarios: "معمل السيناريوهات",
   },
   net: {
+    agentsTable: "جدول الوكلاء",
+    agentsTableSub: "نفس بيانات الرسم، الجولة {r}. اختار اسم علشان تتبع تأثيراته.",
     allCommunities: "كل المجتمعات",
     clear: "الغي الاختيار",
     clickBody: "اختار نقطة عشان تشوف رأيها في الأول ودلوقتي، ومين أثّر فيها، وأثّرت في مين، ومسار الانتشار كله.",
     clickTitle: "دوس على وكيل",
+    colAgent: "الوكيل (محاكاة)",
+    colCommunity: "المجتمع",
+    colInfluencedBy: "اتأثر بـ",
+    community: "المجتمع",
     friendship: "علاقات الصحاب",
+    graphLabel: "رسم التأثير. جدول الوكلاء تحت الرسم فيه نفس المعلومات للاستخدام بلوحة المفاتيح وقارئ الشاشة.",
     influenced: "أثّر في (الجولة {r})",
     influencedBy: "اتأثر بـ (الجولة {r})",
     initial: "البداية (ج0)",
@@ -405,6 +415,7 @@ export const ar: Messages = {
   },
   pop: {
     agents: "الوكلاء",
+    agentsList: "قائمة الوكلاء (قابلة للتمرير)",
     all: "الكل",
     count: "{k} من {n} وكيل",
     countSource: "عدد الوكلاء الاصطناعيين في العينة",

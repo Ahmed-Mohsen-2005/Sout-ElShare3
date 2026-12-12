@@ -74,7 +74,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="ms-auto flex items-center gap-3">
               <span className={clsx("inline-flex items-center gap-1.5 text-[12px]", offline ? "text-accent" : "text-muted")}>
                 <span aria-hidden className="relative flex h-2 w-2">
-                  {status === "online" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#30a46c] opacity-40" />}
+                  {status === "online" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none bg-[#30a46c] opacity-40" />}
                   <span className={clsx("relative inline-flex h-2 w-2 rounded-full", offline ? "bg-accent" : pending ? "bg-faint" : "bg-[#30a46c]")} />
                 </span>
                 <span className={clsx(lang === "ar" && "ar")}>

@@ -94,7 +94,7 @@ export default function Overview() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card title={tr("overview.scenariosInThisRun")} sub={tr("overview.sameHouseholdsSameSeeds")} className="lg:col-span-2" flush
           right={<Link href="/scenarios/" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">{tr("nav.scenarios")} <ArrowUpRight size={14} aria-hidden /></Link>}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-[13.5px]">
             <thead>
               <tr className="border-b border-line text-start text-[12px] text-faint">

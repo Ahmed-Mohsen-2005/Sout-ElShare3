@@ -56,7 +56,8 @@ export default function ScenarioLab() {
       <PageHeader title="Scenario Lab"
         sub={tr("scen.sub", { k: run.variants.length, n: run.study.n, seed: run.study.seed })}
         right={<div className="flex flex-wrap items-center gap-2"><SimLabel /><Btn variant="ghost" onClick={() => exportScenarioCsv(run)}><Download size={14} />CSV</Btn><Btn variant="ghost" onClick={() => exportRunJson(run)}><Download size={14} />JSON</Btn><Btn onClick={save}><Save size={14} />{tr("scen.saveVersion")}</Btn></div>} />
-      <Card className="overflow-x-auto">
+      <Card>
+        <div className="overflow-x-auto" tabIndex={0}>
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr>
@@ -79,6 +80,7 @@ export default function ScenarioLab() {
             ))}
           </tbody>
         </table>
+        </div>
       </Card>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card title={<>{tr("scen.sensitivity")} <Prov status="derived" source={tr("scen.sensitivitySource")} /></>}>
@@ -86,7 +88,7 @@ export default function ScenarioLab() {
           <p className="text-[11px] text-muted">{tr("scen.dashedNote")}</p>
         </Card>
         <Card title={tr("scen.assumptions")}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm">
             <tbody>
               <tr className="border-b border-line"><td className="py-1.5 text-muted">{tr("scen.convRate")} <Prov status="assumption" /></td><td>{tr("scen.allScenarios", { pct: Math.round((run.study.conversion_rate ?? 0.3) * 100) })}</td></tr>

@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Persona, Run } from "@ses/api-client";
-import { Badge, Card, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
+import { Badge, Card, Loading, PageHeader, Prov, SimLabel, ChartAlt } from "@/components/ui";
 import { useMeta, useRun } from "@/lib/run";
 import { useLang, useT } from "@/lib/i18n";
 import { DIMS, sortValues, type DimKey } from "@/lib/dims";
@@ -57,8 +57,9 @@ function Pop({ run }: { run: Run }) {
         <div className="grid gap-4 md:grid-cols-2 lg:col-span-7">
           {DIMS.map((d) => (
             <Card key={d.key} title={<>{tr(d.title)} <Prov status="derived" source={tr("pop.countSource")} /></>}>
-              <div dir="ltr"><ResponsiveContainer width="100%" height={140}>
-                <BarChart data={dist(d)} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+              <ChartAlt caption={tr(d.title)} head={[tr(d.title), tr("pop.agents")]} rows={dist(d).map((x) => [x.k, x.n])} />
+              <div dir="ltr" aria-hidden><ResponsiveContainer width="100%" height={140}>
+                <BarChart accessibilityLayer={false} data={dist(d)} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                   <CartesianGrid stroke="#f0f0f0" vertical={false} />
                   <XAxis dataKey="k" tick={{ fontSize: 10 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
@@ -69,7 +70,7 @@ function Pop({ run }: { run: Run }) {
             </Card>
           ))}
           <Card className="md:col-span-2" title={tr("pop.vsTargets")}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm"><tbody>
               {run.population_check.map((c) => (
                 <tr key={c.metric} className="border-b border-line last:border-0"><td className="py-1" dir="auto">{c.metric}</td><td className="text-end tabular-nums">{c.sample}</td><td className="text-end tabular-nums text-muted">{tr("pop.target", { t: c.target })}</td><td className="ps-3 text-xs text-muted">{c.source}</td></tr>
@@ -80,8 +81,8 @@ function Pop({ run }: { run: Run }) {
         </div>
         <div className="space-y-4 lg:col-span-5">
           <Card title={tr("pop.agents")}>
-            <div className="max-h-72 overflow-y-auto">
-              <div className="overflow-x-auto">
+            <div className="max-h-72 overflow-y-auto" tabIndex={0} role="region" aria-label={tr("pop.agentsList")}>
+              <div className="overflow-x-auto" tabIndex={0}>
               <table className="w-full text-sm"><tbody>
                 {people.map((p) => (
                   <tr key={p.id} onClick={() => setSel(p)} className={`cursor-pointer border-b border-line hover:bg-bg ${sel?.id === p.id ? "bg-bg" : ""}`}>

@@ -25,7 +25,7 @@ export default function TrustPage() {
       <PageHeader title="Trust & Validation Center" sub={tr("trust.sub")} right={<SimLabel />} />
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8" title={tr("trust.registry")}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm">
             <thead><tr className="text-xs text-muted"><th className="text-start">{tr("trust.fact")}</th><th className="text-start">{tr("trust.value")}</th><th className="text-start">{tr("trust.status")}</th><th className="text-start">{tr("trust.source")}</th></tr></thead>
             <tbody>{run.run_data.map((r, i) => (
@@ -64,7 +64,7 @@ export default function TrustPage() {
         </div>
 
         <Card className="lg:col-span-6" title={tr("trust.popVsTargets")}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm">
             <thead><tr className="text-xs text-muted"><th className="text-start">{tr("trust.metric")}</th><th className="text-end">{tr("trust.sample")}</th><th className="text-end">{tr("trust.target")}</th><th className="text-end">{tr("trust.gap")}</th><th className="text-start ps-3">{tr("trust.source")}</th></tr></thead>
             <tbody>{run.population_check.map((c) => {
@@ -109,7 +109,7 @@ export default function TrustPage() {
         </Card>
         {tc.data && (
           <Card className="lg:col-span-12" title={tr("trust.benchQs")} sub={tr("trust.benchQsSub")}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-muted"><th className="text-start">{tr("trust.q")}</th><th className="text-start">{tr("trust.answer")}</th><th className="text-end">{tr("trust.observed")}</th><th className="text-end">{tr("trust.simulated")}</th><th className="text-end">{tr("trust.error")}</th><th className="text-end">{tr("trust.inside")}</th></tr></thead>
               <tbody>{tc.data.benchmark_results.questions.filter((x) => x.scored).map((x) => (
