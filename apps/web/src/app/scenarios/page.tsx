@@ -20,7 +20,7 @@ export default function ScenarioLab() {
   const tr = useT();
   const { lang } = useLang();
   const [saved, setSaved] = useState<Saved[]>([]);
-  useEffect(() => { setSaved(JSON.parse(localStorage.getItem("ses-scenario-versions") ?? "[]")); }, []);
+  useEffect(() => { setSaved(JSON.parse(localStorage.getItem("ses-scenario-versions") ?? "[]")); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- storage is read after mount on purpose: reading it during render would not match the static HTML (hydration)
   if (!q.data) return <Loading q={q} />;
   const run = q.data;
   const best = bestVariant(run);

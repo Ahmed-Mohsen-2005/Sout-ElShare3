@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CloudOff, Loader2, RotateCw } from "lucide-react";
 import { api, useApiStatus } from "@/lib/api";
@@ -11,7 +11,6 @@ export function useWakingSeconds(): number | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (status !== "waking") return;
-    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [status]);
@@ -29,24 +28,28 @@ export function WarmupBanner() {
   const { lang } = useLang();
   const tr = useT();
   const qc = useQueryClient();
-  const sawWaking = useRef(false);
-  const prev = useRef(status);
+  // State follows status changes while rendering (React's "adjust state when a value changes" pattern), so no effect
+  // has to set state: whether this page saw the backend waking, the previous status, and the 3-second "ready" note.
+  const [sawWaking, setSawWaking] = useState(false);
+  if (status === "waking" && !sawWaking) setSawWaking(true);
+  const [prev, setPrev] = useState(status);
   const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (status === "waking") sawWaking.current = true;
-    const was = prev.current;
-    prev.current = status;
-    if (status === "online" && (was === "waking" || was === "offline" || (was === "connecting" && sawWaking.current))) {
-      // Anything fetched before (or the cached fallback) is replaced with live data.
-      void qc.invalidateQueries();
-      if (sawWaking.current) {
-        setReady(true);
-        const id = setTimeout(() => setReady(false), 3000);
-        return () => clearTimeout(id);
-      }
+  const [refresh, setRefresh] = useState(0);
+  if (status !== prev) {
+    setPrev(status);
+    const saw = sawWaking || status === "waking";
+    if (status === "online" && (prev === "waking" || prev === "offline" || (prev === "connecting" && saw))) {
+      setRefresh((n) => n + 1);
+      if (saw) setReady(true);
     }
-  }, [status, qc]);
+  }
+  // Anything fetched before (or the cached fallback) is replaced with live data.
+  useEffect(() => { if (refresh) void qc.invalidateQueries(); }, [refresh, qc]);
+  useEffect(() => {
+    if (!ready) return;
+    const id = setTimeout(() => setReady(false), 3000);
+    return () => clearTimeout(id);
+  }, [ready]);
 
   const box = "flex items-start gap-2.5 border-b px-6 py-2.5 text-[13px] leading-snug";
   if (status === "waking") {
@@ -65,7 +68,7 @@ export function WarmupBanner() {
       </div>
     );
   }
-  if (status === "offline" && sawWaking.current) {
+  if (status === "offline" && sawWaking) {
     return (
       <div role="status" aria-live="polite" className={`${box} border-[#fde2bf] bg-[#fff4e5] text-accent`}>
         <CloudOff size={15} aria-hidden className="mt-0.5 shrink-0" />

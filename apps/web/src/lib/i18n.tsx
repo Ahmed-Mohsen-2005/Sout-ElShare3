@@ -28,7 +28,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Read the saved choice before anything writes it back (writing "en" first lost the Arabic setting on reload).
     const saved = localStorage.getItem("ses-lang");
-    if (saved === "ar" || saved === "en") setLang(saved);
+    if (saved === "ar" || saved === "en") setLang(saved); // eslint-disable-line react-hooks/set-state-in-effect -- the saved language is read after mount on purpose: reading it during render would not match the static HTML (hydration)
     setReady(true);
   }, []);
   useEffect(() => {

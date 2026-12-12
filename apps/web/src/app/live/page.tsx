@@ -47,10 +47,10 @@ export default function LiveRun() {
   const [scenarios, setScenarios] = useState<V1.Scenario[]>([]);
   const [engine, setEngine] = useState<"rules" | "auto">("rules");
   const [reviewed, setReviewed] = useState(false);  // flagged briefs (M1-17) need a person's acknowledged review
-  useEffect(() => { const p = readPrefs(); setEngine(p.engine); setSpeed(p.replaySpeed); }, []);
   const [events, setEvents] = useState<V1.RunEvent[]>([]); // everything received
   const [shown, setShown] = useState(0); // how many are revealed (paced for people watching)
   const [speed, setSpeed] = useState(80);
+  useEffect(() => { const p = readPrefs(); setEngine(p.engine); setSpeed(p.replaySpeed); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- storage is read after mount on purpose: reading it during render would not match the static HTML (hydration)
   const [tab, setTab] = useState(0);
   const es = useRef<EventSource | null>(null);
 

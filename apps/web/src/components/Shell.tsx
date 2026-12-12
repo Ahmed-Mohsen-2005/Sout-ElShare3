@@ -148,7 +148,6 @@ function NavGroups({ className, onNavigate, label = "Main" }: { className?: stri
 }
 
 function ScreeningNote() {
-  const { lang } = useLang();
   const tr = useT();
   return (
     <div className="m-3 rounded-lg border border-line bg-panel p-3 text-[12px] leading-snug text-muted">
@@ -165,7 +164,7 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { lang, setLang } = useLang();
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
-  close.current = onClose;
+  useEffect(() => { close.current = onClose; }, [onClose]);
   const first = useRef(path);
   useEffect(() => {
     if (first.current === path) return;

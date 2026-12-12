@@ -20,7 +20,6 @@ export default function Overview() {
   const { setRunId } = useRunId();
   const { lang } = useLang();
   const tr = useT();
-  const t = (_l: unknown, en: string, ar: string) => (lang === "ar" ? ar : en);  // card titles below already carry both languages
   const drafts = (studies.data ?? []).filter((st) => st.status === "draft" || st.status === "designed");
   if (!q.data) return <Loading q={q} />;
   const run = q.data;
@@ -145,7 +144,7 @@ export default function Overview() {
         </Card>
 
         <Card title={tr("overview.recentRuns")} className="lg:col-span-3" flush
-          right={<a href="/live/" className="text-[13px] font-medium text-brand hover:underline">{tr("overview.newLiveRun")}</a>}>
+          right={<Link href="/live/" className="text-[13px] font-medium text-brand hover:underline">{tr("overview.newLiveRun")}</Link>}>
           {runs.data?.length ? (
             <ul className="divide-y divide-line text-[13.5px]">
               {runs.data.slice(0, 6).map((r) => (

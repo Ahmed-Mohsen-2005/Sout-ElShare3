@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Run } from "@ses/api-client";
 import { Badge, Card, Loading, PageHeader, Prov, SimLabel, Stat } from "@/components/ui";
-import { PriceResponse, SCEN_COLORS } from "@/components/charts";
+import { PriceResponse } from "@/components/charts";
 import { useRun } from "@/lib/run";
 import { useLang, useT } from "@/lib/i18n";
 import { fmtEGP, fmtNum } from "@/lib/format";

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FlaskConical, Play, Scale } from "lucide-react";
@@ -41,9 +42,9 @@ export default function CouncilPage() {
       right={<SimLabel />} />
   );
   if (api.isOffline) return <>{header}<Empty>{tr("council.offline")}</Empty></>;
-  if (runId === null) return <>{header}<Empty>{tr("council.noV1Demo")} <a className="text-brand underline" href="/live/">{tr("council.liveRun")}</a></Empty></>;
+  if (runId === null) return <>{header}<Empty>{tr("council.noV1Demo")} <Link className="text-brand underline" href="/live/">{tr("council.liveRun")}</Link></Empty></>;
   if (v1.isLoading) return <>{header}<p className="text-sm text-muted">{tr("trust.loading")}</p></>;
-  if (!rid) return <>{header}<Empty>{tr("council.legacy")} <a className="text-brand underline" href="/live/">{tr("council.liveRun")}</a></Empty></>;
+  if (!rid) return <>{header}<Empty>{tr("council.legacy")} <Link className="text-brand underline" href="/live/">{tr("council.liveRun")}</Link></Empty></>;
 
   const c = council.data;
   const n = next.data;

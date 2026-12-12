@@ -63,7 +63,10 @@ export default function Creative() {
       return Math.min(5000, 1000 * 1.5 ** q.state.dataUpdateCount);  // 1 s, backing off to 5 s
     },
   });
-  useEffect(() => () => { items.forEach((x) => x.preview && URL.revokeObjectURL(x.preview)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Free the image previews on leaving the page: the ref holds the latest drafts (the old cleanup only saw the first ones).
+  const latest = useRef(items);
+  useEffect(() => { latest.current = items; }, [items]);
+  useEffect(() => () => { latest.current.forEach((x) => x.preview && URL.revokeObjectURL(x.preview)); }, []);
 
   if (!meta.data) return <Loading q={meta} />;
   const m = meta.data;

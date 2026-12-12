@@ -38,6 +38,9 @@ function Room({ run }: { run: Run }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(12); // events per second
   const [sel, setSel] = useState<string | null>(null);
+  // A new scenario restarts the replay (adjusting state while rendering, instead of an effect that renders twice).
+  const [shownVi, setShownVi] = useState(vi);
+  if (shownVi !== vi) { setShownVi(vi); setPos(0); setPlaying(false); }
   const v = run.variants[vi];
   const people = useMemo(() => personaMap(run), [run]);
   const ids = useMemo(() => run.personas.map((p) => p.id), [run]);
@@ -54,7 +57,6 @@ function Room({ run }: { run: Run }) {
   const cur = events[Math.max(0, pos - 1)];
   const round = pos === 0 ? 0 : cur.round;
 
-  useEffect(() => { setPos(0); setPlaying(false); }, [vi]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => {
     if (!playing) return;

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Trash2, Play } from "lucide-react";
 import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
@@ -39,7 +39,9 @@ export default function Studio() {
   const [editedSinceProposal, setEditedSinceProposal] = useState(false);
   const set = <K extends keyof StudyInput>(k: K, v: StudyInput[K]) => { setF((x) => ({ ...x, [k]: v })); setApproved(false); setEditedSinceProposal(true); };
   const setSc = (i: number, patch: Partial<ScenarioInput>) => set("scenarios", f.scenarios.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  useEffect(() => { if (meta.data && !meta.data.llm_available && f.engine === "llm") set("engine", "rules"); }, [meta.data]); // eslint-disable-line
+  // Without an LLM on the server, an "llm" choice falls back to rules. Adjusted while rendering (no effect, no stale
+  // form); other fields and the approval stay as they are.
+  if (meta.data && !meta.data.llm_available && f.engine === "llm") setF((x) => ({ ...x, engine: "rules" }));
 
   const { lang } = useLang();
   const tr = useT();
