@@ -6,8 +6,9 @@ import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
 import { Badge, Btn, Card, PageHeader, Prov } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
 import { WAITING_TIP } from "@/components/WarmupBanner";
-import { t, useLang } from "@/lib/i18n";
+import { t, useLang, useT } from "@/lib/i18n";
 import { selectFinishedRun, useMeta, useRunId } from "@/lib/run";
+import { fmtNum } from "@/lib/format";
 
 const DEFAULT: StudyInput = {
   product: "تطبيق توصيل بقالة (Grocery delivery app)", business_question: "Which delivery fee should we launch with?",
@@ -42,6 +43,7 @@ export default function Studio() {
   useEffect(() => { if (meta.data && !meta.data.llm_available && f.engine === "llm") set("engine", "rules"); }, [meta.data]); // eslint-disable-line
 
   const { lang } = useLang();
+  const tr = useT();
   const apiStatus = useApiStatus();
   const offline = apiStatus === "offline";
   const waking = apiStatus === "waking";
@@ -51,18 +53,18 @@ export default function Studio() {
   const calls = llm ? f.n * f.scenarios.length * (f.rounds + 1) * repeats : 0;
   const flagged = !!v1brief?.guardrail?.requires_human_review;
   const missing = [
-    ...(v1brief?.missing_information ?? []).map((m) => `Missing (blocks approval): ${m}`),
-    ...(v1brief?.contradictions ?? []).map((c) => `Contradiction: ${c}`),
-    ...(v1brief?.guardrail?.findings ?? []).map((g) => `Flagged for human review: ${g.reason}`),
-    !f.business_question && "Business question is empty: say what decision this study informs.",
-    f.reference_price == null && "No reference price: what do people pay today for the closest alternative?",
-    !meta.data?.message_scoring && f.scenarios.some((s) => s.message) && "Ad message text is stored with the scenario but does not change the simulated numbers on this server yet.",
-    f.n < 100 && `Sample of ${f.n} agents: intervals will be wide; use 100+ for segment reads.`,
-    f.scenarios.length < 2 && "Add at least one alternative to compare against the baseline.",
+    ...(v1brief?.missing_information ?? []).map((m) => tr("studio.miss.blocking", { m })),
+    ...(v1brief?.contradictions ?? []).map((c) => tr("studio.miss.contradiction", { c })),
+    ...(v1brief?.guardrail?.findings ?? []).map((g) => tr("studio.miss.flagged", { r: g.reason })),
+    !f.business_question && tr("studio.miss.question"),
+    f.reference_price == null && tr("studio.miss.refPrice"),
+    !meta.data?.message_scoring && f.scenarios.some((s) => s.message) && tr("studio.miss.message"),
+    f.n < 100 && tr("studio.miss.small", { n: f.n }),
+    f.scenarios.length < 2 && tr("studio.miss.alternative"),
   ].filter(Boolean) as string[];
 
   const parse = async () => {
-    setBusy("Brief agent is reading your idea…"); setMsg("");
+    setBusy(tr("studio.busyBrief")); setMsg("");
     try {
       // Brief agent v2 (API v1): responsible-use screen first, then extraction with gaps and contradictions.
       const { brief: b } = await api.v1.brief(brief);
@@ -75,7 +77,7 @@ export default function Studio() {
           ? prices.map((p, i) => ({ name: `${i ? "Alternative" : "Baseline"}: ${p} EGP`, price: p, discount_pct: 0, channel: null, message: "" }))
           : x.scenarios,
       }));
-      setMsg(b.parsed_by === "llm" ? "Extracted by the brief agent. Check every field." : "Extracted with simple rules. Check every field.");
+      setMsg(b.parsed_by === "llm" ? tr("studio.extractedLlm") : tr("studio.extractedRules"));
       await draftAndPropose(b);
     } catch (e) { setV1brief(null); setMsg(String(e)); }
     setBusy(""); setApproved(false);
@@ -92,12 +94,12 @@ export default function Studio() {
       const st = await api.v1.createStudy({ title: b.product_service || "Untitled study", business_problem: b.business_problem || question,
         objective: question || "Compare the alternatives", brief: b });
       setDraftId(st.id);
-      setBusy("Study designer is proposing hypotheses…");
+      setBusy(tr("studio.busyDesigner"));
       setProposal(await api.v1.proposeDesign(st.id, f.engine));
     } catch (e) { setProposalError(e instanceof Error ? e.message : String(e)); }
   };
   const run = async () => {
-    setBusy(`Sampling ${f.n} synthetic households and running ${f.scenarios.length} scenarios × ${f.rounds} word-of-mouth rounds…`); setMsg("");
+    setBusy(tr("studio.busyRun", { n: f.n, k: f.scenarios.length, r: f.rounds })); setMsg("");
     try {
       // A v1 study, step by step: study + brief, audience, scenarios, the designer's plan with this sample size,
       // a person's approval, then the run (so the council, next test and exports can read it).
@@ -131,72 +133,72 @@ export default function Studio() {
 
   return (
     <>
-      <PageHeader title="Research Studio" sub="Describe the offer in Arabic, English or Franco. The brief agent fills the study; you check, edit, approve and run." />
-      {offline && <div className="mb-4 border-s-2 border-accent bg-panel p-3 text-sm">The API is offline, so parsing and running are disabled. Start it with <code>uvicorn services.api.app.main:app --port 8000</code>. The other screens show the cached demo run.</div>}
+      <PageHeader title="Research Studio" sub={tr("studio.sub")} />
+      {offline && <div className="mb-4 border-s-2 border-accent bg-panel p-3 text-sm">{tr("studio.offline")} <code dir="ltr">uvicorn services.api.app.main:app --port 8000</code></div>}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          <Card title="1. Brief">
+          <Card title={tr("studio.c1")}>
             <textarea dir="auto" className={`${inp} ar h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} />
             <div className="mt-2 flex items-center gap-3">
-              <Btn onClick={parse} disabled={!!busy || offline || waking} title={waitTip}><Sparkles size={14} />Extract study</Btn>
+              <Btn onClick={parse} disabled={!!busy || offline || waking} title={waitTip}><Sparkles size={14} />{tr("studio.extract")}</Btn>
               {msg && <span className="text-xs text-muted">{msg}</span>}
             </div>
           </Card>
-          <Card title="2. Study fields (editable)">
+          <Card title={tr("studio.c2")}>
             <div className="grid gap-4 md:grid-cols-3">
-              <Field label="Product / service"><input className={inp} dir="auto" value={f.product} onChange={(e) => set("product", e.target.value)} /></Field>
-              <div className="md:col-span-2"><Field label="Business question"><input className={inp} value={f.business_question} onChange={(e) => set("business_question", e.target.value)} /></Field></div>
-              <Field label="Spending category">
+              <Field label={tr("studio.f.product")}><input className={inp} dir="auto" value={f.product} onChange={(e) => set("product", e.target.value)} /></Field>
+              <div className="md:col-span-2"><Field label={tr("studio.f.question")}><input className={inp} dir="auto" value={f.business_question} onChange={(e) => set("business_question", e.target.value)} /></Field></div>
+              <Field label={tr("studio.f.category")}>
                 <select className={inp} value={f.category} onChange={(e) => set("category", e.target.value)}>
                   {meta.data?.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select></Field>
-              <Field label="Unit">
+              <Field label={tr("studio.f.unit")}>
                 <select className={inp} value={f.unit} onChange={(e) => set("unit", e.target.value as StudyInput["unit"])}>
                   {meta.data?.units.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select></Field>
-              <Field label="Purchases per month" status="assumption"><input type="number" className={inp} value={f.purchases_per_month} onChange={(e) => set("purchases_per_month", Number(e.target.value))} /></Field>
-              <Field label="Channel">
+              <Field label={tr("studio.f.ppm")} status="assumption"><input type="number" className={inp} value={f.purchases_per_month} onChange={(e) => set("purchases_per_month", Number(e.target.value))} /></Field>
+              <Field label={tr("studio.f.channel")}>
                 <select className={inp} value={f.channel} onChange={(e) => set("channel", e.target.value as StudyInput["channel"])}>
                   {meta.data?.channels.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select></Field>
-              <Field label="Reference price today (EGP)"><input type="number" className={inp} value={f.reference_price ?? ""} placeholder="not stated" onChange={(e) => set("reference_price", e.target.value === "" ? null : Number(e.target.value))} /></Field>
-              <Field label="Intent → purchase rate" status="assumption"><input type="number" step={0.05} className={inp} value={f.conversion_rate} onChange={(e) => set("conversion_rate", Number(e.target.value))} /></Field>
+              <Field label={tr("studio.f.refPrice")}><input type="number" className={inp} value={f.reference_price ?? ""} placeholder={tr("scen.notStated")} onChange={(e) => set("reference_price", e.target.value === "" ? null : Number(e.target.value))} /></Field>
+              <Field label={tr("bi.purchaseRate")} status="assumption"><input type="number" step={0.05} className={inp} value={f.conversion_rate} onChange={(e) => set("conversion_rate", Number(e.target.value))} /></Field>
             </div>
           </Card>
-          <Card title="3. Audience and sample plan">
+          <Card title={tr("studio.c3")}>
             <div className="grid gap-4 md:grid-cols-4">
-              <Field label="Governorate">
+              <Field label={tr("studio.f.governorate")}>
                 <select className={inp} value={f.governorate} onChange={(e) => set("governorate", e.target.value)}>
                   {meta.data?.governorates.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}
                 </select></Field>
-              <Field label="Area">
+              <Field label={tr("studio.f.area")}>
                 <select className={inp} value={f.area} onChange={(e) => set("area", e.target.value as StudyInput["area"])}>
-                  <option value="mix">Urban + rural (census mix)</option><option value="urban">Urban only</option><option value="rural">Rural only</option>
+                  <option value="mix">{tr("studio.area.mix")}</option><option value="urban">{tr("studio.area.urban")}</option><option value="rural">{tr("studio.area.rural")}</option>
                 </select></Field>
-              <Field label={`Agents (max ${meta.data?.max_agents ?? 1000})`}><input type="number" className={inp} value={f.n} onChange={(e) => set("n", Number(e.target.value))} /></Field>
-              <Field label="Word-of-mouth rounds"><input type="number" min={0} max={5} className={inp} value={f.rounds} onChange={(e) => set("rounds", Number(e.target.value))} /></Field>
-              <Field label="Engine">
+              <Field label={tr("studio.f.agents", { max: meta.data?.max_agents ?? 1000 })}><input type="number" className={inp} value={f.n} onChange={(e) => set("n", Number(e.target.value))} /></Field>
+              <Field label={tr("scen.rounds")}><input type="number" min={0} max={5} className={inp} value={f.rounds} onChange={(e) => set("rounds", Number(e.target.value))} /></Field>
+              <Field label={tr("live.engine")}>
                 <select className={inp} value={f.engine} onChange={(e) => set("engine", e.target.value as StudyInput["engine"])}>
-                  <option value="auto">auto</option><option value="rules">rules (free)</option>
-                  <option value="llm" disabled={!meta.data?.llm_available}>LLM agents{meta.data?.llm_available ? "" : " (no key set)"}</option>
+                  <option value="auto">{tr("studio.eng.auto")}</option><option value="rules">{tr("studio.eng.rules")}</option>
+                  <option value="llm" disabled={!meta.data?.llm_available}>{meta.data?.llm_available ? tr("studio.eng.llm") : tr("studio.eng.llmNoKey")}</option>
                 </select></Field>
-              <Field label="Seed"><input type="number" className={inp} value={f.seed} onChange={(e) => set("seed", Number(e.target.value))} /></Field>
+              <Field label={tr("studio.f.seed")}><input type="number" className={inp} value={f.seed} onChange={(e) => set("seed", Number(e.target.value))} /></Field>
             </div>
-            <p className="mt-2 text-[11px] text-muted">Households are sampled from HIECS 2021/22 strata and Census 2017 shares for the chosen place. Governorate results inherit regional survey precision.</p>
+            <p className="mt-2 text-[11px] text-muted">{tr("studio.sampling")}</p>
           </Card>
-          <Card title="4. Scenario matrix" right={<Btn variant="ghost" disabled={f.scenarios.length >= 6} onClick={() => set("scenarios", [...f.scenarios, { name: `Alternative ${f.scenarios.length}`, price: f.scenarios[0]?.price ?? 10, discount_pct: 0, channel: null, message: "" }])}><Plus size={14} />Add</Btn>}>
+          <Card title={tr("studio.c4")} right={<Btn variant="ghost" disabled={f.scenarios.length >= 6} onClick={() => set("scenarios", [...f.scenarios, { name: `Alternative ${f.scenarios.length}`, price: f.scenarios[0]?.price ?? 10, discount_pct: 0, channel: null, message: "" }])}><Plus size={14} />{tr("studio.add")}</Btn>}>
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-xs text-muted"><th className="text-start">Name</th><th className="text-start">Price</th><th className="text-start">Discount %</th><th className="text-start">Channel</th><th className="text-start">Ad message</th><th /></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="text-start">{tr("studio.th.name")}</th><th className="text-start">{tr("studio.th.price")}</th><th className="text-start">{tr("studio.th.discount")}</th><th className="text-start">{tr("studio.f.channel")}</th><th className="text-start">{tr("scen.adMessage")}</th><th /></tr></thead>
               <tbody>{f.scenarios.map((s, i) => (
                 <tr key={i} className="border-t border-line">
-                  <td className="py-1.5 pe-2"><input className={inp} value={s.name} onChange={(e) => setSc(i, { name: e.target.value })} />{i === 0 && <span className="text-[10px] text-muted">baseline</span>}</td>
+                  <td className="py-1.5 pe-2"><input dir="auto" className={inp} value={s.name} onChange={(e) => setSc(i, { name: e.target.value })} />{i === 0 && <span className="text-[10px] text-muted">{tr("common.baseline")}</span>}</td>
                   <td className="pe-2"><input type="number" className={`${inp} w-20`} value={s.price} onChange={(e) => setSc(i, { price: Number(e.target.value) })} /></td>
                   <td className="pe-2"><input type="number" className={`${inp} w-16`} value={s.discount_pct ?? 0} onChange={(e) => setSc(i, { discount_pct: Number(e.target.value) })} /></td>
                   <td className="pe-2"><select className={inp} value={s.channel ?? ""} onChange={(e) => setSc(i, { channel: (e.target.value || null) as ScenarioInput["channel"] })}>
-                    <option value="">same as study</option>{meta.data?.channels.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></td>
+                    <option value="">{tr("studio.sameAsStudy")}</option>{meta.data?.channels.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></td>
                   <td className="pe-2"><input dir="auto" className={inp} value={s.message ?? ""} onChange={(e) => setSc(i, { message: e.target.value })} /></td>
-                  <td>{i > 0 && <button onClick={() => set("scenarios", f.scenarios.filter((_, j) => j !== i))}><Trash2 size={14} className="text-muted" /></button>}</td>
+                  <td>{i > 0 && <button aria-label={tr("studio.remove")} onClick={() => set("scenarios", f.scenarios.filter((_, j) => j !== i))}><Trash2 size={14} className="text-muted" /></button>}</td>
                 </tr>))}
               </tbody>
             </table>
@@ -204,45 +206,45 @@ export default function Studio() {
           </Card>
         </div>
         <div className="space-y-6 lg:col-span-4">
-          <Card title="Hypotheses">
-            {offline ? <p className="text-sm text-muted">Hypotheses are proposed by the study designer and need the API.</p>
+          <Card title={tr("live.hypotheses")}>
+            {offline ? <p className="text-sm text-muted">{tr("studio.hypOffline")}</p>
               : proposal ? (
                 <div className="space-y-3 text-sm">
                   {proposal.design.research_questions.length > 0 && (
                     <div>
-                      <div className="mb-1 text-[12px] font-medium text-muted">Research questions</div>
-                      <ul className="space-y-1.5">{proposal.design.research_questions.map((q) => <li key={q} className="flex items-start gap-2"><Badge tone="gray">proposed</Badge><span dir="auto">{q}</span></li>)}</ul>
+                      <div className="mb-1 text-[12px] font-medium text-muted">{tr("live.questions")}</div>
+                      <ul className="space-y-1.5">{proposal.design.research_questions.map((q) => <li key={q} className="flex items-start gap-2"><Badge tone="gray">{tr("live.proposed")}</Badge><span dir="auto">{q}</span></li>)}</ul>
                     </div>)}
                   <div>
-                    <div className="mb-1 text-[12px] font-medium text-muted">Hypotheses</div>
+                    <div className="mb-1 text-[12px] font-medium text-muted">{tr("live.hypotheses")}</div>
                     {proposal.design.hypotheses.length
-                      ? <ul className="space-y-1.5">{proposal.design.hypotheses.map((h) => <li key={h.text} className="flex items-start gap-2"><Badge tone="gray">proposed</Badge><span dir="auto">{h.text}</span></li>)}</ul>
-                      : <p className="text-muted">The designer proposed no hypotheses for this brief.</p>}
+                      ? <ul className="space-y-1.5">{proposal.design.hypotheses.map((h) => <li key={h.text} className="flex items-start gap-2"><Badge tone="gray">{tr("live.proposed")}</Badge><span dir="auto">{h.text}</span></li>)}</ul>
+                      : <p className="text-muted">{tr("studio.noHyp")}</p>}
                   </div>
-                  {(proposal.warnings ?? []).length > 0 && <ul className="list-disc ps-5 text-[12px] text-accent">{proposal.warnings!.map((w) => <li key={w}>{w}</li>)}</ul>}
-                  <p className="text-[11px] text-muted">Proposals, not findings: the run tests them.{editedSinceProposal && " Proposed from the extracted brief; re-extract to refresh."}</p>
+                  {(proposal.warnings ?? []).length > 0 && <ul className="list-disc ps-5 text-[12px] text-accent">{proposal.warnings!.map((w) => <li key={w} dir="auto">{w}</li>)}</ul>}
+                  <p className="text-[11px] text-muted">{tr("studio.proposalsNote")}{editedSinceProposal && ` ${tr("studio.reExtract")}`}</p>
                 </div>)
-              : proposalError ? <p className="text-sm text-no">The study designer could not propose a plan: {proposalError}. You can still run the study.</p>
-              : <p className="text-sm text-muted">Extract the study to see the designer&apos;s proposed hypotheses.</p>}
+              : proposalError ? <p className="text-sm text-no">{tr("studio.proposalError", { e: proposalError })}</p>
+              : <p className="text-sm text-muted">{tr("studio.extractFirst")}</p>}
           </Card>
           {meta.data?.message_scoring && f.scenarios.some((s) => s.message) && (
-            <p className="-mt-3 text-[12px] text-muted">Ad messages are scored by the creative rubric (an assumption) and can change stated intent. Compare wordings in Creative Studio.</p>)}
-          <Card title="Missing information">
-            {missing.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{missing.map((m) => <li key={m}>{m}</li>)}</ul> : <p className="text-sm text-yes">Nothing obvious missing.</p>}
+            <p className="-mt-3 text-[12px] text-muted">{tr("studio.msgScored")}</p>)}
+          <Card title={tr("studio.missingTitle")}>
+            {missing.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{missing.map((m) => <li key={m} dir="auto">{m}</li>)}</ul> : <p className="text-sm text-yes">{tr("studio.nothingMissing")}</p>}
           </Card>
-          <Card title="Cost and compute estimate">
+          <Card title={tr("studio.costTitle")}>
             <dl className="grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-muted">Engine</dt><dd>{llm ? `LLM (${meta.data?.model})` : "rules (free)"}</dd>
-              <dt className="text-muted">Agent reactions</dt><dd className="tabular-nums">{(f.n * f.scenarios.length * (f.rounds + 1) * repeats).toLocaleString()}</dd>
-              <dt className="text-muted">LLM calls</dt><dd className="tabular-nums">{calls.toLocaleString()}</dd>
-              <dt className="text-muted">Repeats (stability)</dt><dd>{repeats}</dd>
+              <dt className="text-muted">{tr("live.engine")}</dt><dd>{llm ? `LLM (${meta.data?.model})` : tr("studio.eng.rules")}</dd>
+              <dt className="text-muted">{tr("studio.reactions")}</dt><dd className="tabular-nums">{fmtNum(f.n * f.scenarios.length * (f.rounds + 1) * repeats, lang)}</dd>
+              <dt className="text-muted">{tr("studio.llmCalls")}</dt><dd className="tabular-nums">{fmtNum(calls, lang)}</dd>
+              <dt className="text-muted">{tr("studio.repeats")}</dt><dd>{repeats}</dd>
             </dl>
-            <p className="mt-2 text-[11px] text-muted">Call count is an upper bound from the study settings; money cost depends on the provider&apos;s price list.</p>
+            <p className="mt-2 text-[11px] text-muted">{tr("studio.costNote")}</p>
           </Card>
-          <Card title="5. Approve and run">
+          <Card title={tr("studio.c5")}>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
-              I checked the fields. Results are simulated screening evidence, not survey data.{flagged && " A person has reviewed the flagged brief."}</label>
-            <Btn className="mt-3 w-full justify-center" disabled={!approved || !!busy || offline || waking || f.scenarios.length < 1} title={waitTip} onClick={run}><Play size={14} />Run study</Btn>
+              {tr("studio.checked")}{flagged && ` ${tr("studio.flaggedReviewed")}`}</label>
+            <Btn className="mt-3 w-full justify-center" disabled={!approved || !!busy || offline || waking || f.scenarios.length < 1} title={waitTip} onClick={run}><Play size={14} />{tr("studio.runStudy")}</Btn>
             {busy && <p className="mt-2 text-xs text-brand">{busy}</p>}
           </Card>
         </div>

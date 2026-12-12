@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "copy:check": "node scripts/check-copy.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "i18n:check": "node scripts/find-untranslated.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
@@ -27,6 +28,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "jsdom": "^31.2.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^3.2.7"

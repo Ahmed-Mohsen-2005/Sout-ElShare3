@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import * as Icons from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NAV, t, useLang } from "@/lib/i18n";
+import { NAV, t, useLang, useT } from "@/lib/i18n";
 import { runLabel, useMeta, useRun, useRunId, useRuns } from "@/lib/run";
 import { useApiStatus } from "@/lib/api";
 import { useWakingSeconds, WarmupBanner } from "@/components/WarmupBanner";
@@ -19,6 +19,7 @@ const GROUPS: { en: string; ar: string; hrefs: string[] }[] = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { lang, setLang } = useLang();
+  const tr = useT();
   const run = useRun();
   const runs = useRuns();
   useMeta();
@@ -53,8 +54,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 className="h-8 w-full min-w-0 max-w-[22rem] appearance-none truncate sm:w-auto rounded-md border border-line bg-panel ps-8 pe-8 text-[13px] font-medium shadow-card hover:border-line-strong"
                 value={runId ?? "demo"}
                 onChange={(e) => setRunId(e.target.value === "demo" ? null : e.target.value)}>
-                <option value="demo">Demo run · Dakahlia grocery delivery</option>
-                {runId !== null && !runs.data?.some((r) => r.id === runId) && <option value={runId}>Saved run</option>}
+                <option value="demo">{tr("shell.demoRun")}</option>
+                {runId !== null && !runs.data?.some((r) => r.id === runId) && <option value={runId}>{tr("shell.savedRun")}</option>}
                 {runs.data?.map((r) => (
                   <option key={r.id} value={r.id} disabled={r.status !== "completed"}>
                     {runLabel(r, lang)}{r.status !== "completed" ? ` (${r.status})` : ""}
@@ -65,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
             {run.data && (
               <div className="hidden items-center gap-1.5 text-[12px] text-muted lg:flex">
-                {[["engine", run.data.engine], ["n", String(run.data.study.n)], ["scenarios", String(run.data.variants.length)], ["seed", String(run.data.study.seed)]].map(([k, v]) => (
+                {[[tr("shell.engine"), run.data.engine], ["n", String(run.data.study.n)], [tr("shell.scenarios"), String(run.data.variants.length)], [tr("shell.seed"), String(run.data.study.seed)]].map(([k, v]) => (
                   <span key={k} className="rounded-md bg-subtle px-1.5 py-0.5"><span className="text-faint">{k}</span> <span className="mono text-ink">{v}</span></span>
                 ))}
               </div>
