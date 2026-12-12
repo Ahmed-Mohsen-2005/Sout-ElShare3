@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Trash2, Play } from "lucide-react";
 import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
-import { Btn, Card, PageHeader, Prov } from "@/components/ui";
+import { Badge, Btn, Card, PageHeader, Prov } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
 import { WAITING_TIP } from "@/components/WarmupBanner";
 import { t, useLang } from "@/lib/i18n";
@@ -32,7 +32,12 @@ export default function Studio() {
   const [msg, setMsg] = useState("");
   const [approved, setApproved] = useState(false);
   const [v1brief, setV1brief] = useState<V1.StudyBrief | null>(null);  // brief agent v2: gaps, contradictions, guardrails
-  const set = <K extends keyof StudyInput>(k: K, v: StudyInput[K]) => { setF((x) => ({ ...x, [k]: v })); setApproved(false); };
+  // Draft v1 study made on extraction, so the study designer can propose hypotheses before the run; the run reuses it.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<V1.DesignProposal | null>(null);
+  const [proposalError, setProposalError] = useState("");
+  const [editedSinceProposal, setEditedSinceProposal] = useState(false);
+  const set = <K extends keyof StudyInput>(k: K, v: StudyInput[K]) => { setF((x) => ({ ...x, [k]: v })); setApproved(false); setEditedSinceProposal(true); };
   const setSc = (i: number, patch: Partial<ScenarioInput>) => set("scenarios", f.scenarios.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   useEffect(() => { if (meta.data && !meta.data.llm_available && f.engine === "llm") set("engine", "rules"); }, [meta.data]); // eslint-disable-line
 
@@ -51,7 +56,7 @@ export default function Studio() {
     ...(v1brief?.guardrail?.findings ?? []).map((g) => `Flagged for human review: ${g.reason}`),
     !f.business_question && "Business question is empty: say what decision this study informs.",
     f.reference_price == null && "No reference price: what do people pay today for the closest alternative?",
-    !llm && f.scenarios.some((s) => s.message) && "Ad messages are ignored by the rules engine; use the LLM engine to test them.",
+    !meta.data?.message_scoring && f.scenarios.some((s) => s.message) && "Ad message text is stored with the scenario but does not change the simulated numbers on this server yet.",
     f.n < 100 && `Sample of ${f.n} agents: intervals will be wide; use 100+ for segment reads.`,
     f.scenarios.length < 2 && "Add at least one alternative to compare against the baseline.",
   ].filter(Boolean) as string[];
@@ -71,16 +76,35 @@ export default function Studio() {
           : x.scenarios,
       }));
       setMsg(b.parsed_by === "llm" ? "Extracted by the brief agent. Check every field." : "Extracted with simple rules. Check every field.");
+      await draftAndPropose(b);
     } catch (e) { setV1brief(null); setMsg(String(e)); }
     setBusy(""); setApproved(false);
+  };
+  // Replace any earlier draft, then ask the study designer for research questions and hypotheses (proposals only).
+  const draftAndPropose = async (b: V1.StudyBrief) => {
+    setProposal(null); setProposalError(""); setEditedSinceProposal(false);
+    if (draftId) {
+      try { await api.v1.deleteStudy(draftId); } catch (e) { if (process.env.NODE_ENV === "development") console.warn("draft delete failed", e); }
+      setDraftId(null);
+    }
+    try {
+      const question = b.primary_decision || b.business_problem || brief.slice(0, 200);
+      const st = await api.v1.createStudy({ title: b.product_service || "Untitled study", business_problem: b.business_problem || question,
+        objective: question || "Compare the alternatives", brief: b });
+      setDraftId(st.id);
+      setBusy("Study designer is proposing hypotheses…");
+      setProposal(await api.v1.proposeDesign(st.id, f.engine));
+    } catch (e) { setProposalError(e instanceof Error ? e.message : String(e)); }
   };
   const run = async () => {
     setBusy(`Sampling ${f.n} synthetic households and running ${f.scenarios.length} scenarios × ${f.rounds} word-of-mouth rounds…`); setMsg("");
     try {
       // A v1 study, step by step: study + brief, audience, scenarios, the designer's plan with this sample size,
       // a person's approval, then the run (so the council, next test and exports can read it).
-      const st = await api.v1.createStudy({ title: f.product, business_problem: f.business_question || f.product,
+      const st = draftId ? { id: draftId } : await api.v1.createStudy({ title: f.product, business_problem: f.business_question || f.product,
         objective: f.business_question || "Compare the alternatives", brief: v1brief ?? undefined });
+      // The draft is used once: a retry after a failed run starts a fresh study, so scenarios are never added twice.
+      if (draftId) setDraftId(null);
       await api.v1.setAudience(st.id, { filters: { governorate: f.governorate, area: f.area }, target_sample_size: f.n });
       for (const sc of f.scenarios) {
         await api.v1.addScenario(st.id, { name: sc.name, offer: {
@@ -181,8 +205,28 @@ export default function Studio() {
         </div>
         <div className="space-y-6 lg:col-span-4">
           <Card title="Hypotheses">
-            <p className="text-sm text-muted">The study designer agent (M1-09) will propose hypotheses here. For now the scenario matrix states them: each alternative tests whether its changed variable moves stated intent versus the baseline.</p>
+            {offline ? <p className="text-sm text-muted">Hypotheses are proposed by the study designer and need the API.</p>
+              : proposal ? (
+                <div className="space-y-3 text-sm">
+                  {proposal.design.research_questions.length > 0 && (
+                    <div>
+                      <div className="mb-1 text-[12px] font-medium text-muted">Research questions</div>
+                      <ul className="space-y-1.5">{proposal.design.research_questions.map((q) => <li key={q} className="flex items-start gap-2"><Badge tone="gray">proposed</Badge><span dir="auto">{q}</span></li>)}</ul>
+                    </div>)}
+                  <div>
+                    <div className="mb-1 text-[12px] font-medium text-muted">Hypotheses</div>
+                    {proposal.design.hypotheses.length
+                      ? <ul className="space-y-1.5">{proposal.design.hypotheses.map((h) => <li key={h.text} className="flex items-start gap-2"><Badge tone="gray">proposed</Badge><span dir="auto">{h.text}</span></li>)}</ul>
+                      : <p className="text-muted">The designer proposed no hypotheses for this brief.</p>}
+                  </div>
+                  {(proposal.warnings ?? []).length > 0 && <ul className="list-disc ps-5 text-[12px] text-accent">{proposal.warnings!.map((w) => <li key={w}>{w}</li>)}</ul>}
+                  <p className="text-[11px] text-muted">Proposals, not findings: the run tests them.{editedSinceProposal && " Proposed from the extracted brief; re-extract to refresh."}</p>
+                </div>)
+              : proposalError ? <p className="text-sm text-no">The study designer could not propose a plan: {proposalError}. You can still run the study.</p>
+              : <p className="text-sm text-muted">Extract the study to see the designer&apos;s proposed hypotheses.</p>}
           </Card>
+          {meta.data?.message_scoring && f.scenarios.some((s) => s.message) && (
+            <p className="-mt-3 text-[12px] text-muted">Ad messages are scored by the creative rubric (an assumption) and can change stated intent. Compare wordings in Creative Studio.</p>)}
           <Card title="Missing information">
             {missing.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{missing.map((m) => <li key={m}>{m}</li>)}</ul> : <p className="text-sm text-yes">Nothing obvious missing.</p>}
           </Card>
@@ -193,7 +237,7 @@ export default function Studio() {
               <dt className="text-muted">LLM calls</dt><dd className="tabular-nums">{calls.toLocaleString()}</dd>
               <dt className="text-muted">Repeats (stability)</dt><dd>{repeats}</dd>
             </dl>
-            <p className="mt-2 text-[11px] text-muted">Call count is an upper bound from the study settings; money cost depends on the provider price list (M1-10).</p>
+            <p className="mt-2 text-[11px] text-muted">Call count is an upper bound from the study settings; money cost depends on the provider&apos;s price list.</p>
           </Card>
           <Card title="5. Approve and run">
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={approved} onChange={(e) => setApproved(e.target.checked)} />

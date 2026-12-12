@@ -6,13 +6,14 @@ import type { Run } from "@ses/api-client";
 import { Badge, Btn, Card, DecisionBar, Loading, PageHeader, Prov, SimLabel } from "@/components/ui";
 import { PriceResponse, SCEN_COLORS } from "@/components/charts";
 import { ParallelEgypt } from "@/components/ParallelEgypt";
-import { useRun } from "@/lib/run";
+import { useMeta, useRun } from "@/lib/run";
 import { bestVariant } from "@/lib/derive";
 
 type Saved = { name: string; at: number; scenarios: Run["study"]["scenarios"] };
 
 export default function ScenarioLab() {
   const q = useRun();
+  const meta = useMeta();
   const [saved, setSaved] = useState<Saved[]>([]);
   useEffect(() => { setSaved(JSON.parse(localStorage.getItem("ses-scenario-versions") ?? "[]")); }, []);
   if (!q.data) return <Loading q={q} />;
@@ -86,7 +87,7 @@ export default function ScenarioLab() {
               <tr className="border-b border-line"><td className="py-1.5 text-muted">Reference price today</td><td>{run.study.reference_price ?? "not stated"}</td></tr>
               <tr className="border-b border-line"><td className="py-1.5 text-muted">Purchases per month <Prov status="assumption" /></td><td>{run.study.purchases_per_month}</td></tr>
               <tr className="border-b border-line"><td className="py-1.5 text-muted">Word-of-mouth rounds</td><td>{run.study.rounds}</td></tr>
-              <tr><td className="py-1.5 text-muted">Behavioural model</td><td>{String(run.versions.behavioral_model)} · {run.engine}{run.engine === "rules" ? " (ad message text is ignored by the rules engine)" : ""}</td></tr>
+              <tr><td className="py-1.5 text-muted">Behavioural model</td><td>{String(run.versions.behavioral_model)} · {run.engine}{meta.data?.message_scoring ? " · ad messages scored by the creative rubric (assumption)" : " · ad message text does not change the numbers in this run"}</td></tr>
             </tbody>
           </table>
           <h3 className="mt-4 mb-1 text-xs font-semibold text-muted">What the model says (computed, not LLM-written)</h3>

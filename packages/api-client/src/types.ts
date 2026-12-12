@@ -211,6 +211,8 @@ export interface Meta {
   max_agents: number;
   herding: { lambda: number; max_step: number };
   inflators: Record<string, number>;
+  /** Study runs apply the creative assessment to scenario messages (a message can change stated intent). Absent = false. */
+  message_scoring?: boolean;
 }
 
 export interface Run {
