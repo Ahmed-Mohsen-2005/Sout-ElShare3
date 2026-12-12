@@ -89,13 +89,14 @@ def test_the_counterfactual_probe_changes_only_the_group():
     assert q["hh_size"] == p["hh_size"] and q["quintile"] == p["quintile"] and q["age"] == p["age"]
 
 
-def test_the_text_check_reports_the_open_gender_finding(people):
-    """B-05 is still open in services/simulation/, so this check must still be failing."""
-    out = B.text_findings(people, briefs()[0])
-    assert out["counterfactual_swaps_by_dimension"].get("gender", 0) > 0
-    assert out["pass"] is False
-    open_ids = {f["id"] for f in B.register() if f["status"] == "open"}
-    assert "B-05" in open_ids
+def test_swapping_only_gender_no_longer_changes_any_line(people):
+    """B-05 is fixed in services/simulation/: time pressure follows employment, not gender."""
+    for brief in briefs():
+        out = B.text_findings(people, brief)
+        assert out["counterfactual_swaps_by_dimension"].get("gender", 0) == 0
+        assert out["pass"] is True
+    fixed_ids = {f["id"] for f in B.register() if f["status"] == "fixed"}
+    assert "B-05" in fixed_ids
 
 
 def test_region_and_class_are_allowed_to_change_the_line(people):
@@ -160,14 +161,14 @@ def test_every_finding_says_what_was_done_and_who_owns_it():
 def test_findings_in_another_members_folder_are_raised_not_silently_edited():
     """A finding in M3's folder stays theirs: M2 records it and may not patch it (CLAUDE.md).
 
-    B-06 has since been fixed by M3 and is kept in the register as fixed; B-05 is still open.
+    B-05 and B-06 have since been fixed by M3 and stay in the register as fixed.
     """
     sim = [f for f in B.register() if f["area"] == "simulation"]
     assert sim, "the audit found nothing in the simulation; check the probe still runs"
     for f in sim:
         assert f["owner"] == "M3"
         assert f["status"] in {"open", "fixed"}
-    assert any(f["status"] == "open" for f in sim), "B-05 is still open in M3's folder"
+    assert {f["id"] for f in sim} >= {"B-05", "B-06"}
 
 
 def test_the_audit_never_claims_to_prove_fairness():

@@ -211,3 +211,20 @@ def test_comparison_rows_validate(people):
     assert {r.metric_name for r in rows} == {"scenario_rank", "stated_intent_diff_vs_baseline_pts"}
     diff = next(r for r in rows if r.metric_name == "stated_intent_diff_vs_baseline_pts")
     assert diff.uncertainty.lower <= diff.metric_value <= diff.uncertainty.upper
+
+
+def test_every_points_difference_in_a_recommendation_is_stored_as_data():
+    """A sentence may only state a number the run also stores, or the Trust Agent cannot trace it."""
+    from services.analytics.analysis import recommend
+    briefs = [dict(make_brief(price=10), scenario_name="A"), dict(make_brief(price=5), scenario_name="B"),
+              dict(make_brief(price=8), scenario_name="C")]
+    sums = [{"measures": {"stated_intent_pct": {"value": v}}, "interested_ci": [0, 1], "segments": {"Internet": []}, "n": 30}
+            for v in (13, 37, 9)]
+    for sm in sums:
+        sm["objections"] = []
+    recs = recommend(sums, briefs)
+    assert "vs_baseline" not in sums[0]
+    for sm, sign in zip(sums[1:], ("+24", "-4")):
+        assert sm["vs_baseline"]["stated_intent_diff_pct"] == int(sign)
+        assert sm["vs_baseline"]["status"] == "derived" and sm["vs_baseline"]["baseline"] == "A"
+        assert any(f"{sign} points stated intent" in r for r in recs)

@@ -157,7 +157,12 @@ def summarize(people, variant, brief, deep=True):
 
 
 def recommend(summaries, briefs):
-    """Plain recommendations from N scenarios run on the same population."""
+    """Plain recommendations from N scenarios run on the same population.
+
+    Every number a sentence states must also be stored as structured data, so the Trust Agent can
+    trace it. The scenario-vs-baseline difference is therefore written into each non-baseline
+    summary as `vs_baseline` (the summaries are the ones the run stores) before it is worded.
+    """
     unit = UNIT_EN[briefs[0]["unit"]]
     rows = []
     for sm, b in zip(summaries, briefs):
@@ -172,6 +177,8 @@ def recommend(summaries, briefs):
                 f"{by_rev[0]['name']} at {by_rev[0]['rev']:.1f} EGP {unit}, if unit costs are equal.")
     for r in rows[1:]:
         d = r["stated"] - base["stated"]
+        r["s"]["vs_baseline"] = {"baseline": base["name"], "stated_intent_diff_pct": d, "status": "derived",
+                                 "method": "stated intent of this scenario minus the baseline's, in percentage points"}
         recs.append(f"{r['name']} vs baseline {base['name']}: {'+' if d >= 0 else ''}{d} points stated intent.")
     for name in ("Area", "Governorate"):
         segs = base["s"]["segments"].get(name, [])

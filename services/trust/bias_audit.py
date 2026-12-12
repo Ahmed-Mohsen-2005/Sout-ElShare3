@@ -327,16 +327,18 @@ def register() -> list:
                 "seeded by the agent id, so it varies within every education level. It still "
                 "shapes wording only and can never change a computed number.",
          "owner": "M2"},
-        {"id": "B-05", "area": "simulation", "severity": "high", "status": "open",
+        {"id": "B-05", "area": "simulation", "severity": "high", "status": "fixed",
          "finding": "services/simulation/consumers/templates.py:82 reaches the time-saving reason "
                     "('I work and my time is short') only through p['employed_woman'], and "
                     "services/simulation/behavior/model.py scores the time_saving motivation and "
                     "the online-channel fit on the same flag. An employed man with the same job, "
                     "hours and household gets the generic line. The generator is asserting that "
                     "time pressure is a women's reason.",
-         "fix": "Requested of M3: gate those on employment, not on employment and gender, or "
-                "label the gendered time-poverty assumption with a source. M2 may not edit "
-                "services/simulation/ (CLAUDE.md). The audit fails while it stands.",
+         "fix": "Fixed by M3: the time-saving reason, the time_saving motivation, the "
+                "convenience preference, the restaurants relevance term and the online-channel "
+                "fit now follow p['employed'] for any gender (coefficient renamed "
+                "online_employed). No published source supported a gendered version. The "
+                "counterfactual gender probe now changes no line. Re-checked after merging.",
          "owner": "M3"},
         {"id": "B-06", "area": "simulation", "severity": "medium", "status": "fixed",
          "finding": "The first version of the simulation returned the 'trust_quality' objection "

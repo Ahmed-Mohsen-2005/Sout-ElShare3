@@ -241,7 +241,7 @@ Update at the daily sync. Status: todo, doing, review, done, blocked.
 | M2-14 (CPI vintage handling: both vintages on every money figure) | M2 | done | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M2-15 (sensitivity suite, calibration procedure) | M2 | done; ranking stable, level unstable below 400 agents | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M2-16 (methodology and data-governance docs) | M2 | done | m2/M2-14-19-cpi-sensitivity-bias-governance |
-| M2-17 (bias audit, Egyptian Arabic review) | M2 | done; B-05 open and owned by M3 (see docs/methodology/bias-audit.md) | m2/M2-14-19-cpi-sensitivity-bias-governance |
+| M2-17 (bias audit, Egyptian Arabic review) | M2 | done; B-05 and B-06 fixed by M3 (see docs/methodology/bias-audit.md) | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M2-18 (human validation loop) | M2 | scaffolding done; no human study has been run, so no comparison is stored | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M2-19 (data-safety checklist) | M2 | 9 automated items pass; 5 manual items outstanding, DS-13 legal review blocks commercial use | m2/M2-14-19-cpi-sensitivity-bias-governance |
 | M1-11 / M1-12 (decision report, 15 sections, browser print to PDF; server-side PDF still open) | v1 10 Dec | doing | main |

@@ -78,8 +78,8 @@ The human checklist shipped with the result (blueprint 17.4) is:
 | B-02 | attitude model | medium | mitigated | M2 |
 | B-03 | personas | medium | fixed | M2 |
 | B-04 | personas | low | mitigated | M2 |
-| B-05 | simulation | high | **open** | M3 |
-| B-06 | simulation | medium | **open** | M3 |
+| B-05 | simulation | high | fixed | M3 |
+| B-06 | simulation | medium | fixed | M3 |
 | B-07 | benchmark | medium | accepted | M2 |
 
 ### B-01 — gender gaps nobody published (fixed)
@@ -129,25 +129,36 @@ agent id. Every education level contains both registers (in a 300-agent sample: 
 with no schooling, 34 of 56 with a degree). It still shapes wording only and can never change a
 computed number.
 
-### B-05 — time pressure modelled as a women's reason (open, owner M3)
+### B-05 — time pressure modelled as a women's reason (fixed, owner M3)
 
 `services/simulation/simulate.py:_reason` reaches the time-saving line — "I work and my time is
 short, this would save me time" — only through `p["employed_woman"]`. An employed man with the
 same job, hours and household gets a generic line instead. The counterfactual probe catches this
 directly: flipping only the agent's gender changes the line for 57 of 400 agents.
 
-**Requested of M3:** gate that branch on employment, not on employment and gender. M2 may not edit
-`services/simulation/` (CLAUDE.md), so this is raised here rather than patched, and the automated
-text check fails while it stands.
+The same flag also drove the `time_saving` motivation, the convenience preference, the
+restaurants relevance term and the online-channel fit in `services/simulation/behavior/model.py`.
 
-### B-06 — distrust modelled as a property of being over 50 (open, owner M3)
+**Fix (M3).** All five now follow `p["employed"]` for any gender; the coefficient is renamed
+`online_employed` and labelled an assumption. No published figure supported a gendered version.
+The counterfactual gender probe now changes no line (0 of 400, was 57), and the automated text
+check passes.
+
+**Effect on results, stated rather than hidden.** About half of the synthetic population is
+employed, against 9% who were employed women, so the time-poor term now reaches more agents and
+interest in online and delivery offers rises. On the reference delivery study (rules engine, 400
+agents, same seeds) the share who would buy at a 5 EGP fee went from 29% to 39%; the women/men gap
+there went from 34% vs 25% to 38% vs 40%. The best scenario and the order of the top two did not
+change; the bottom two (15% and 16%) are within noise of each other.
+
+### B-06 — distrust modelled as a property of being over 50 (fixed, owner M3)
 
 `services/simulation/simulate.py:_objection` returns `trust_quality` for every agent aged 50 or
 over and `price_too_high` for everyone else. Distrust of a new product is being modelled as a
 property of age rather than of the offer.
 
-**Requested of M3:** make the objection depend on the offer and the agent's circumstances, or
-label the age rule as an assumption with a source.
+**Fix (M3, behaviour model 2).** Objections are now scored from the offer and the agent's own
+trust, price and access scores; no age threshold decides one.
 
 ### B-07 — a real gender gap we decline to model (accepted)
 
