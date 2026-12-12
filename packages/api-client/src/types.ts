@@ -337,3 +337,29 @@ export interface CreativeJob {
 }
 
 export interface UploadInfo { id: string; media_type: string; bytes: number; sha256: string }
+
+// ---- One run identity across the app (contract of GET /api/v1/runs, owned by the backend list issue).
+
+/** A run reference: a v1 run id ("run-..."), or a legacy integer id as a digit string. null means the cached demo run. */
+export type RunRef = string;
+
+/** One row of GET /api/v1/runs (newest first). Fields an older API cannot give are null. */
+export interface RunListEntry {
+  id: RunRef;
+  legacy_run_id: number | null;
+  study_id: string | null;
+  study_title: string | null;
+  title: string;
+  product: string | null;
+  status: "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+  engine: "rules" | "llm" | null;
+  sample_size: number | null;
+  rounds: number | null;
+  seed: number | null;
+  scenario_ids: string[];
+  scenario_names: string[];
+  created_at: string;
+  completed_at: string | null;
+  error: { type: string; message: string; retryable: boolean } | null;
+  simulated: boolean;
+}

@@ -14,6 +14,8 @@ export const api = createClient({
   mode: (process.env.NEXT_PUBLIC_API_MODE as ApiMode) || "auto",
   // Creative Studio from the bundled fixture until the creative comparison API is on the server.
   creativeMock: process.env.NEXT_PUBLIC_CREATIVE_MOCK === "1",
+  // A sample run list until GET /api/v1/runs is on the server.
+  runsMock: process.env.NEXT_PUBLIC_RUNS_MOCK === "1",
 });
 
 // Start the warm-up as soon as the app loads, before the first page query: a free Render host may be asleep.

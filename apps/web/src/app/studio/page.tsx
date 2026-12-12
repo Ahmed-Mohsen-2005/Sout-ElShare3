@@ -7,7 +7,7 @@ import { Badge, Btn, Card, PageHeader, Prov } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
 import { WAITING_TIP } from "@/components/WarmupBanner";
 import { t, useLang } from "@/lib/i18n";
-import { queryClient, useMeta, useRunId } from "@/lib/run";
+import { selectFinishedRun, useMeta, useRunId } from "@/lib/run";
 
 const DEFAULT: StudyInput = {
   product: "تطبيق توصيل بقالة (Grocery delivery app)", business_question: "Which delivery fee should we launch with?",
@@ -123,9 +123,7 @@ export default function Studio() {
         run = await api.v1.run(run.id);
       }
       if (run.status !== "completed") throw new Error(`Run ${run.status}: ${run.error?.message ?? ""}`);
-      const runs = await api.runs();
-      await queryClient.invalidateQueries({ queryKey: ["runs"] });
-      if (runs.length) setRunId(Math.max(...runs.map((x) => x.id)));
+      await selectFinishedRun(run.id, setRunId);
       router.push("/simulation/");
     } catch (e) { setMsg(String(e)); }
     setBusy("");

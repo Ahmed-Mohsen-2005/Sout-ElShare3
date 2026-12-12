@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import * as Icons from "lucide-react";
 import { NAV, t, useLang } from "@/lib/i18n";
-import { useMeta, useRun, useRunId, useRuns } from "@/lib/run";
+import { runLabel, useMeta, useRun, useRunId, useRuns } from "@/lib/run";
 import { useApiStatus } from "@/lib/api";
 import { useWakingSeconds, WarmupBanner } from "@/components/WarmupBanner";
 
@@ -75,10 +75,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Icons.Database size={14} aria-hidden className="pointer-events-none absolute start-2.5 text-faint" />
               <select id="run-picker"
                 className="h-8 max-w-[22rem] appearance-none truncate rounded-md border border-line bg-panel ps-8 pe-8 text-[13px] font-medium shadow-card hover:border-line-strong"
-                value={runId === null ? "demo" : runId}
-                onChange={(e) => setRunId(e.target.value === "demo" ? null : Number(e.target.value))}>
+                value={runId ?? "demo"}
+                onChange={(e) => setRunId(e.target.value === "demo" ? null : e.target.value)}>
                 <option value="demo">Demo run · Dakahlia grocery delivery</option>
-                {runs.data?.map((r) => <option key={r.id} value={r.id}>#{r.id} {r.title}</option>)}
+                {runId !== null && !runs.data?.some((r) => r.id === runId) && <option value={runId}>Saved run</option>}
+                {runs.data?.map((r) => (
+                  <option key={r.id} value={r.id} disabled={r.status !== "completed"}>
+                    {runLabel(r, lang)}{r.status !== "completed" ? ` (${r.status})` : ""}
+                  </option>
+                ))}
               </select>
               <Icons.ChevronsUpDown size={14} aria-hidden className="pointer-events-none absolute end-2.5 text-faint" />
             </div>
