@@ -26,3 +26,14 @@ npm run e2e              # starts the API on :8010 (rules engine, temp databases
 ```
 
 `e2e/mobile.spec.ts` checks every page at 390 px and 360 px, English and Arabic, for horizontal overflow, and the mobile navigation drawer.
+
+## Adding text (English and Arabic)
+Every word a user sees goes through the message catalog, so the Arabic view never falls back to English.
+1. Add the key to `src/lib/messages/en.ts` and the same key to `src/lib/messages/ar.ts`. TypeScript fails the build if a key is missing from either file, and `tr()` only accepts keys that exist.
+2. In the component: `const tr = useT();` then `tr("bi.revenue")`, or with values `tr("live.reacted", { k: 3, n: 50 })` (the string holds `{k}/{n}`).
+3. Format numbers, prices and dates with `src/lib/format.ts` (`fmtNum`, `fmtPct`, `fmtEGP`, `fmtDate`) so Arabic shows "جنيه" and Arabic dates.
+4. Text that comes from data (scenario names, agent reasons, recommendations) is shown as is, with `dir="auto"` so mixed Arabic and English lines render the right way round.
+5. Charts keep their axes left to right (`<div dir="ltr">` around the chart); only labels and tooltips are translated.
+6. Run `npm run i18n:check`. It fails if a converted screen still has hard-coded English (`-- --all` lists what is left in the other screens). Add a screen to `CONVERTED` in `scripts/find-untranslated.mjs` once it is done.
+
+Arabic copy is Egyptian Arabic where the product speaks to people, and keeps the same provenance words everywhere (منشور، محسوب، افتراض، غير متاح).
