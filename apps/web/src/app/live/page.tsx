@@ -6,7 +6,9 @@ import type { V1 } from "@ses/api-client";
 import { Badge, Btn, Card, DEC_AR, DEC_COLOR, DEC_TEXT, PageHeader, SimLabel } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
 import { WAITING_TIP } from "@/components/WarmupBanner";
-import { t, useLang } from "@/lib/i18n";
+import { t, useLang, useT } from "@/lib/i18n";
+import { fmtEGP } from "@/lib/format";
+import type { MessageKey } from "@/lib/messages";
 import { readPrefs } from "@/lib/prefs";
 import { selectFinishedRun, useRunId } from "@/lib/run";
 import type { Decision } from "@ses/api-client";
@@ -37,6 +39,7 @@ type Reacted = { seq: number; scenario: string; round: number; persona: string; 
 
 export default function LiveRun() {
   const { lang } = useLang();
+  const tr = useT();
   const [text, setText] = useState(SAMPLE);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -144,9 +147,9 @@ export default function LiveRun() {
   return (
     <>
       <PageHeader title={t(lang, "Live Run", "تشغيل مباشر")}
-        sub="From a one-line idea to a decision report: the study designer proposes a plan, you approve it, and the simulation streams in as it runs."
+        sub={tr("live.sub")}
         right={<SimLabel />} />
-      {offline && <div className="mb-6 rounded-lg border border-[#fde2bf] bg-[#fff4e5] p-4 text-[13.5px] text-accent">The API is offline. Live runs need the backend; the rest of the app still works on the cached demo run.</div>}
+      {offline && <div className="mb-6 rounded-lg border border-[#fde2bf] bg-[#fff4e5] p-4 text-[13.5px] text-accent">{tr("live.offline")}</div>}
 
       <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)]">
         {/* Pipeline steps: the orchestrator's explicit, saved state. */}
@@ -172,12 +175,12 @@ export default function LiveRun() {
 
         <div className="min-w-0 space-y-6">
           {/* 1. Idea */}
-          <Card title={t(lang, "1 · Your idea", "١ · فكرتك")} sub="Egyptian Arabic, English or Franco. The brief agent extracts the offer and the comparison.">
+          <Card title={t(lang, "1 · Your idea", "١ · فكرتك")} sub={tr("live.ideaSub")}>
             <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)}
               className="ar h-20 w-full rounded-md border border-line bg-panel px-3 py-2 text-[14px] shadow-card outline-none hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15" />
             <div className="mt-3 flex items-center gap-3">
               <Btn onClick={startDesign} disabled={!!busy || offline || waking || text.trim().length < 3} title={waitTip}>
-                {busy === "design" ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Design the study
+                {busy === "design" ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} {tr("live.design")}
               </Btn>
               {err && <span className="text-[13px] text-no">{err}</span>}
             </div>
@@ -185,43 +188,43 @@ export default function LiveRun() {
 
           {/* 2. Plan for approval */}
           {design && (
-            <Card title={t(lang, "2 · Proposed plan", "٢ · الخطة المقترحة")} sub="Nothing runs until you approve. Hypotheses are proposals, not findings."
-              right={state?.status === "awaiting_approval" ? <Badge tone="amber">Awaiting approval</Badge> : <Badge tone="green">Approved</Badge>}>
+            <Card title={t(lang, "2 · Proposed plan", "٢ · الخطة المقترحة")} sub={tr("live.planSub")}
+              right={state?.status === "awaiting_approval" ? <Badge tone="amber">{tr("live.awaiting")}</Badge> : <Badge tone="green">{tr("live.approved")}</Badge>}>
               <div className="grid gap-6 md:grid-cols-2">
                 <div>
-                  <div className="text-[12px] font-medium text-faint">Scenarios</div>
+                  <div className="text-[12px] font-medium text-faint">{tr("live.scenarios")}</div>
                   <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
                     {scenarios.map((s) => (
                       <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-[13.5px]">
-                        <span className="flex min-w-0 items-center gap-2"><span dir="auto" className="truncate">{s.name}</span>{s.is_baseline && <Badge>baseline</Badge>}</span>
-                        <span className="num shrink-0 font-semibold">{s.offer.price} EGP</span>
+                        <span className="flex min-w-0 items-center gap-2"><span dir="auto" className="truncate">{s.name}</span>{s.is_baseline && <Badge>{tr("common.baseline")}</Badge>}</span>
+                        <span className="num shrink-0 font-semibold">{fmtEGP(s.offer.price, lang)}</span>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-4 text-[12px] font-medium text-faint">Sample</div>
-                  <p className="mt-1 text-[13.5px]"><b className="num">{design.proposed_sample_size}</b> simulated households · {design.rounds ?? 3} word-of-mouth rounds</p>
-                  <p className="mt-1 text-[12.5px] text-muted">{design.sample_size_rationale}</p>
+                  <div className="mt-4 text-[12px] font-medium text-faint">{tr("live.sample")}</div>
+                  <p className="mt-1 text-[13.5px]">{tr("live.sampleVal", { n: design.proposed_sample_size, r: design.rounds ?? 3 })}</p>
+                  <p dir="auto" className="mt-1 text-[12.5px] text-muted">{design.sample_size_rationale}</p>
                 </div>
                 <div>
-                  <div className="text-[12px] font-medium text-faint">Research questions</div>
+                  <div className="text-[12px] font-medium text-faint">{tr("live.questions")}</div>
                   <ul className="mt-2 space-y-1.5 text-[13.5px]">{design.research_questions.map((q) => <li key={q} dir="auto" className="flex gap-2"><span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-faint" />{q}</li>)}</ul>
-                  <div className="mt-4 text-[12px] font-medium text-faint">Hypotheses</div>
-                  <ul className="mt-2 space-y-1.5 text-[13.5px]">{design.hypotheses.map((h) => <li key={h.text} className="flex items-start gap-2"><Badge tone="gray">proposed</Badge><span dir="auto">{h.text}</span></li>)}</ul>
+                  <div className="mt-4 text-[12px] font-medium text-faint">{tr("live.hypotheses")}</div>
+                  <ul className="mt-2 space-y-1.5 text-[13.5px]">{design.hypotheses.map((h) => <li key={h.text} className="flex items-start gap-2"><Badge tone="gray">{tr("live.proposed")}</Badge><span dir="auto">{h.text}</span></li>)}</ul>
                 </div>
               </div>
-              {state?.warnings?.length ? <ul className="mt-5 space-y-1 border-t border-line pt-4 text-[12.5px] text-accent">{state.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
+              {state?.warnings?.length ? <ul className="mt-5 space-y-1 border-t border-line pt-4 text-[12.5px] text-accent">{state.warnings.map((w) => <li key={w} dir="auto">{w}</li>)}</ul> : null}
               {state?.status === "awaiting_approval" && (
                 <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-                  <label className="flex items-center gap-2 text-[13px] text-muted">Engine
+                  <label className="flex items-center gap-2 text-[13px] text-muted">{tr("live.engine")}
                     <select value={engine} onChange={(e) => setEngine(e.target.value as "rules" | "auto")} className="h-8 rounded-md border border-line bg-panel px-2 text-[13px] shadow-card">
-                      <option value="rules">rules (free, instant)</option>
-                      <option value="auto">auto (LLM agents if a key is set)</option>
+                      <option value="rules">{tr("live.engineRules")}</option>
+                      <option value="auto">{tr("live.engineAuto")}</option>
                     </select>
                   </label>
                   {flaggedBrief && (
                     <label className="flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
-                      A person has reviewed this flagged brief ({flaggedBrief.replace("Flagged for human review: ", "")}).</label>)}
-                  <Btn onClick={approveAndRun} disabled={!!busy || waking || (!!flaggedBrief && !reviewed)} title={waitTip}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Approve and run</Btn>
+                      {tr("live.reviewed", { why: flaggedBrief.replace("Flagged for human review: ", "") })}</label>)}
+                  <Btn onClick={approveAndRun} disabled={!!busy || waking || (!!flaggedBrief && !reviewed)} title={waitTip}>{busy === "run" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} {tr("live.approveRun")}</Btn>
                 </div>
               )}
             </Card>
@@ -230,7 +233,7 @@ export default function LiveRun() {
           {/* 3. Live run */}
           {runId && (
             <Card flush title={<>{t(lang, "3 · Live run", "٣ · التشغيل المباشر")} <span className="mono text-[11.5px] font-normal text-faint">{runId}</span></>}
-              right={done ? <Badge tone="green">Completed</Badge> : failed ? <Badge tone="red">Failed</Badge> : <Badge tone="blue"><Loader2 size={11} className="animate-spin" /> Streaming</Badge>}>
+              right={done ? <Badge tone="green">{tr("live.completed")}</Badge> : failed ? <Badge tone="red">{tr("live.failed")}</Badge> : <Badge tone="blue"><Loader2 size={11} className="animate-spin" /> {tr("live.streaming")}</Badge>}>
               <div className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-3 text-[13px]">
                 <div role="tablist" className="flex flex-wrap gap-1">
                   {scenarios.map((s, i) => (
@@ -238,18 +241,18 @@ export default function LiveRun() {
                       className={`h-8 rounded-md px-3 ${i === tab ? "bg-subtle font-medium text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`}>{s.name}</button>
                   ))}
                 </div>
-                <label className="ms-auto flex items-center gap-2 text-muted">speed <input type="range" min={5} max={200} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
-                <span className="num text-muted">{shown}/{events.length} events</span>
-                {!done && !failed && <Btn variant="ghost" onClick={() => api.v1.cancel(runId)}><Square size={12} /> Cancel</Btn>}
+                <label className="ms-auto flex items-center gap-2 text-muted">{tr("live.speed")} <input type="range" min={5} max={200} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
+                <span className="num text-muted">{tr("live.events", { shown, total: events.length })}</span>
+                {!done && !failed && <Btn variant="ghost" onClick={() => api.v1.cancel(runId)}><Square size={12} /> {tr("live.cancel")}</Btn>}
               </div>
               <div className="grid 2xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="p-5">
                   <div className="mb-4 flex flex-wrap items-end gap-6">
-                    <div><div className="text-[12px] text-faint">Round</div><div className="num text-[26px] font-semibold leading-none">{roundNow}<span className="text-[15px] text-faint"> / {design?.rounds ?? 3}</span></div></div>
+                    <div><div className="text-[12px] text-faint">{tr("live.round")}</div><div className="num text-[26px] font-semibold leading-none">{roundNow}<span className="text-[15px] text-faint"> / {design?.rounds ?? 3}</span></div></div>
                     {(["interested", "maybe", "no"] as Decision[]).map((d) => (
-                      <div key={d}><div className="text-[12px] text-faint">{d}</div><div className="num text-[26px] font-semibold leading-none" style={{ color: DEC_TEXT[d] }}>{agents.size ? Math.round((100 * mix[d]) / agents.size) : 0}%</div></div>
+                      <div key={d}><div className="text-[12px] text-faint">{tr(`dec.${d}` as MessageKey)}</div><div className="num text-[26px] font-semibold leading-none" style={{ color: DEC_TEXT[d] }}>{agents.size ? Math.round((100 * mix[d]) / agents.size) : 0}%</div></div>
                     ))}
-                    <div className="text-[12px] text-faint">{agents.size}/{n} agents reacted</div>
+                    <div className="text-[12px] text-faint">{tr("live.reacted", { k: agents.size, n })}</div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {Array.from({ length: n }, (_, i) => `A-${String(i + 1).padStart(3, "0")}`).map((id) => {
@@ -266,24 +269,24 @@ export default function LiveRun() {
                   {done && state?.report_id && (
                     <div className="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-subtle p-4">
                       <FileText size={16} aria-hidden />
-                      <span className="text-[13.5px]">The decision report is ready.</span>
-                      <a href={api.v1.reportUrl(state.report_id)} target="_blank" rel="noreferrer" className="ms-auto inline-flex h-8 items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white hover:bg-[#383838]">Open report</a>
+                      <span className="text-[13.5px]">{tr("live.reportReady")}</span>
+                      <a href={api.v1.reportUrl(state.report_id)} target="_blank" rel="noreferrer" className="ms-auto inline-flex h-8 items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white hover:bg-[#383838]">{tr("live.openReport")}</a>
                     </div>
                   )}
-                  {failed && <p className="mt-4 text-[13px] text-no">{String((failed.payload as Record<string, unknown>)?.error ?? "Run failed")}</p>}
+                  {failed && <p className="mt-4 text-[13px] text-no">{String((failed.payload as Record<string, unknown>)?.error ?? tr("live.runFailed"))}</p>}
                 </div>
                 <div className="border-line lg:border-s">
-                  <div className="border-b border-line px-5 py-3 text-[13px] font-medium">Agent activity <span className="font-normal text-faint">· Egyptian Arabic, simulated</span></div>
+                  <div className="border-b border-line px-5 py-3 text-[13px] font-medium">{tr("live.activity")} <span className="font-normal text-faint">· {tr("live.activityNote")}</span></div>
                   <div className="h-[440px] space-y-2 overflow-y-auto p-4">
                     <AnimatePresence initial={false}>
                       {reacted.filter((r) => r.scenario === scen?.id).slice(-25).reverse().map((r) => (
                         <motion.div key={r.seq} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg border border-line bg-panel p-3">
                           <div className="flex items-center justify-between gap-2 text-[11.5px] text-faint">
-                            <span><b className="ar font-medium text-ink">{r.name}</b> · R{r.round}</span>
+                            <span><b className="ar font-medium text-ink">{r.name}</b> · {tr("live.roundShort", { r: r.round })}</span>
                             <span className="ar rounded-full px-2 font-medium" style={{ background: TILE[r.decision].bg, color: DEC_TEXT[r.decision] }}>{DEC_AR[r.decision]}</span>
                           </div>
                           <p dir="rtl" className="ar mt-1 text-[13.5px]">{r.reason}</p>
-                          {r.influenced_by.length > 0 && <p className="mt-1 text-[11.5px] text-brand">influenced by {r.influenced_by.length} neighbour{r.influenced_by.length > 1 ? "s" : ""}</p>}
+                          {r.influenced_by.length > 0 && <p className="mt-1 text-[11.5px] text-brand">{tr(r.influenced_by.length > 1 ? "live.influencedMany" : "live.influencedOne", { k: r.influenced_by.length })}</p>}
                         </motion.div>
                       ))}
                     </AnimatePresence>
