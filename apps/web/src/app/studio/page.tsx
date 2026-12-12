@@ -5,8 +5,7 @@ import { Plus, Sparkles, Trash2, Play } from "lucide-react";
 import type { ScenarioInput, StudyInput, V1 } from "@ses/api-client";
 import { Badge, Btn, Card, PageHeader, Prov } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
-import { WAITING_TIP } from "@/components/WarmupBanner";
-import { t, useLang, useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import { selectFinishedRun, useMeta, useRunId } from "@/lib/run";
 import { fmtNum } from "@/lib/format";
 
@@ -47,7 +46,7 @@ export default function Studio() {
   const apiStatus = useApiStatus();
   const offline = apiStatus === "offline";
   const waking = apiStatus === "waking";
-  const waitTip = waking ? t(lang, WAITING_TIP.en, WAITING_TIP.ar) : undefined;
+  const waitTip = waking ? tr("warm.waitingTip") : undefined;
   const llm = f.engine === "llm" || (f.engine === "auto" && !!meta.data?.llm_available);
   const repeats = f.repeats || (llm ? 1 : 3);
   const calls = llm ? f.n * f.scenarios.length * (f.rounds + 1) * repeats : 0;

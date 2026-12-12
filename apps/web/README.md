@@ -41,6 +41,7 @@ Every word a user sees goes through the message catalog, so the Arabic view neve
 3. Format numbers, prices and dates with `src/lib/format.ts` (`fmtNum`, `fmtPct`, `fmtEGP`, `fmtDate`) so Arabic shows "جنيه" and Arabic dates.
 4. Text that comes from data (scenario names, agent reasons, recommendations) is shown as is, with `dir="auto"` so mixed Arabic and English lines render the right way round.
 5. Charts keep their axes left to right (`<div dir="ltr">` around the chart); only labels and tooltips are translated.
-6. Run `npm run i18n:check`. It fails if a converted screen still has hard-coded English (`-- --all` lists what is left in the other screens). Add a screen to `CONVERTED` in `scripts/find-untranslated.mjs` once it is done.
+6. Run `npm run i18n:check` with the other checks (`npx tsc --noEmit`, `npm test`, `npm run copy:check`) before every PR. It scans every screen and component under `src/app` and `src/components` and fails on any hard-coded English. A line that must stay English on purpose takes an `i18n-ignore` comment; product names and formats go in `ALLOW` in `scripts/find-untranslated.mjs`.
+7. Filter and count on stable values, never on translated labels: `src/lib/dims.ts` keeps the key (`urban`, `q3`, `internet_yes`) apart from the label, so switching language keeps filters and counts the same.
 
 Arabic copy is Egyptian Arabic where the product speaks to people, and keeps the same provenance words everywhere (منشور، محسوب، افتراض، غير متاح).

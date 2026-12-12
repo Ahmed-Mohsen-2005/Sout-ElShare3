@@ -40,8 +40,6 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useLang = () => useContext(Ctx);
-/** @deprecated Use useT() with a catalog key (apps/web/src/lib/messages). */
-export const t = (lang: Lang, en: string, ar: string) => (lang === "ar" ? ar : en);
 
 /** Translate a catalog key in the current language: tr("overview.liftVsBaseline", { pts: "+28" }). */
 export function useT(): (key: MessageKey, vars?: Record<string, string | number>) => string {

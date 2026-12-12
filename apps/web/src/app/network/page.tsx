@@ -6,6 +6,9 @@ import { Pause, Play } from "lucide-react";
 import type { Decision, Run } from "@ses/api-client";
 import { Btn, Card, DEC_AR, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
+import { useLang, useT } from "@/lib/i18n";
+import { fmtEGP } from "@/lib/format";
+import { decKey, stratumLabel } from "@/lib/messages";
 
 type AgentData = { label: string; color: string; size: number; dim: boolean; ring: string | null };
 
@@ -23,8 +26,6 @@ function AgentNode({ data }: NodeProps<Node<AgentData>>) {
 }
 const nodeTypes = { agent: AgentNode };
 
-const STRATUM_LABEL: Record<string, string> = {};
-
 export default function NetworkPage() {
   const q = useRun();
   if (!q.data) return <Loading q={q} />;
@@ -32,6 +33,8 @@ export default function NetworkPage() {
 }
 
 function Network({ run }: { run: Run }) {
+  const tr = useT();
+  const { lang } = useLang();
   const [vi, setVi] = useState(0);
   const v = run.variants[vi];
   const last = v.rounds.length - 1;
@@ -119,7 +122,7 @@ function Network({ run }: { run: Run }) {
   return (
     <>
       <PageHeader title="Social Network Explorer"
-        sub="Who talked to whom, and how opinions moved over the word-of-mouth rounds. Clusters are survey strata; node size is how often an agent was cited as an influence; teal arrows are influence in the selected round."
+        sub={tr("net.sub")}
         right={<SimLabel />} />
       <div role="tablist" className="mb-3 flex flex-wrap border-b border-line">
         {run.variants.map((x, i) => (
@@ -129,21 +132,21 @@ function Network({ run }: { run: Run }) {
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-line bg-panel p-3 text-sm">
         <Btn onClick={() => { if (round >= last) setRound(0); setPlaying((p) => !p); }}>
-          {playing ? <><Pause size={14} />Pause</> : <><Play size={14} />Replay rounds</>}
+          {playing ? <><Pause size={14} />{tr("net.pause")}</> : <><Play size={14} />{tr("net.replay")}</>}
         </Btn>
-        <span className="text-muted">Round</span>
+        <span className="text-muted">{tr("live.round")}</span>
         {v.rounds.map((_, r) => (
           <button key={r} onClick={() => { setPlaying(false); setRound(r); }}
-            className={`num h-7 w-9 rounded-md border text-xs ${r === round ? "border-ink bg-ink text-white" : "border-line-strong hover:bg-bg"}`}>R{r}</button>
+            className={`num h-7 w-9 rounded-md border text-xs ${r === round ? "border-ink bg-ink text-white" : "border-line-strong hover:bg-bg"}`}>{tr("live.roundShort", { r })}</button>
         ))}
         <select className="rounded-md border border-line px-2 py-1 text-xs" value={community} onChange={(e) => setCommunity(e.target.value)}>
-          <option value="all">All communities</option>
-          {strata.map((s) => <option key={s} value={s}>{STRATUM_LABEL[s] ?? s.replace(/_/g, " ")}</option>)}
+          <option value="all">{tr("net.allCommunities")}</option>
+          {strata.map((s) => <option key={s} value={s}>{stratumLabel(s, tr)}</option>)}
         </select>
-        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={showFriends} onChange={(e) => setShowFriends(e.target.checked)} /> friendship ties</label>
-        {sel && <button className="text-xs text-brand" onClick={() => setSel(null)}>clear selection</button>}
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={showFriends} onChange={(e) => setShowFriends(e.target.checked)} /> {tr("net.friendship")}</label>
+        {sel && <button className="text-xs text-brand" onClick={() => setSel(null)}>{tr("net.clear")}</button>}
         <span className="ms-auto flex gap-3 text-xs">
-          {(["interested", "maybe", "no"] as Decision[]).map((d) => <span key={d} className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: DEC_COLOR[d] }} />{d}</span>)}
+          {(["interested", "maybe", "no"] as Decision[]).map((d) => <span key={d} className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: DEC_COLOR[d] }} />{tr(decKey(d))}</span>)}
         </span>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
@@ -155,17 +158,17 @@ function Network({ run }: { run: Run }) {
         </div>
         <div className="space-y-4 lg:col-span-4">
           {selP ? (
-            <Card title={<span className="ar">{selP.name} <span className="text-xs font-normal text-muted">({selP.id}, synthetic)</span></span>}>
-              <p className="text-xs text-muted">{selP.gender}, {selP.age} · <span className="ar">{selP.place}</span> · household {selP.hh_size} · {selP.internet ? "internet user" : "no internet"} · stratum {selP.stratum}</p>
+            <Card title={<span className="ar">{selP.name} <span className="text-xs font-normal text-muted">{tr("net.synthetic", { id: selP.id })}</span></span>}>
+              <p className="text-xs text-muted">{selP.gender === "male" ? tr("dims.male") : selP.gender === "female" ? tr("dims.female") : selP.gender} · {tr("pop.yrs", { a: selP.age })} · <span className="ar">{selP.place}</span> · {tr("pop.household", { n: selP.hh_size })} · {selP.internet ? tr("dims.usesInternet") : tr("dims.noInternet")} · {stratumLabel(selP.stratum, tr)}</p>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                {[["Initial (R0)", first], [`Now (R${round})`, now]].map(([l, r]) => {
+                {[[tr("net.initial"), first], [tr("net.now", { r: round }), now]].map(([l, r]) => {
                   const rr = r as typeof first;
                   return (
                     <div key={l as string} className="rounded-lg border border-line p-2">
                       <div className="text-[11px] text-muted">{l as string}</div>
                       {rr ? <>
-                        <div className="font-semibold" style={{ color: DEC_COLOR[rr.decision] }}>{rr.decision} <span className="ar">({DEC_AR[rr.decision]})</span></div>
-                        <div className="text-[11px] text-muted">intent {rr.intent}/5 · WTP {rr.wtp_egp} EGP</div>
+                        <div className="font-semibold" style={{ color: DEC_COLOR[rr.decision] }}>{lang === "ar" ? <span className="ar">{DEC_AR[rr.decision]}</span> : <>{rr.decision} <span className="ar">({DEC_AR[rr.decision]})</span></>}</div>
+                        <div className="text-[11px] text-muted">{tr("net.intentWtp", { i: rr.intent, wtp: fmtEGP(rr.wtp_egp, lang) })}</div>
                       </> : "—"}
                     </div>
                   );
@@ -173,36 +176,36 @@ function Network({ run }: { run: Run }) {
               </div>
               {now && <p dir="rtl" className="ar mt-3 text-sm leading-relaxed">{now.reason}</p>}
               <div className="mt-3 text-sm">
-                <div className="text-xs font-semibold text-muted">Influenced by (round {round})</div>
+                <div className="text-xs font-semibold text-muted">{tr("net.influencedBy", { r: round })}</div>
                 {now?.influenced_by.length ? now.influenced_by.map((i) => (
                   <button key={i} className="ar me-2 text-brand underline" onClick={() => setSel(i)}>{people[i]?.name}</button>
-                )) : <span className="text-xs text-muted">nobody this round</span>}
-                <div className="mt-2 text-xs font-semibold text-muted">Influenced (round {round})</div>
+                )) : <span className="text-xs text-muted">{tr("net.nobody")}</span>}
+                <div className="mt-2 text-xs font-semibold text-muted">{tr("net.influenced", { r: round })}</div>
                 {influences.length ? influences.map((i) => (
                   <button key={i} className="ar me-2 text-brand underline" onClick={() => setSel(i)}>{people[i]?.name}</button>
-                )) : <span className="text-xs text-muted">nobody this round</span>}
-                <div className="mt-2 text-xs text-muted">Propagation path: {path.size - 1} upstream agents highlighted.</div>
+                )) : <span className="text-xs text-muted">{tr("net.nobody")}</span>}
+                <div className="mt-2 text-xs text-muted">{tr("net.path", { n: path.size - 1 })}</div>
               </div>
             </Card>
           ) : (
-            <Card title="Click an agent">
-              <p className="text-sm text-muted">Select a node to see its initial vs current opinion, who influenced it, whom it influenced, and the full upstream propagation path.</p>
+            <Card title={tr("net.clickTitle")}>
+              <p className="text-sm text-muted">{tr("net.clickBody")}</p>
             </Card>
           )}
-          <Card title="Opinion change, first to final round">
+          <Card title={tr("net.opinionChange")}>
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 {v.summary.transitions.filter((x) => x.from !== x.to).sort((a, b) => b.count - a.count).map((x) => (
                   <tr key={x.from + x.to} className="border-b border-line last:border-0">
-                    <td className="py-1"><span style={{ color: DEC_COLOR[x.from] }}>{x.from}</span> → <span style={{ color: DEC_COLOR[x.to] }}>{x.to}</span></td>
-                    <td className="text-end tabular-nums">{x.count} agents</td>
+                    <td className="py-1"><span style={{ color: DEC_COLOR[x.from] }}>{tr(decKey(x.from))}</span> {lang === "ar" ? "←" : "→"} <span style={{ color: DEC_COLOR[x.to] }}>{tr(decKey(x.to))}</span></td>
+                    <td className="text-end tabular-nums">{tr("bi.nAgents", { n: x.count })}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             </div>
-            <p className="mt-2 text-[11px] text-muted">derived · social model {String(run.versions.social_model)}: {v.summary.herding.method}</p>
+            <p className="mt-2 text-[11px] text-muted">{tr("net.modelNote", { m: String(run.versions.social_model) })} <span dir="auto">{v.summary.herding.method}</span></p>
           </Card>
         </div>
       </div>

@@ -34,7 +34,7 @@ export default function Overview() {
   const ci = best.summary.interested_ci;
   return (
     <>
-      <PageHeader title={t(lang, "Overview", "نظرة عامة")}
+      <PageHeader title={tr("overview.overview")}
         sub={run.study.business_question || run.study.product}
         right={<SimLabel />} />
 
@@ -44,7 +44,7 @@ export default function Overview() {
         <div className="relative grid gap-8 p-6 lg:grid-cols-[1.3fr_1fr] lg:p-8">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="blue">{t(lang, "Leading scenario", "السيناريو المتصدر")}</Badge>
+              <Badge tone="blue">{tr("overview.leadingScenario")}</Badge>
               <Badge tone={CONF_TONE[best.summary.confidence.label] ?? "gray"}>{tr("common.confidence")}: {tr(confKey(best.summary.confidence.label))}</Badge>
             </div>
             <h2 className="mt-4 text-[30px] font-semibold leading-[1.15] tracking-[-0.025em]">{best.brief.scenario_name}</h2>
@@ -56,10 +56,10 @@ export default function Overview() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/reports/" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[#383838]">
-                <FileText size={15} aria-hidden /> {t(lang, "Read the decision report", "اقرأ تقرير القرار")}
+                <FileText size={15} aria-hidden /> {tr("overview.readTheDecisionReport")}
               </Link>
               <Link href="/scenarios/" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-panel px-3.5 text-[13.5px] font-medium shadow-card hover:border-line-strong">
-                <GitCompare size={15} aria-hidden /> {t(lang, "Compare scenarios", "قارن السيناريوهات")}
+                <GitCompare size={15} aria-hidden /> {tr("overview.compareScenarios")}
               </Link>
             </div>
           </div>
@@ -93,7 +93,7 @@ export default function Overview() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title={t(lang, "Scenarios in this run", "سيناريوهات التشغيل ده")} sub={t(lang, "Same households, same seeds; only the offer changes.", "نفس الأسر ونفس البذور؛ العرض بس هو اللي بيتغير.")} className="lg:col-span-2" flush
+        <Card title={tr("overview.scenariosInThisRun")} sub={tr("overview.sameHouseholdsSameSeeds")} className="lg:col-span-2" flush
           right={<Link href="/scenarios/" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">{tr("nav.scenarios")} <ArrowUpRight size={14} aria-hidden /></Link>}>
           <div className="overflow-x-auto">
           <table className="w-full text-[13.5px]">
@@ -125,7 +125,7 @@ export default function Overview() {
           </div>
         </Card>
 
-        <Card title={t(lang, "Start here", "ابدأ من هنا")} flush>
+        <Card title={tr("overview.startHere")} flush>
           <ul className="divide-y divide-line">
             {[
               { href: "/studio/", icon: PenLine, title: tr("overview.start.studio"), sub: tr("overview.start.studioSub") },
@@ -144,7 +144,7 @@ export default function Overview() {
           </ul>
         </Card>
 
-        <Card title={t(lang, "Recent runs", "آخر التشغيلات")} className="lg:col-span-3" flush
+        <Card title={tr("overview.recentRuns")} className="lg:col-span-3" flush
           right={<a href="/live/" className="text-[13px] font-medium text-brand hover:underline">{tr("overview.newLiveRun")}</a>}>
           {runs.data?.length ? (
             <ul className="divide-y divide-line text-[13.5px]">
@@ -167,7 +167,7 @@ export default function Overview() {
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">{tr("overview.noRuns")}</p>}
         </Card>
 
-        <Card title={t(lang, "Drafts awaiting approval", "مسودات في انتظار الموافقة")} sub={tr("overview.draftsSub")} className="lg:col-span-2" flush>
+        <Card title={tr("overview.draftsAwaitingApproval")} sub={tr("overview.draftsSub")} className="lg:col-span-2" flush>
           {drafts.length ? (
             <ul className="divide-y divide-line text-[13.5px]">
               {drafts.slice(0, 5).map((st) => (
@@ -181,7 +181,7 @@ export default function Overview() {
           ) : <p className="px-5 py-4 text-[13.5px] text-muted">{api.isOffline ? tr("common.needsApi") : tr("overview.noDrafts")}</p>}
         </Card>
 
-        <Card title={t(lang, "Why this confidence", "ليه مستوى الثقة ده")} sub={tr("overview.rubric", { v: base.confidence.rubric })}>
+        <Card title={tr("overview.whyThisConfidence")} sub={tr("overview.rubric", { v: base.confidence.rubric })}>
           <ul className="space-y-2 text-[13px]">
             {base.confidence.reasons.map((r) => {
               const plus = r.trim().startsWith("+");

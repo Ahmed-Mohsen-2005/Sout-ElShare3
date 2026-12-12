@@ -5,8 +5,7 @@ import { Check, CircleDashed, FileText, Loader2, Play, Sparkles, Square, X } fro
 import type { V1 } from "@ses/api-client";
 import { Badge, Btn, Card, DEC_AR, DEC_COLOR, DEC_TEXT, PageHeader, SimLabel } from "@/components/ui";
 import { api, useApiStatus } from "@/lib/api";
-import { WAITING_TIP } from "@/components/WarmupBanner";
-import { t, useLang, useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import { fmtEGP } from "@/lib/format";
 import type { MessageKey } from "@/lib/messages";
 import { readPrefs } from "@/lib/prefs";
@@ -142,18 +141,18 @@ export default function LiveRun() {
   const apiStatus = useApiStatus();
   const offline = apiStatus === "offline";
   const waking = apiStatus === "waking";
-  const waitTip = waking ? t(lang, WAITING_TIP.en, WAITING_TIP.ar) : undefined;
+  const waitTip = waking ? tr("warm.waitingTip") : undefined;
 
   return (
     <>
-      <PageHeader title={t(lang, "Live Run", "تشغيل مباشر")}
+      <PageHeader title={tr("live.liveRun")}
         sub={tr("live.sub")}
         right={<SimLabel />} />
       {offline && <div className="mb-6 rounded-lg border border-[#fde2bf] bg-[#fff4e5] p-4 text-[13.5px] text-accent">{tr("live.offline")}</div>}
 
       <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)]">
         {/* Pipeline steps: the orchestrator's explicit, saved state. */}
-        <Card title={t(lang, "Pipeline", "خطوات التشغيل")} flush className="self-start">
+        <Card title={tr("live.pipeline")} flush className="self-start">
           <ol className="p-3">
             {nodes.map((nd, i) => {
               const s = nd.status ?? "pending";
@@ -175,7 +174,7 @@ export default function LiveRun() {
 
         <div className="min-w-0 space-y-6">
           {/* 1. Idea */}
-          <Card title={t(lang, "1 · Your idea", "١ · فكرتك")} sub={tr("live.ideaSub")}>
+          <Card title={tr("live.s1YourIdea")} sub={tr("live.ideaSub")}>
             <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)}
               className="ar h-20 w-full rounded-md border border-line bg-panel px-3 py-2 text-[14px] shadow-card outline-none hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/15" />
             <div className="mt-3 flex items-center gap-3">
@@ -188,7 +187,7 @@ export default function LiveRun() {
 
           {/* 2. Plan for approval */}
           {design && (
-            <Card title={t(lang, "2 · Proposed plan", "٢ · الخطة المقترحة")} sub={tr("live.planSub")}
+            <Card title={tr("live.s2ProposedPlan")} sub={tr("live.planSub")}
               right={state?.status === "awaiting_approval" ? <Badge tone="amber">{tr("live.awaiting")}</Badge> : <Badge tone="green">{tr("live.approved")}</Badge>}>
               <div className="grid gap-6 md:grid-cols-2">
                 <div>
@@ -232,7 +231,7 @@ export default function LiveRun() {
 
           {/* 3. Live run */}
           {runId && (
-            <Card flush title={<>{t(lang, "3 · Live run", "٣ · التشغيل المباشر")} <span className="mono text-[11.5px] font-normal text-faint">{runId}</span></>}
+            <Card flush title={<>{tr("live.s3LiveRun")} <span className="mono text-[11.5px] font-normal text-faint">{runId}</span></>}
               right={done ? <Badge tone="green">{tr("live.completed")}</Badge> : failed ? <Badge tone="red">{tr("live.failed")}</Badge> : <Badge tone="blue"><Loader2 size={11} className="animate-spin" /> {tr("live.streaming")}</Badge>}>
               <div className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-3 text-[13px]">
                 <div role="tablist" className="flex flex-wrap gap-1">

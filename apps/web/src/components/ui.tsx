@@ -113,7 +113,9 @@ export function Stat({ label, value, unit, status, method, hint, tint = "none", 
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
   const { lang } = useLang();
-  const ar = lang === "ar" ? (title === "Live Simulation Control Room" ? "غرفة التحكم في المحاكاة" : NAV.find((n) => title.startsWith(n.en))?.ar) : undefined;
+  const tr = useT();
+  // Page titles stay English in code; Arabic comes from the nav labels, or the catalog for titles that are not nav items.
+  const ar = lang === "ar" ? (title === "Live Simulation Control Room" ? tr("pageTitle.controlRoom") : NAV.find((n) => title.startsWith(n.en))?.ar) : undefined;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">

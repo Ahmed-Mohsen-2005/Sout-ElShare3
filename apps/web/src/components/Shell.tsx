@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import * as Icons from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NAV, t, useLang, useT } from "@/lib/i18n";
+import { NAV, useLang, useT } from "@/lib/i18n";
 import { runLabel, useMeta, useRun, useRunId, useRuns } from "@/lib/run";
 import { useApiStatus } from "@/lib/api";
 import { useWakingSeconds, WarmupBanner } from "@/components/WarmupBanner";
@@ -43,11 +43,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-full flex-1 flex-col border-line bg-panel md:rounded-xl md:border md:shadow-card">
           <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/90 px-4 py-2.5 backdrop-blur sm:px-6 md:rounded-t-xl">
             <button ref={menuBtn} type="button" onClick={() => setNavOpen(true)} aria-expanded={navOpen} aria-controls="mobile-nav"
-              aria-label={t(lang, "Open navigation", "افتح القائمة")}
+              aria-label={tr("shell.openNavigation")}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line bg-panel text-ink shadow-card hover:bg-subtle md:hidden">
               <Icons.Menu size={16} aria-hidden />
             </button>
-            <label htmlFor="run-picker" className="sr-only">{t(lang, "Run", "التشغيل")}</label>
+            <label htmlFor="run-picker" className="sr-only">{tr("shell.run")}</label>
             <div className="relative flex min-w-0 flex-1 items-center sm:flex-none">
               <Icons.Database size={14} aria-hidden className="pointer-events-none absolute start-2.5 text-faint" />
               <select id="run-picker"
@@ -78,13 +78,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <span className={clsx("relative inline-flex h-2 w-2 rounded-full", offline ? "bg-accent" : pending ? "bg-faint" : "bg-[#30a46c]")} />
                 </span>
                 <span className={clsx(lang === "ar" && "ar")}>
-                  {status === "connecting" ? t(lang, "Connecting…", "جارٍ الاتصال…")
-                    : status === "waking" ? <>{t(lang, "Waking up…", "جارٍ التشغيل…")} <span className="num" dir="ltr">{secs ?? 0} {t(lang, "s", "ث")}</span></>
-                    : offline ? t(lang, "Offline · cached data", "غير متصل · بيانات محفوظة")
-                    : t(lang, "API connected", "الخادم متصل")}
+                  {status === "connecting" ? tr("shell.connecting")
+                    : status === "waking" ? <>{tr("shell.wakingUp")} <span className="num" dir="ltr">{secs ?? 0} {tr("shell.s")}</span></>
+                    : offline ? tr("shell.offlineCachedData")
+                    : tr("shell.apiConnected")}
                 </span>
               </span>
-              <div role="group" aria-label="Language" className="flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
+              <div role="group" aria-label={tr("shell.language")} className="flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
                 {(["en", "ar"] as const).map((l) => (
                   <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
                     className={clsx("h-7 rounded-[5px] px-2.5 font-medium transition-colors",
@@ -149,16 +149,18 @@ function NavGroups({ className, onNavigate, label = "Main" }: { className?: stri
 
 function ScreeningNote() {
   const { lang } = useLang();
+  const tr = useT();
   return (
     <div className="m-3 rounded-lg border border-line bg-panel p-3 text-[12px] leading-snug text-muted">
-      <div className="mb-1 flex items-center gap-1.5 font-medium text-ink"><Icons.FlaskConical size={13} aria-hidden /> {t(lang, "Screening tool", "أداة فرز مبدئي")}</div>
-      {t(lang, "Simulated responses, not a survey replacement.", "ردود محاكاة، مش بديل عن البحث الميداني.")}
+      <div className="mb-1 flex items-center gap-1.5 font-medium text-ink"><Icons.FlaskConical size={13} aria-hidden /> {tr("shell.screeningTool")}</div>
+      {tr("shell.simulatedResponsesNotA")}
     </div>
   );
 }
 
 // Below md: a modal drawer from the inline start with focus trap, Escape and backdrop to close, closes on navigation.
 function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tr = useT();
   const path = usePathname();
   const { lang, setLang } = useLang();
   const panel = useRef<HTMLDivElement>(null);
@@ -191,15 +193,15 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 md:hidden">
       <div aria-hidden className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div id="mobile-nav" ref={panel} role="dialog" aria-modal="true" aria-label={t(lang, "Main navigation", "القائمة الرئيسية")}
+      <div id="mobile-nav" ref={panel} role="dialog" aria-modal="true" aria-label={tr("shell.mainNavigation")}
         className="drawer-in absolute inset-y-0 start-0 flex w-[min(85vw,300px)] flex-col bg-bg shadow-pop">
         <div className="flex items-center justify-between pe-3">
           <Brand />
-          <button type="button" onClick={onClose} aria-label={t(lang, "Close navigation", "اقفل القائمة")}
+          <button type="button" onClick={onClose} aria-label={tr("shell.closeNavigation")}
             className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-subtle hover:text-ink"><Icons.X size={16} aria-hidden /></button>
         </div>
-        <NavGroups className="flex-1 overflow-y-auto px-3 pt-2 pb-4" onNavigate={onClose} label="Main navigation" />
-        <div role="group" aria-label="Language" className="mx-3 flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
+        <NavGroups className="flex-1 overflow-y-auto px-3 pt-2 pb-4" onNavigate={onClose} label={tr("shell.mainNavigation")} />
+        <div role="group" aria-label={tr("shell.language")} className="mx-3 flex items-center rounded-md bg-subtle p-0.5 text-[12px]">
           {(["en", "ar"] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
               className={clsx("h-7 flex-1 rounded-[5px] px-2.5 font-medium", lang === l ? "bg-panel text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink")}>
