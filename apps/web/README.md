@@ -27,6 +27,13 @@ npm run e2e              # starts the API on :8010 (rules engine, temp databases
 
 `e2e/mobile.spec.ts` checks every page at 390 px and 360 px, English and Arabic, for horizontal overflow, and the mobile navigation drawer.
 
+The smoke suite (#110):
+- `e2e/seed.setup.ts` stores one demo run (sample brief, rules engine, seed 7) when the fresh database is empty; `e2e/global-setup.ts` deletes the temp databases first.
+- `e2e/crawl.spec.ts`: 13 routes x English/Arabic x 1440/390 px on that run. `e2e/fixtures.ts` fails a visit on any console error, page error or HTTP error >= 400 from the app, unless `e2e/allowlist.ts` lists it with a reason.
+- `e2e/flows.spec.ts`: Live Run idea to report, Decision Review, Parallel Egypt, Creative Studio (skipped until the server offers it) and the offline fallback.
+- `e2e/reports.spec.ts`: the report frame has no script and Print / PDF prints it.
+- Failures keep a trace and screenshot; `npx playwright show-report` opens `playwright-report/`.
+
 ## Adding text (English and Arabic)
 Every word a user sees goes through the message catalog, so the Arabic view never falls back to English.
 1. Add the key to `src/lib/messages/en.ts` and the same key to `src/lib/messages/ar.ts`. TypeScript fails the build if a key is missing from either file, and `tr()` only accepts keys that exist.
