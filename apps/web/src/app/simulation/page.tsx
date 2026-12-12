@@ -6,6 +6,9 @@ import type { Decision, Reaction, Run } from "@ses/api-client";
 import { Btn, Card, Prov, DEC_AR, DEC_TEXT, DEC_COLOR, Loading, PageHeader, SimLabel } from "@/components/ui";
 import { useRun } from "@/lib/run";
 import { interestOf, personaMap, statedIntentSeries } from "@/lib/derive";
+import { useLang, useT } from "@/lib/i18n";
+import { fmtEGP, fmtNum } from "@/lib/format";
+import { decKey } from "@/lib/messages";
 
 type Ev = Reaction & { idx: number };
 
@@ -28,6 +31,8 @@ export default function ControlRoom() {
 }
 
 function Room({ run }: { run: Run }) {
+  const tr = useT();
+  const { lang } = useLang();
   const [vi, setVi] = useState(0);
   const [pos, setPos] = useState(0); // number of revealed events
   const [playing, setPlaying] = useState(false);
@@ -88,7 +93,7 @@ function Room({ run }: { run: Run }) {
   return (
     <>
       <PageHeader title="Live Simulation Control Room"
-        sub={<>Replay of the stored, seeded run: <b>{v.brief.product}</b> in {v.brief.city}. Each dot is a synthetic household agent; word-of-mouth rounds follow the explicit social model ({String(run.versions.social_model)}).</>}
+        sub={<>{tr("sim.subA")} <b dir="auto">{v.brief.product}</b> {tr("sim.subB", { city: v.brief.city, model: String(run.versions.social_model) })}</>}
         right={<SimLabel />} />
 
       <div role="tablist" className="mb-4 flex flex-wrap border-b border-line">
@@ -102,25 +107,25 @@ function Room({ run }: { run: Run }) {
 
       <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel p-3 shadow-card">
         <Btn variant="ghost" onClick={() => setPlaying((p) => !p)} disabled={pos >= total && !playing}>
-          {playing ? <><Pause size={14} /> Pause</> : <><Play size={14} /> {pos === 0 ? "Start" : "Resume"}</>}
+          {playing ? <><Pause size={14} /> {tr("net.pause")}</> : <><Play size={14} /> {pos === 0 ? tr("sim.start") : tr("sim.resume")}</>}
         </Btn>
         <Btn variant="ghost" onClick={() => { setPlaying(false); setPos((p) => Math.min(total, p + 1)); }}>
-          <StepForward size={14} /> Step agent
+          <StepForward size={14} /> {tr("sim.step")}
         </Btn>
         <Btn variant="ghost" onClick={() => { setPlaying(false); finishRound(); }}>
-          <SkipForward size={14} /> Finish round
+          <SkipForward size={14} /> {tr("sim.finishRound")}
         </Btn>
         <Btn variant="ghost" onClick={() => { setPos(0); setPlaying(true); }}>
-          <RotateCcw size={14} /> Replay
+          <RotateCcw size={14} /> {tr("sim.replay")}
         </Btn>
-        <label className="ms-2 flex items-center gap-2 text-xs text-muted">speed
+        <label className="ms-2 flex items-center gap-2 text-xs text-muted">{tr("live.speed")}
           <input type="range" min={2} max={60} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
         </label>
         <div className="ms-auto flex items-center gap-4 text-sm">
-          <span>Round <b className="num text-ink">{round}</b> / {v.rounds.length - 1}
-            <span className="ms-1 text-xs text-faint">({round === 0 ? "first reactions" : "word of mouth"})</span></span>
-          <span className="tabular-nums text-muted">{pos}/{total} reactions</span>
-          <span className="text-xs text-faint">LLM calls {run.llm_calls} · engine {run.engine}</span>
+          <span>{tr("live.round")} <b className="num text-ink">{round}</b> / {v.rounds.length - 1}
+            <span className="ms-1 text-xs text-faint">({round === 0 ? tr("sim.firstReactions") : tr("sim.wom")})</span></span>
+          <span className="tabular-nums text-muted">{tr("sim.reactions", { k: pos, n: total })}</span>
+          <span className="text-xs text-faint">{tr("sim.callsEngine", { c: run.llm_calls, e: run.engine })}</span>
         </div>
         <div className="h-1 w-full overflow-hidden rounded-sm bg-line">
           <div className="h-full bg-brand transition-all" style={{ width: `${(100 * pos) / total}%` }} />
@@ -129,24 +134,24 @@ function Room({ run }: { run: Run }) {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-3">
-          <Metric label="Interest" value={metrics.interest} color="#0062d1" method={v.summary.measures.interest_pct.method} />
-          <Metric label="Stated intent (would buy, ≥ 4/5)" value={metrics.intent} color={DEC_COLOR.interested} />
-          <Metric label={`Price acceptance (WTP ≥ ${price} EGP)`} value={metrics.accept} color="#b28600" />
-          <Card title="Stated intent by round (≥ 4/5)">
+          <Metric label={tr("measure.interest")} value={metrics.interest} color="#0062d1" method={v.summary.measures.interest_pct.method} />
+          <Metric label={tr("sim.statedLabel")} value={metrics.intent} color={DEC_COLOR.interested} />
+          <Metric label={tr("sim.acceptance", { price: fmtEGP(price, lang) })} value={metrics.accept} color="#b28600" />
+          <Card title={tr("sim.byRound")}>
             <div className="flex h-24 items-end gap-2">
               {v.summary.herding.per_round.map((h, k) => { const val = statedSeries[k]; return (
                 <div key={h.round} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="w-full rounded-t" title={`stated intent ${val}%`}
+                  <div className="w-full rounded-t" title={tr("sim.statedTip", { v: val })}
                     style={{ height: `${Math.max(4, val * 2)}px`, background: h.round <= round && pos > 0 ? DEC_COLOR.interested : "#c6c6c6" }} />
-                  <span className="text-[10px] text-muted">R{h.round}</span>
+                  <span className="text-[10px] text-muted">{tr("live.roundShort", { r: h.round })}</span>
                 </div>
               ); })}
             </div>
-            <p className="mt-2 text-[11px] text-muted">derived · herding check: diversity drop {v.summary.herding.diversity_drop_pct}% {v.summary.herding.flag ? "(flagged)" : "(no collapse)"}</p>
+            <p className="mt-2 text-[11px] text-muted">{tr("sim.herding", { d: v.summary.herding.diversity_drop_pct, state: v.summary.herding.flag ? tr("sim.flagged") : tr("sim.noCollapse") })}</p>
           </Card>
         </div>
 
-        <Card className="lg:col-span-5" title={<>Agents <span className="font-normal text-muted">· click one</span></>}
+        <Card className="lg:col-span-5" title={<>{tr("pop.agents")} <span className="font-normal text-muted">· {tr("sim.clickOne")}</span></>}
           right={<Legend />}>
           <div className="flex flex-wrap gap-2">
             {ids.map((id) => {
@@ -154,7 +159,7 @@ function Room({ run }: { run: Run }) {
               const justNow = cur && cur.agent_id === id && pos > 0;
               return (
                 <button key={id} onClick={() => setSel(id)} title={`${people[id]?.name} (${id})`}
-                  aria-label={`${people[id]?.name ?? id}: ${r ? r.decision : "waiting"}`}
+                  aria-label={`${people[id]?.name ?? id}: ${r ? tr(decKey(r.decision)) : tr("sim.waiting")}`}
                   className={`relative grid h-7 w-7 place-items-center rounded-full border transition-colors duration-300 ${sel === id ? "ring-2 ring-ink ring-offset-2" : ""}`}
                   style={{ background: r ? TILE[r.decision].bg : "#fafafa", borderColor: r ? TILE[r.decision].border : "#e5e5e5" }}>
                   <span aria-hidden className="h-2.5 w-2.5 rounded-full transition-colors duration-300" style={{ background: r ? DEC_COLOR[r.decision] : "#e5e5e5" }} />
@@ -166,7 +171,7 @@ function Room({ run }: { run: Run }) {
           {sel && <AgentPanel run={run} vi={vi} id={sel} upTo={round} onClose={() => setSel(null)} />}
         </Card>
 
-        <Card className="lg:col-span-4" title="Agent activity (Egyptian Arabic, simulated)">
+        <Card className="lg:col-span-4" title={tr("sim.activity")}>
           <div className="h-[420px] space-y-2 overflow-y-auto pe-1">
             <AnimatePresence initial={false}>
               {feed.map((e) => {
@@ -175,37 +180,37 @@ function Room({ run }: { run: Run }) {
                   <motion.div key={`${e.idx}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
                     className="cursor-pointer rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-strong" onClick={() => setSel(e.agent_id)}>
                     <div className="flex items-center justify-between text-[11px] text-muted">
-                      <span><b className="text-ink ar">{p?.name}</b> · {p?.age} · {p?.urban ? "urban" : "rural"} · R{e.round}</span>
+                      <span><b className="text-ink ar">{p?.name}</b> · {p ? fmtNum(p.age, lang) : ""} · {tr(p?.urban ? "dims.urban" : "dims.rural")} · {tr("live.roundShort", { r: e.round })}</span>
                       <span className="ar rounded-full px-2 text-[11px] font-medium" style={{ background: TILE[e.decision].bg, color: DEC_TEXT[e.decision] }}>{DEC_AR[e.decision]}</span>
                     </div>
                     <p dir="rtl" className="ar mt-1 text-sm leading-relaxed">{e.reason}</p>
                     {e.influenced_by.length > 0 && (
-                      <p className="mt-1 text-[11px] text-brand">influenced by {e.influenced_by.map((i) => people[i]?.name ?? i).join("، ")}</p>
+                      <p className="mt-1 text-[11px] text-brand">{tr("sim.influencedBy", { names: e.influenced_by.map((i) => people[i]?.name ?? i).join("، ") })}</p>
                     )}
                   </motion.div>
                 );
               })}
             </AnimatePresence>
-            {pos === 0 && <p className="p-6 text-center text-sm text-muted">Press Start to replay the simulation.</p>}
+            {pos === 0 && <p className="p-6 text-center text-sm text-muted">{tr("sim.pressStart")}</p>}
           </div>
         </Card>
 
-        <Card className="lg:col-span-6" title="Top objections (agents shown so far)">
+        <Card className="lg:col-span-6" title={tr("sim.topObjections")}>
           {objections.length ? objections.map(([k, c]) => (
             <div key={k} className="mb-2">
               <div className="flex justify-between text-sm"><span className="ar">{objLabel[k] ?? k}</span><span className="tabular-nums text-muted">{c}</span></div>
               <div className="h-1.5 rounded bg-line"><div className="h-full rounded bg-no" style={{ width: `${(100 * c) / n}%` }} /></div>
             </div>
-          )) : <p className="text-sm text-muted">No objections yet.</p>}
+          )) : <p className="text-sm text-muted">{tr("sim.noObjections")}</p>}
         </Card>
-        <Card className="lg:col-span-6" title="Influential nodes (cited as influence)">
+        <Card className="lg:col-span-6" title={tr("sim.influential")}>
           {influence.length ? influence.map(([id, c]) => (
             <button key={id} onClick={() => setSel(id)} className="mb-1.5 flex w-full items-center justify-between rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-bg">
               <span className="ar">{people[id]?.name} <span className="text-xs text-muted">({id})</span></span>
-              <span className="text-xs text-muted">{c} mentions</span>
+              <span className="text-xs text-muted">{tr("sim.mentions", { c })}</span>
             </button>
-          )) : <p className="text-sm text-muted">Influence appears from round 1 (word of mouth).</p>}
-          <p className="mt-2 text-[11px] text-muted">{roundRevealed.length} reactions in round {round} so far. Logs: {run.llm_fallbacks} LLM fallbacks{run.llm_first_error ? `, first error: ${run.llm_first_error}` : ""}.</p>
+          )) : <p className="text-sm text-muted">{tr("sim.influenceFrom1")}</p>}
+          <p className="mt-2 text-[11px] text-muted">{tr("sim.logs", { k: roundRevealed.length, r: round, f: run.llm_fallbacks })}{run.llm_first_error ? ` ${tr("sim.firstError", { e: run.llm_first_error })}` : ""}</p>
         </Card>
       </div>
     </>
@@ -223,16 +228,19 @@ function Metric({ label, value, color, method }: { label: string; value: number 
 }
 
 function Legend() {
+  const tr = useT();
   return (
     <div className="flex gap-2 text-[11px]">
       {(["interested", "maybe", "no"] as Decision[]).map((d) => (
-        <span key={d} className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{d}</span>
+        <span key={d} className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ background: DEC_COLOR[d] }} />{tr(decKey(d))}</span>
       ))}
     </div>
   );
 }
 
 export function AgentPanel({ run, vi, id, upTo, onClose }: { run: Run; vi: number; id: string; upTo?: number; onClose: () => void }) {
+  const tr = useT();
+  const { lang } = useLang();
   const p = run.personas.find((x) => x.id === id);
   const v = run.variants[vi];
   if (!p) return null;
@@ -241,16 +249,16 @@ export function AgentPanel({ run, vi, id, upTo, onClose }: { run: Run; vi: numbe
     <div className="mt-4 rounded-md border border-brand/30 bg-bg p-3">
       <div className="flex items-start justify-between">
         <div>
-          <div className="ar font-semibold">{p.name} <span className="text-xs font-normal text-muted">({p.id}, synthetic persona)</span></div>
-          <div className="text-xs text-muted">{p.gender}, {p.age} · <span className="ar">{p.occupation}</span> · household {p.hh_size} · quintile {p.quintile} · {p.internet ? "uses internet" : "no internet"}</div>
+          <div className="ar font-semibold">{p.name} <span className="text-xs font-normal text-muted">{tr("sim.syntheticPersona", { id: p.id })}</span></div>
+          <div className="text-xs text-muted">{p.gender === "male" ? tr("dims.male") : p.gender === "female" ? tr("dims.female") : p.gender} · {tr("pop.yrs", { a: p.age })} · <span className="ar">{p.occupation}</span> · {tr("pop.household", { n: p.hh_size })} · {tr("dims.q", { q: p.quintile })} · {p.internet ? tr("dims.usesInternet") : tr("dims.noInternet")}</div>
         </div>
-        <button onClick={onClose} className="text-xs text-muted">close</button>
+        <button onClick={onClose} className="text-xs text-muted">{tr("sim.close")}</button>
       </div>
       <ol className="mt-2 space-y-1.5">
         {hist.map((r) => (
           <li key={r.round} className="text-sm">
-            <span className="me-2 rounded-full px-2 text-[11px] font-medium" style={{ background: TILE[r.decision].bg, color: DEC_TEXT[r.decision] }}>R{r.round} {r.decision}</span>
-            <span className="text-xs text-muted">intent {r.intent}/5 · WTP {r.wtp_egp} EGP</span>
+            <span className="me-2 rounded-full px-2 text-[11px] font-medium" style={{ background: TILE[r.decision].bg, color: DEC_TEXT[r.decision] }}>{tr("live.roundShort", { r: r.round })} {tr(decKey(r.decision))}</span>
+            <span className="text-xs text-muted">{tr("net.intentWtp", { i: r.intent, wtp: fmtEGP(r.wtp_egp, lang) })}</span>
             <p dir="rtl" className="ar text-sm">{r.reason}</p>
             {r.influenced_by.length > 0 && <p className="text-[11px] text-brand">← {r.influenced_by.map((i) => run.personas.find((x) => x.id === i)?.name ?? i).join("، ")}</p>}
           </li>

@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { catalogs, interpolate, lookup, type MessageKey } from "./messages";
 
 export type Lang = "en" | "ar";
 
@@ -39,4 +40,11 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useLang = () => useContext(Ctx);
-export const t = (lang: Lang, en: string, ar: string) => (lang === "ar" ? ar : en);
+
+/** Translate a catalog key in the current language: tr("overview.liftVsBaseline", { pts: "+28" }). */
+export function useT(): (key: MessageKey, vars?: Record<string, string | number>) => string {
+  const { lang } = useLang();
+  return useCallback((key: MessageKey, vars?: Record<string, string | number>) => interpolate(lookup(catalogs[lang], key), vars), [lang]);
+}
+
+export type { MessageKey };
