@@ -778,11 +778,19 @@ export interface RoundSnapshot {
   agents: AgentSnapshot[];
 }
 
+/** Interest and stated intent are different measures (blueprint 2.3 principle 3); both are reported per round. */
 export interface RoundStat {
   scenario_id: string;
   round_number: number;
   mean_intent: number;
   intent_sd: number;
+  /** Share of agents with stated intent >= 4 of 5 (would buy) */
+  stated_intent_pct: number;
+  /** Share of agents interested: interest score >= 0.5; intent >= 3 when the engine stored no interest score */
+  interest_pct?: number | null;
+  /** How interest_pct was measured; the API always sets it. null only on engine rows that carry no interest measure yet (never filled in from stated intent) */
+  interest_method?: "interest_score>=0.5" | "intent>=3" | null;
+  /** @deprecated Alias of stated_intent_pct, kept for one release; use stated_intent_pct */
   interested_pct: number;
   /** Agents whose stated intent changed in this round */
   changed: number;

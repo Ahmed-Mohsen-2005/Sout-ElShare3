@@ -111,12 +111,31 @@ class ObjectionCount(Schema):
 
 
 class RoundStat(Schema):
+    """Interest and stated intent are different measures (blueprint 2.3 principle 3); both are reported per round."""
     scenario_id: Id
     round_number: int
     mean_intent: float
     intent_sd: float
-    interested_pct: float
+    stated_intent_pct: float = Field(description="Share of agents with stated intent >= 4 of 5 (would buy)")
+    interest_pct: Optional[float] = Field(None, description="Share of agents interested: interest score >= 0.5; "
+                                                            "intent >= 3 when the engine stored no interest score")
+    interest_method: Optional[Literal["interest_score>=0.5", "intent>=3"]] = Field(
+        None, description="How interest_pct was measured; the API always sets it. null only on engine rows that "
+                          "carry no interest measure yet (never filled in from stated intent)")
+    interested_pct: float = Field(description="@deprecated Alias of stated_intent_pct, kept for one release; "
+                                              "use stated_intent_pct", json_schema_extra={"deprecated": True})
     changed: int = Field(description="Agents whose stated intent changed in this round")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _alias(cls, data):
+        """Rows from producers that only know the old name (the engine's round_stats until #97) still validate."""
+        if isinstance(data, dict):
+            if "stated_intent_pct" not in data and "interested_pct" in data:
+                data = {**data, "stated_intent_pct": data["interested_pct"]}
+            if "interested_pct" not in data and "stated_intent_pct" in data:
+                data = {**data, "interested_pct": data["stated_intent_pct"]}
+        return data
 
 
 class Influencer(Schema):

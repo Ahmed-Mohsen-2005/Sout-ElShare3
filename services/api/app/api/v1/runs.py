@@ -58,7 +58,7 @@ def _round_stats(s, run_id, scenario_id=None):
         m = sum(ints) / len(ints)
         out.append(S.RoundStat(scenario_id=sid, round_number=rnd, mean_intent=round(m, 2),
                                intent_sd=round(math.sqrt(sum((i - m) ** 2 for i in ints) / len(ints)), 2),
-                               interested_pct=round(100 * sum(i >= 4 for i in ints) / len(ints), 1),
+                               **runner.round_shares(ints, [o.interest for o in xs]),
                                changed=sum(o.changed for o in xs)))
     return out
 
