@@ -814,6 +814,32 @@ export interface RunEvent {
   created_at: string;
 }
 
+/** One row of GET /api/v1/runs (issue #81): every run of the caller's organisation, newest first. */
+export interface RunListEntry {
+  /** v1 run id, e.g. "run-3fa2b81c09de" */
+  id: string;
+  /** Integer id the legacy run picker uses; null if the run never had one */
+  legacy_run_id?: number | null;
+  study_id?: string | null;
+  /** Study.title; null for runs without a study */
+  study_title?: string | null;
+  /** "<product[:50]> | <place> | <prices> EGP | n=<n> | <engine>", the legacy title format */
+  title: string;
+  product: string;
+  status: "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+  engine: "rules" | "llm";
+  sample_size: number;
+  rounds: number;
+  seed: number;
+  scenario_ids: string[];
+  /** Same order as scenario_ids; baseline first */
+  scenario_names: string[];
+  created_at: string;
+  completed_at?: string | null;
+  error?: RunError | null;
+  simulated?: true;
+}
+
 export interface RunSummary {
   run: SimulationRun;
   scenario_results: ScenarioResult[];
