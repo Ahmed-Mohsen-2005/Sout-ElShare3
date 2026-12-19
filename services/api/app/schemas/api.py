@@ -111,11 +111,17 @@ class ObjectionCount(Schema):
 
 
 class RoundStat(Schema):
+    """Interest and stated intent are different measures (blueprint 2.3 principle 3); both are reported per round."""
     scenario_id: Id
     round_number: int
     mean_intent: float
     intent_sd: float
-    interested_pct: float
+    stated_intent_pct: float = Field(description="Share of agents with stated intent >= 4 of 5 (would buy)")
+    interest_pct: Optional[float] = Field(description="Share of agents interested: interest score >= 0.5; "
+                                                      "intent >= 3 when the engine stored no interest score")
+    interest_method: Literal["interest_score>=0.5", "intent>=3"]
+    interested_pct: float = Field(description="@deprecated Alias of stated_intent_pct, kept for one release; "
+                                              "use stated_intent_pct", json_schema_extra={"deprecated": True})
     changed: int = Field(description="Agents whose stated intent changed in this round")
 
 

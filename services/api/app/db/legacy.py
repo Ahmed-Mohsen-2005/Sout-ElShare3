@@ -141,6 +141,7 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
                     opinions.append(S.OpinionState(
                         id=f"{run_id}:{sid}:{rnd}:{pid}", run_id=run_id, scenario_id=sid, persona_id=pid,
                         round_number=rnd, stated_intent=r["intent"], raw_intent=r.get("raw_intent"), changed=changed,
+                        interest=(r.get("scores") or {}).get("interest"),  # stored, never derived from intent
                         change_reason=r["reason"] if changed else None,
                         influenced_by=list(r.get("influenced_by") or []) if changed else []))
                     prev[pid] = r["intent"]

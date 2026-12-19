@@ -80,7 +80,8 @@ first reaction and at most 1 intent point per round.</li>
                 mm = next((x for x in v["summary"]["segments"].get(name, []) if x["segment"] == seg["segment"]), None)
                 vals.append(f"{mm['interested_pct']}%" if mm else "-")
             segrows.append([_e(name), _e(seg["segment"]), str(seg["n"]) + (" (low n)" if seg["n"] < 10 else "")] + vals)
-    s.append(("Segment findings", _table(["Dimension", "Segment", "n"] + [v["brief"]["scenario_name"] for v in vs], segrows)))
+    s.append(("Segment findings", "<p class='note'>Stated intent (intent &gt;= 4) by segment.</p>"
+              + _table(["Dimension", "Segment", "n"] + [v["brief"]["scenario_name"] for v in vs], segrows)))
     # 9. Price and scenario analysis
     s.append(("Price and scenario analysis", _table(["Scenario", "Price", "Median WTP (EGP)", "Revenue proxy per person reached (EGP)"], [
         [_e(v["brief"]["scenario_name"]), f"{v['brief']['price']:g}", f"{v['summary']['median_wtp']:g}",
@@ -94,8 +95,12 @@ first reaction and at most 1 intent point per round.</li>
         f"<blockquote dir='rtl'>«{_e(q['text'])}»<br><small>{_e(q['name'])} · {_e(q['who'])} · simulated</small></blockquote>"
         for k in ("interested", "no") for q in vs[0]["summary"]["quotes"][k][:2])))
     # 11. Social simulation
-    s.append(("Social simulation", _table(["Scenario", "Interested by round", "Opinion spread change", "Agents who changed their mind", "Herding flag"], [
-        [_e(v["brief"]["scenario_name"]), " → ".join(f"{r['interested_pct']}%" for r in v["summary"]["herding"]["per_round"]),
+    s.append(("Social simulation", _table(["Scenario", "Stated intent (would buy, intent >= 4) by round", "Interest by round",
+                                            "Opinion spread change", "Agents who changed their mind", "Herding flag"], [
+        [_e(v["brief"]["scenario_name"]),
+         " → ".join(f"{r.get('stated_intent_pct', r['interested_pct'])}%" for r in v["summary"]["herding"]["per_round"]),
+         " → ".join(f"{r['interest_pct']}%" for r in v["summary"]["herding"]["per_round"])
+         if all(r.get("interest_pct") is not None for r in v["summary"]["herding"]["per_round"]) else "not recorded",
          f"{-v['summary']['herding']['diversity_drop_pct']:+d}%", str(len(v["summary"]["switched"])),
          "yes" if v["summary"]["herding"]["flag"] else "no"] for v in vs])
         + "<p class='note'>The social network is modelled, not measured.</p>"))

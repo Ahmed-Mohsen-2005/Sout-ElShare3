@@ -57,6 +57,19 @@ def _set(db, run_id, **fields):
             setattr(row, k, v)
 
 
+def round_shares(intents: list, interests: list) -> dict:
+    """Stated intent (intent >= 4) and interest for one round (issue #82). Interest uses the stored interest score
+    (>= 0.5) only when every agent has one; otherwise intent >= 3 for the whole group, and the method says so."""
+    n = len(intents) or 1
+    stated = round(100 * sum(i >= 4 for i in intents) / n, 1)
+    if intents and all(x is not None for x in interests):
+        interest, method = round(100 * sum(x >= 0.5 for x in interests) / n, 1), "interest_score>=0.5"
+    else:
+        interest, method = round(100 * sum(i >= 3 for i in intents) / n, 1), "intent>=3"
+    return {"stated_intent_pct": stated, "interest_pct": interest, "interest_method": method,
+            "interested_pct": stated}  # deprecated alias of stated_intent_pct, kept for one release
+
+
 def _variant_events(log: EventLog, sid: str, rounds: list, people: list):
     """Per-agent and per-round events for one completed scenario (control room feed)."""
     names = {p["id"]: p["name"] for p in people}
@@ -70,7 +83,7 @@ def _variant_events(log: EventLog, sid: str, rounds: list, people: list):
         m = sum(ints) / len(ints)
         log.emit("round_completed", {"mean_intent": round(m, 2),
                                      "intent_sd": round(math.sqrt(sum((i - m) ** 2 for i in ints) / len(ints)), 2),
-                                     "interested_pct": round(100 * sum(i >= 4 for i in ints) / len(ints), 1)},
+                                     **round_shares(ints, [(r.get("scores") or {}).get("interest") for r in rr.values()])},
                  scenario_id=sid, round_number=rnd)
 
 

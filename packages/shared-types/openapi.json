@@ -7626,9 +7626,36 @@
             "type": "number",
             "title": "Intent Sd"
           },
+          "stated_intent_pct": {
+            "type": "number",
+            "title": "Stated Intent Pct",
+            "description": "Share of agents with stated intent >= 4 of 5 (would buy)"
+          },
+          "interest_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Pct",
+            "description": "Share of agents interested: interest score >= 0.5; intent >= 3 when the engine stored no interest score"
+          },
+          "interest_method": {
+            "type": "string",
+            "enum": [
+              "interest_score>=0.5",
+              "intent>=3"
+            ],
+            "title": "Interest Method"
+          },
           "interested_pct": {
             "type": "number",
-            "title": "Interested Pct"
+            "title": "Interested Pct",
+            "description": "@deprecated Alias of stated_intent_pct, kept for one release; use stated_intent_pct",
+            "deprecated": true
           },
           "changed": {
             "type": "integer",
@@ -7643,10 +7670,14 @@
           "round_number",
           "mean_intent",
           "intent_sd",
+          "stated_intent_pct",
+          "interest_pct",
+          "interest_method",
           "interested_pct",
           "changed"
         ],
-        "title": "RoundStat"
+        "title": "RoundStat",
+        "description": "Interest and stated intent are different measures (blueprint 2.3 principle 3); both are reported per round."
       },
       "RunCreate": {
         "properties": {
