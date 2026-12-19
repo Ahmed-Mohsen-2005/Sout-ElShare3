@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from services.api.app import schemas as S
 from services.llm import get_provider, track
+from services.orchestrator.offer_text import extract as extract_offers
 from services.population.data_sources import CATS, GOVS, NATIONAL
 
 ARABIC = re.compile(r"[؀-ۿ]")
@@ -103,17 +104,21 @@ def _price_range(lo, hi, unit):
 
 
 def rules_extract(text: str) -> S.StudyBrief:
-    """No-LLM fallback: reuses the legacy regex parser for product, place, category, prices, unit."""
-    from services.api.app.main import regex_brief  # lazy: main imports the API routers
-    r = regex_brief(text)
-    prices = sorted({r["price_a"], r["price_b"]}) if re.search(r"\d", text) else []
-    first = text.strip().split("\n")[0][:120]
+    """No-LLM fallback: the legacy regex parser for place, category and unit; offer_text for the product name and the
+    offers in the order the brief gives them (current price first, then other prices, discounts, channels)."""
+    from services.api.app.main import CAT_WORDS, regex_brief  # lazy: main imports the API routers
+    r, m = regex_brief(text), extract_offers(text, cat_words=CAT_WORDS)
+    base = m.baseline_price
+    prices = ([base] if base is not None else []) + [p for p in m.prices if p != base]
+    alternatives = ([f"{p:g} EGP" for p in prices] + [f"{d:g}% off" for d in m.discounts_pct]
+                    + list(m.channel_labels))
     return _finish({
-        "study_name": first[:60] or "Untitled study", "business_problem": text.strip()[:500], "product_service": first,
-        "category": r["category"], "geographic_scope": r["governorate"],
-        "primary_decision": "Which price to launch at" if len(prices) > 1 else "",
-        "alternatives": [f"{p:g} EGP" for p in prices],
-        "price_range": _price_range(prices[0], prices[-1], r["unit"]) if prices else None,
+        "study_name": m.product[:60] or "Untitled study", "business_problem": text.strip()[:500],
+        "product_service": m.product, "category": r["category"], "geographic_scope": r["governorate"],
+        "current_proposition": f"{base:g} EGP" if base is not None else None,
+        "primary_decision": "Which option to launch: keep the current offer or change it" if len(alternatives) > 1 else "",
+        "alternatives": alternatives,
+        "price_range": _price_range(min(prices), max(prices), r["unit"]) if prices else None,
         "input_language": detect_language(text),
     }, parsed_by="regex")
 
