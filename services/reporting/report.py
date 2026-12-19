@@ -130,7 +130,9 @@ h1{{margin-bottom:0}} .sub{{color:#5b6478}} h2{{border-bottom:2px solid #1f6f8b;
 table{{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}} th,td{{border:1px solid #d9dde6;padding:5px 7px;text-align:left;vertical-align:top}}
 th{{background:#f1f4f8}} .note{{color:#5b6478;font-size:12px}} blockquote{{background:#f7f8fb;margin:6px 0;padding:6px 10px;border-right:3px solid #1f6f8b}}
 .bar{{background:#fff4d6;border:1px solid #e6c766;padding:8px 12px;border-radius:6px}} .print{{float:right}}
-@media print{{.print{{display:none}} section{{break-inside:avoid-page}} body{{margin:0}}}}
+@media print{{.print{{display:none}} body{{margin:0;max-width:none;padding:0;font-family:"Noto Sans","Liberation Sans","Noto Naskh Arabic","Noto Sans Arabic","DejaVu Sans",sans-serif}}
+section{{break-inside:auto}} h2{{break-after:avoid}} table{{break-inside:auto}} tr{{break-inside:avoid}}}}
+@page{{size:A4;margin:18mm;@bottom-center{{content:"Simulated reactions for screening, not a survey of real people. Page " counter(page) " of " counter(pages);font-size:9px;color:#5b6478;font-family:"Noto Sans","Liberation Sans","DejaVu Sans",sans-serif}}}}
 </style></head><body>
 <button class="print" onclick="window.print()">Download PDF</button>
 <h1>Decision report: {_e(st['product'])}</h1>

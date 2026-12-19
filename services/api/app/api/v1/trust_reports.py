@@ -191,12 +191,13 @@ MEDIA = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 
 
 @router.get("/reports/{report_id}/download", tags=["reports"],
-            responses={200: {"content": {"text/html": {}, **{m: {} for m in MEDIA.values()}}},
-                       501: {"description": "PDF export not built yet (task M1-12)"}})
-def download_report(report_id: str, format: str = "html", s: Session = Depends(session)):
-    """html: the 15-section report. xlsx / pptx: workbook and slides built from the run's stored results (M1-13)."""
+            responses={200: {"content": {"text/html": {}, "application/pdf": {}, **{m: {} for m in MEDIA.values()}}},
+                       501: {"description": "PDF export is not available on this server (WeasyPrint or Pango missing)"}})
+async def download_report(report_id: str, format: str = "html", s: Session = Depends(session)):
+    """html: the 15-section report. pdf: the same report rendered on the server (issue #86). xlsx / pptx: workbook
+    and slides built from the run's stored results (M1-13)."""
     report = must_get(s, S.Report, report_id)
-    if format in ("html", "xlsx", "pptx"):
+    if format in ("html", "xlsx", "pptx", "pdf"):
         audit(s, "report.download", "report", report_id, format=format)  # exports are audited (blueprint 11.3)
     if format == "html":
         return HTMLResponse(with_trust_notice(_report_html(s, report.run_id), report.trust_review))
@@ -207,5 +208,16 @@ def download_report(report_id: str, format: str = "html", s: Session = Depends(s
         return Response(data, media_type=MEDIA[format],
                         headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
     if format == "pdf":
-        raise HTTPException(501, "Server-side PDF export is task M1-12; open the HTML report and use the browser's Print to PDF.")
+        from starlette.concurrency import run_in_threadpool
+        from services.reporting import pdf
+        html = with_trust_notice(_report_html(s, report.run_id), report.trust_review)  # same banner as the HTML
+        product = (s.get(M.SimulationRun, report.run_id).request or {}).get("product") or "report"
+        try:
+            data = await run_in_threadpool(pdf.html_to_pdf, html, title=f"Decision report (simulated): {product}",
+                                           run_id=report.run_id)
+        except pdf.PdfUnavailable as e:
+            raise HTTPException(501, f"PDF export is not available on this server ({e}). Open the HTML report and "
+                                     "use the browser's Print to PDF.")
+        return Response(data, media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{report_id}.pdf"'})
     raise HTTPException(422, "format must be html, xlsx, pptx or pdf")

@@ -161,7 +161,10 @@ def test_full_flow_from_study_to_report():
     assert ok(c.get(f"{V1}/reports/{rep['id']}"))["run_id"] == rid
     html = c.get(f"{V1}/reports/{rep['id']}/download")
     assert html.status_code == 200 and "Not a survey of real people" in html.text
-    assert c.get(f"{V1}/reports/{rep['id']}/download", params={"format": "pdf"}).status_code == 501
+    from services.reporting import pdf  # 200 PDF where WeasyPrint and Pango exist, else 501 naming the reason (#86)
+    got = c.get(f"{V1}/reports/{rep['id']}/download", params={"format": "pdf"})
+    assert (got.status_code, got.headers["content-type"]) == (200, "application/pdf") if pdf.available()[0] else \
+        got.status_code == 501 and "Print to PDF" in got.json()["detail"]
 
 
 def test_run_is_reproducible_with_the_same_seed():
