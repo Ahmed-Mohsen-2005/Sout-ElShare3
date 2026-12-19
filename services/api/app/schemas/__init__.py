@@ -39,3 +39,9 @@ __all__ = [m.__name__ for m in ALL_MODELS + API_MODELS] + ["API_MODELS",
     "ReportClaim", "ReportSection", "RunError", "RunVersions", "Stability", "StateVariable", "StructuredResponse",
     "WillingnessToPay",
 ]
+
+# Creative comparison API (issue #79)
+from .creative import (CreativeCompareRequest, CreativeComparison, CreativeDimensions, CreativeInput,  # noqa: E402
+                       CreativeJob, CreativeRow, CreativeSegmentRow, CreativeVsBaseline)
+API_MODELS += [CreativeInput, CreativeCompareRequest, CreativeDimensions, CreativeSegmentRow, CreativeVsBaseline,
+               CreativeRow, CreativeComparison, CreativeJob]

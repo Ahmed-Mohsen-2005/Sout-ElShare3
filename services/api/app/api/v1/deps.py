@@ -27,6 +27,8 @@ def database() -> Database:
         _db = Database().migrate()
         from .runner import recover_interrupted  # runs a stopped server left behind
         recover_interrupted(_db)
+        from .creative import recover_interrupted as recover_creative  # creative comparisons too (issue #79)
+        recover_creative(_db)
     return _db
 
 

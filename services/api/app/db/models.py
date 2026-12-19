@@ -384,3 +384,21 @@ class ApiKey(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class CreativeJob(Base):
+    """One creative comparison (issue #79): request, guardrail result and the engine result, by organisation."""
+    __tablename__ = "creative_jobs"
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(255), index=True)
+    study_id: Mapped[Optional[str]] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    engine_used: Mapped[Optional[str]] = mapped_column(String(10))
+    request: Mapped[dict[str, Any]] = mapped_column(Json)
+    guardrail: Mapped[dict[str, Any]] = mapped_column(Json)
+    result: Mapped[Optional[dict[str, Any]]] = mapped_column(Json)
+    error: Mapped[Optional[dict[str, Any]]] = mapped_column(Json)
+    simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

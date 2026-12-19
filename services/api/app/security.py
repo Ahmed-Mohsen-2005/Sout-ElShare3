@@ -20,6 +20,7 @@ EXPENSIVE = (  # (method, path prefix, path suffix): calls that run simulations 
     ("POST", "/api/v1/pipeline", ""), ("POST", "/api/v1/studies/", "/runs"), ("POST", "/api/v1/studies/", "/brief"),
     ("POST", "/api/v1/studies/", "/design/propose"), ("POST", "/api/v1/runs/", "/retry"),
     ("POST", "/api/v1/runs/", "/next-test/approve"), ("POST", "/api/v1/uploads", ""),
+    ("POST", "/api/v1/creative/compare", ""),
 )
 LEGACY_DATA = ("/api/study", "/api/runs", "/api/brief")  # unscoped legacy data; /api/meta and /api/demo stay open
 HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
