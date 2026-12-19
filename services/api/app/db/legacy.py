@@ -97,6 +97,7 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
     """Write one /api/study result as v1 rows. Returns the run id.
     With `scenario_ids` (one per variant, in order) the run attaches to a study's existing scenarios;
     without them, scenario rows are created from the run's briefs."""
+    from services.api.app.versions import run_versions  # lazy: versions imports main
     run_id = run_id or f"run-{uuid.uuid4().hex[:12]}"
     engine, variants, people = result["engine"], result["variants"], result["personas"]
     if scenario_ids is not None and len(scenario_ids) != len(variants):
@@ -113,8 +114,9 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
     run = S.SimulationRun(
         id=run_id, study_id=study_id, scenario_ids=sids, status="completed", engine=engine, sample_size=len(people),
         rounds=len(variants[0]["rounds"]) - 1, seed=lv["seed"], repeats=lv.get("repeats", 1),
-        versions=S.RunVersions(**lv, dataset=dataset_version(), sampling_method="aggregate-calibrated-selection",
-                               llm_provider="anthropic" if engine == "llm" else None, llm_model=result.get("model")),
+        versions=run_versions(engine, lv["seed"], lv.get("repeats", 1), result.get("engine_versions"), result.get("model"),
+                              (result.get("sampling") or {}).get("sampling_meta"),
+                              creative=engine == "llm" and bool(result.get("creative"))),  # issue #78
         cost=S.CostMetadata(llm_calls=result.get("llm_calls", 0), llm_fallbacks=result.get("llm_fallbacks", 0),
                             first_error=result.get("llm_first_error")),
         completed_at=now)

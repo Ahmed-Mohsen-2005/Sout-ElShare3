@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.api.app import schemas as S
-from services.api.app.db import dataset_version, get, list_, save
+from services.api.app.db import get, list_, save
 from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
 
@@ -65,11 +65,10 @@ def _round_stats(s, run_id, scenario_id=None):
 
 def _queue(db, request: dict, study_id, scenario_ids, sample_size, rounds, seed, engine, repeats) -> str:
     """Create the run row (status queued) in its own committed transaction."""
-    from services.api.app import main as legacy
+    from services.api.app.versions import run_versions
     run = S.SimulationRun(id=new_id("run"), study_id=study_id, scenario_ids=scenario_ids, status="queued", engine=engine,
                           sample_size=sample_size, rounds=rounds, seed=seed, repeats=repeats,
-                          versions=S.RunVersions(**legacy.engine_versions(engine, seed, repeats), dataset=dataset_version(),
-                                                 sampling_method="aggregate-calibrated-selection"))
+                          versions=run_versions(engine, seed, repeats))
     with db.session() as s:
         save(s, run, request=request, data_provenance=[], population_check=[], recommendations=[], created_at=now())
     return run.id

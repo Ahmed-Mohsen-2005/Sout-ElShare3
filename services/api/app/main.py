@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from services.api.app.api.v1 import router as v1_router
 from services.api.app.ops import install as install_ops
+from services.api.app.versions import run_versions
 from services.api.app.security import install as install_security
 from services.analytics.analysis import DEFAULT_CONVERSION, confidence, recommend, stability, summarize
 from services.population.data_sources import CATS, GOVS, NATIONAL, category_options, governorate_options, inflator, run_data
@@ -211,12 +212,6 @@ async def parse_brief(b: BriefText):
 
 
 # ---------------------------------------------------------------- study
-def engine_versions(engine: str, seed: int, repeats: int) -> dict:
-    """Versions of the code that produce a run (blueprint 14.2); stored with every run."""
-    return {"app": APP_VERSION, "persona_schema": "1", "behavioral_model": "rules-utility-1" if engine == "rules" else "llm-1",
-            "social_model": "fj-anchor-0.4-step1", "confidence_rubric": "v1", "seed": seed, "repeats": repeats}
-
-
 def resolve_engine(requested: str) -> str:
     engine = "llm" if (requested == "llm" or (requested == "auto" and llm_available())) else "rules"
     if engine == "llm" and not llm_available():
@@ -300,7 +295,8 @@ async def execute_study(s: Study, progress=None) -> dict:
         "llm_fallbacks": sum(v["llm_fallbacks"] for v in main_runs + list(extra)),
         "llm_first_error": next((v["llm_first_error"] for v in main_runs if v["llm_first_error"]), None),
         "model": os.environ.get("SES_MODEL", "claude-haiku-5-5") if engine == "llm" else None,
-        "versions": engine_versions(engine, s.seed, repeats),
+        "versions": run_versions(engine, s.seed, repeats, model=os.environ.get("SES_MODEL", "claude-haiku-5-5")
+                                 if engine == "llm" else None).model_dump(),  # issue #78: real versions
     }
     gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
     prices = " vs ".join(f"{b['price']:g}" for b in briefs)

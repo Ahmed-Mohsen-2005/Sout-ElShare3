@@ -19,7 +19,7 @@ from typing import Callable, Optional, Type, TypeVar
 
 from pydantic import BaseModel
 
-from .registry import FALLBACK_BETA, SERVER_FALLBACK_MODELS, cost_usd, model_for, prompt_version
+from .registry import FALLBACK_BETA, SERVER_FALLBACK_MODELS, cost_usd, model_for, prompt_version, template_version
 from .usage import CallRecord, current_tracker
 
 T = TypeVar("T", bound=BaseModel)
@@ -48,8 +48,7 @@ class BaseProvider:
         model = model_for(role)
         pv = None
         if prompt_id:
-            schema = json.dumps(output_format.model_json_schema(), sort_keys=True, ensure_ascii=False)
-            pv = prompt_version(prompt_id, "\n".join([system or "", template, schema]))
+            pv = template_version(prompt_id, system, template, output_format)
         t0 = time.perf_counter()
         rec = CallRecord(role=role, model=model, requested_model=model, prompt_version=pv, latency_ms=0.0, ok=False)
         try:
