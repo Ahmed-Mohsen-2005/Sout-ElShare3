@@ -3545,6 +3545,91 @@
           }
         }
       }
+    },
+    "/api/v1/creative/compare": {
+      "post": {
+        "tags": [
+          "creative"
+        ],
+        "summary": "Create Comparison",
+        "description": "Queue a comparison of 2 to 6 creatives (first = baseline) and return at once (202); poll\nGET /creative/compare/{id}. With SES_RUN_MODE=inline (serverless) the job is finished in the response.",
+        "operationId": "create_comparison_api_v1_creative_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreativeCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreativeJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/creative/compare/{job_id}": {
+      "get": {
+        "tags": [
+          "creative"
+        ],
+        "summary": "Get Comparison",
+        "description": "The job and, once completed, its result. A failed job is 200 with status 'failed' and the error.",
+        "operationId": "get_comparison_api_v1_creative_compare__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreativeJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5007,6 +5092,731 @@
           "disproving_experiments"
         ],
         "title": "CouncilReport"
+      },
+      "CreativeCompareRequest": {
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/Offer",
+            "description": "Same v1 Offer as scenarios: product, category, price, unit, channel, ..."
+          },
+          "audience": {
+            "$ref": "#/components/schemas/AudienceFilters",
+            "default": {
+              "governorate": "egypt",
+              "area": "mix",
+              "expenditure_quintiles": [],
+              "employment": [],
+              "education": []
+            }
+          },
+          "sample_size": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Sample Size",
+            "default": 50
+          },
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeInput"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Creatives",
+            "description": "First = baseline"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "rules",
+              "llm"
+            ],
+            "title": "Engine",
+            "description": "Assessment engine (observations); the simulation is always the rules behaviour model",
+            "default": "auto"
+          },
+          "rounds": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Rounds",
+            "default": 2
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "default": 2
+          },
+          "exposures": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Exposures",
+            "default": 1
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "default": 7
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id",
+            "description": "Optional link for history; must be visible to the caller"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offer",
+          "creatives"
+        ],
+        "title": "CreativeCompareRequest"
+      },
+      "CreativeComparison": {
+        "properties": {
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeRow"
+            },
+            "type": "array",
+            "title": "Creatives"
+          },
+          "best": {
+            "type": "string",
+            "title": "Best",
+            "description": "creative_id of rank 1"
+          },
+          "clear_difference": {
+            "type": "boolean",
+            "title": "Clear Difference"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "segment_differences": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Segment Differences"
+          },
+          "exposures": {
+            "type": "integer",
+            "title": "Exposures"
+          },
+          "comparison": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Comparison"
+          },
+          "versions": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Versions"
+          },
+          "status": {
+            "type": "string",
+            "const": "simulated",
+            "title": "Status",
+            "default": "simulated"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "sample_size": {
+            "type": "integer",
+            "title": "Sample Size"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creatives",
+          "best",
+          "clear_difference",
+          "summary",
+          "segment_differences",
+          "exposures",
+          "comparison",
+          "versions",
+          "method",
+          "limitations",
+          "sample_size",
+          "seed"
+        ],
+        "title": "CreativeComparison"
+      },
+      "CreativeDimensions": {
+        "properties": {
+          "clarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Clarity"
+          },
+          "comprehension": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Comprehension"
+          },
+          "language_ambiguity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Language Ambiguity"
+          },
+          "relevance": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Relevance"
+          },
+          "credibility": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Credibility"
+          },
+          "emotional_appeal": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Emotional Appeal"
+          },
+          "differentiation": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Differentiation"
+          },
+          "purchase_motivation": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Purchase Motivation"
+          },
+          "memorability_proxy": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Memorability Proxy",
+            "description": "A model proxy, never a measured memory result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "clarity",
+          "comprehension",
+          "language_ambiguity",
+          "relevance",
+          "credibility",
+          "emotional_appeal",
+          "differentiation",
+          "purchase_motivation",
+          "memorability_proxy"
+        ],
+        "title": "CreativeDimensions",
+        "description": "0-1 scores from a fixed rubric; status \"assumption\"."
+      },
+      "CreativeInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Client id; default C1..C6"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Message",
+            "default": ""
+          },
+          "slogan": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slogan"
+          },
+          "brand_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Name"
+          },
+          "product_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Description"
+          },
+          "image_upload_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Upload Id",
+            "description": "id from POST /api/v1/uploads; read only by the LLM engine"
+          },
+          "storyboard": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storyboard",
+            "description": "Scenes {text, voiceover, visual, duration_s}; 1-20"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreativeInput"
+      },
+      "CreativeJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "\"cr-<12 hex>\""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "request": {
+            "$ref": "#/components/schemas/CreativeCompareRequest",
+            "description": "As stored: image upload ids only, never image bytes"
+          },
+          "engine_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "llm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Used"
+          },
+          "guardrail": {
+            "$ref": "#/components/schemas/GuardrailResult",
+            "description": "allow | flag (block never creates a job)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreativeComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "simulated": {
+            "type": "boolean",
+            "const": true,
+            "title": "Simulated",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "request",
+          "guardrail",
+          "created_at"
+        ],
+        "title": "CreativeJob"
+      },
+      "CreativeRow": {
+        "properties": {
+          "creative_id": {
+            "type": "string",
+            "title": "Creative Id",
+            "description": "The request id (C1.. by default)"
+          },
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id",
+            "description": "Engine scenario id S0..S5"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/CreativeDimensions"
+          },
+          "dimensions_status": {
+            "type": "string",
+            "const": "assumption",
+            "title": "Dimensions Status",
+            "default": "assumption"
+          },
+          "stated_intent_pct": {
+            "type": "number",
+            "title": "Stated Intent Pct",
+            "description": "Simulated stated intent (intent >= 4), derived"
+          },
+          "ci": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ci",
+            "description": "95% bootstrap interval of stated intent"
+          },
+          "interest_pct": {
+            "type": "number",
+            "title": "Interest Pct",
+            "description": "Interest, kept separate from stated intent"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "vs_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreativeVsBaseline"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for the baseline"
+          },
+          "top_objection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Objection"
+          },
+          "confusing_phrases": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Confusing Phrases",
+            "description": "{phrase, why}"
+          },
+          "interpretations": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Interpretations",
+            "description": "{positive: [...], negative: [...]}"
+          },
+          "suggestions": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "{original, suggested, reason}"
+          },
+          "method_key": {
+            "type": "string",
+            "enum": [
+              "heuristic",
+              "llm_observations+rubric"
+            ],
+            "title": "Method Key"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "fatigue_curve": {
+            "items": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Fatigue Curve",
+            "description": "{exposures, retained}"
+          },
+          "confidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Confidence",
+            "description": "Confidence rubric output: label, points, of, rubric, checks, ..."
+          },
+          "segments": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/CreativeSegmentRow"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Segments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creative_id",
+          "scenario_id",
+          "name",
+          "dimensions",
+          "stated_intent_pct",
+          "ci",
+          "interest_pct",
+          "rank",
+          "confusing_phrases",
+          "interpretations",
+          "suggestions",
+          "method_key",
+          "limitations",
+          "fatigue_curve",
+          "confidence",
+          "segments"
+        ],
+        "title": "CreativeRow"
+      },
+      "CreativeSegmentRow": {
+        "properties": {
+          "segment": {
+            "type": "string",
+            "title": "Segment"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "stated_intent_pct": {
+            "type": "number",
+            "title": "Stated Intent Pct"
+          },
+          "ci": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ci"
+          },
+          "comprehension": {
+            "type": "number",
+            "title": "Comprehension"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported",
+            "description": "n >= 10"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment",
+          "n",
+          "stated_intent_pct",
+          "ci",
+          "comprehension",
+          "supported"
+        ],
+        "title": "CreativeSegmentRow"
+      },
+      "CreativeVsBaseline": {
+        "properties": {
+          "diff_pts": {
+            "type": "number",
+            "title": "Diff Pts"
+          },
+          "lower_pts": {
+            "type": "number",
+            "title": "Lower Pts"
+          },
+          "upper_pts": {
+            "type": "number",
+            "title": "Upper Pts"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "repeat_diffs_pts": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Repeat Diffs Pts"
+          },
+          "consistent_direction_pct": {
+            "type": "integer",
+            "title": "Consistent Direction Pct"
+          },
+          "clear": {
+            "type": "boolean",
+            "title": "Clear"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "diff_pts",
+          "lower_pts",
+          "upper_pts",
+          "method",
+          "repeat_diffs_pts",
+          "consistent_direction_pct",
+          "clear"
+        ],
+        "title": "CreativeVsBaseline"
       },
       "DataCoverage": {
         "properties": {

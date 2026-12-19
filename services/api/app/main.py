@@ -112,6 +112,7 @@ def meta():
             "channels": [{"key": "online", "label": "Online / app"}, {"key": "delivery", "label": "Delivery (phone or app)"},
                          {"key": "store", "label": "Physical store"}, {"key": "any", "label": "Any channel"}],
             "max_agents": MAX_N, "herding": {"lambda": LAMBDA, "max_step": MAX_STEP},
+            "creative_available": True, "creative_engines": ["rules"] + (["llm"] if llm_available() else []),
             "inflators": {k: round(inflator(v["cpi"]), 2) for k, v in CATS.items()}}
 
 

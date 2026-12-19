@@ -280,6 +280,138 @@ export interface CouncilReport {
   llm_usage?: Record<string, unknown> | null;
 }
 
+export interface CreativeCompareRequest {
+  /** Same v1 Offer as scenarios: product, category, price, unit, channel, ... */
+  offer: Offer;
+  audience?: AudienceFilters;
+  sample_size?: number;
+  /** First = baseline */
+  creatives: CreativeInput[];
+  /** Assessment engine (observations); the simulation is always the rules behaviour model */
+  engine?: "auto" | "rules" | "llm";
+  rounds?: number;
+  repeats?: number;
+  exposures?: number;
+  seed?: number;
+  /** Optional link for history; must be visible to the caller */
+  study_id?: string | null;
+}
+
+export interface CreativeComparison {
+  creatives: CreativeRow[];
+  /** creative_id of rank 1 */
+  best: string;
+  clear_difference: boolean;
+  summary: string;
+  segment_differences: Record<string, Record<string, unknown>[]>;
+  exposures: number;
+  comparison: Record<string, unknown>;
+  versions: Record<string, unknown>;
+  status?: "simulated";
+  method: string;
+  limitations: string[];
+  sample_size: number;
+  seed: number;
+}
+
+/** 0-1 scores from a fixed rubric; status "assumption". */
+export interface CreativeDimensions {
+  clarity: number;
+  comprehension: number;
+  language_ambiguity: number;
+  relevance: number;
+  credibility: number;
+  emotional_appeal: number;
+  differentiation: number;
+  purchase_motivation: number;
+  /** A model proxy, never a measured memory result */
+  memorability_proxy: number;
+}
+
+export interface CreativeInput {
+  /** Client id; default C1..C6 */
+  id?: string | null;
+  name: string;
+  message?: string;
+  slogan?: string | null;
+  brand_name?: string | null;
+  product_description?: string | null;
+  /** id from POST /api/v1/uploads; read only by the LLM engine */
+  image_upload_id?: string | null;
+  /** Scenes {text, voiceover, visual, duration_s}; 1-20 */
+  storyboard?: Record<string, unknown>[] | null;
+}
+
+export interface CreativeJob {
+  /** "cr-<12 hex>" */
+  id: string;
+  status: "queued" | "running" | "completed" | "failed";
+  /** As stored: image upload ids only, never image bytes */
+  request: CreativeCompareRequest;
+  engine_used?: "rules" | "llm" | null;
+  /** allow | flag (block never creates a job) */
+  guardrail: GuardrailResult;
+  result?: CreativeComparison | null;
+  error?: RunError | null;
+  created_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  simulated?: true;
+}
+
+export interface CreativeRow {
+  /** The request id (C1.. by default) */
+  creative_id: string;
+  /** Engine scenario id S0..S5 */
+  scenario_id: string;
+  name: string;
+  dimensions: CreativeDimensions;
+  dimensions_status?: "assumption";
+  /** Simulated stated intent (intent >= 4), derived */
+  stated_intent_pct: number;
+  /** 95% bootstrap interval of stated intent */
+  ci: number[];
+  /** Interest, kept separate from stated intent */
+  interest_pct: number;
+  rank: number;
+  /** null for the baseline */
+  vs_baseline?: CreativeVsBaseline | null;
+  top_objection?: string | null;
+  /** {phrase, why} */
+  confusing_phrases: Record<string, string>[];
+  /** {positive: [...], negative: [...]} */
+  interpretations: Record<string, string[]>;
+  /** {original, suggested, reason} */
+  suggestions: (Record<string, string | null>)[];
+  method_key: "heuristic" | "llm_observations+rubric";
+  limitations: string[];
+  /** {exposures, retained} */
+  fatigue_curve: Record<string, number>[];
+  /** Confidence rubric output: label, points, of, rubric, checks, ... */
+  confidence: Record<string, unknown>;
+  segments: Record<string, CreativeSegmentRow[]>;
+}
+
+export interface CreativeSegmentRow {
+  segment: string;
+  n: number;
+  stated_intent_pct: number;
+  ci: number[];
+  comprehension: number;
+  /** n >= 10 */
+  supported: boolean;
+}
+
+export interface CreativeVsBaseline {
+  diff_pts: number;
+  lower_pts: number;
+  upper_pts: number;
+  method: string;
+  repeat_diffs_pts: number[];
+  consistent_direction_pct: number;
+  clear: boolean;
+}
+
 export interface DataCoverage {
   /** Checksum of every engine input file */
   dataset_version: string;
