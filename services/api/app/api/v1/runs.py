@@ -18,7 +18,7 @@ from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
 
 from . import runner
-from .deps import audit, database, engine_for, llm_allowed, must_get, new_id, now, session
+from .deps import audit, database, demo_caps, engine_for, llm_allowed, must_get, new_id, now, session
 from .studies import latest_audience, study_scenarios
 
 router = APIRouter(tags=["runs"])
@@ -113,6 +113,7 @@ async def create_run(study_id: str, background: BackgroundTasks, body: S.RunCrea
     if not 1 <= len(scenarios) <= 6:
         raise HTTPException(409, "A run needs 1 to 6 scenarios")
     req = _legacy_request(study, audience, scenarios, body)
+    demo_caps(n=req.n, rounds=req.rounds, repeats=req.repeats or None)  # public demo (issue #80)
     req.engine = engine_for(req.engine)  # organisation privacy setting (M1-23)
     from .collaboration import check_quota
     check_quota(s, req.n)  # plan limits (M1-21)
@@ -134,6 +135,9 @@ async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depen
     if old.status not in ("failed", "cancelled"):
         raise HTTPException(409, f"Only failed or cancelled runs can be retried; this run is {old.status}")
     row = s.get(M.SimulationRun, run_id)
+    demo_caps(n=old.sample_size, rounds=old.rounds, repeats=old.repeats)  # public demo (issue #80)
+    if old.engine == "llm":
+        engine_for("llm")  # a retry is a new run: the LLM gate applies again
     from .collaboration import check_quota
     check_quota(s, old.sample_size)  # plan limits (M1-21)
     request = {**{k: v for k, v in row.request.items() if not k.startswith("_")}, "_retry_of": run_id}
@@ -323,6 +327,7 @@ async def approve_next_test(run_id: str, body: S.NextTestApprove, background: Ba
         raise HTTPException(404, f"No candidate '{body.candidate_id}' for this run")
     if not cand.runnable:
         raise HTTPException(409, f"'{cand.title}' needs real-world data or information, not a simulation")
+    demo_caps(n=cand.sample_size or None, rounds=run.rounds, repeats=cand.repeats or None)  # public demo (issue #80)
     if not run.study_id:
         raise HTTPException(409, "This run is not attached to a study")
     study = must_get(s, S.Study, run.study_id)
@@ -377,6 +382,7 @@ async def run_futures_for(run_id: str, body: S.FuturesRequest = S.FuturesRequest
     run = must_get(s, S.SimulationRun, run_id)
     if run.status != "completed":
         raise HTTPException(409, f"Run is {run.status}; futures use a completed run's population")
+    demo_caps(repeats=body.repeats)  # public demo (issue #80)
     p = _run_payload(s, run_id)
     brief = p["variants"][0]["brief"]
     offer_keys = ("product", "category", "unit", "purchases_per_month", "channel", "price", "list_price", "discount_pct",
