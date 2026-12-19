@@ -7644,12 +7644,20 @@
             "description": "Share of agents interested: interest score >= 0.5; intent >= 3 when the engine stored no interest score"
           },
           "interest_method": {
-            "type": "string",
-            "enum": [
-              "interest_score>=0.5",
-              "intent>=3"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "interest_score>=0.5",
+                  "intent>=3"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Interest Method"
+            "title": "Interest Method",
+            "description": "How interest_pct was measured; the API always sets it. null only on engine rows that carry no interest measure yet (never filled in from stated intent)"
           },
           "interested_pct": {
             "type": "number",
@@ -7671,8 +7679,6 @@
           "mean_intent",
           "intent_sd",
           "stated_intent_pct",
-          "interest_pct",
-          "interest_method",
           "interested_pct",
           "changed"
         ],

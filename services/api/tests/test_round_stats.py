@@ -87,3 +87,10 @@ def test_report_labels_stated_intent_not_interest():
     per_round = demo["variants"][0]["summary"]["herding"]["per_round"]
     if not all(r.get("interest_pct") is not None for r in per_round):  # engine keys arrive with #97
         assert "not recorded" in html
+
+
+def test_engine_rows_with_only_the_old_name_still_validate():
+    """services/simulation/social/metrics.round_stats sends interested_pct only until #97."""
+    r = S.RoundStat.model_validate({"scenario_id": "S0", "round_number": 0, "mean_intent": 3.1, "intent_sd": 1.0,
+                                    "interested_pct": 40.0, "changed": 0})
+    assert r.stated_intent_pct == 40.0 and r.interest_pct is None and r.interest_method is None
