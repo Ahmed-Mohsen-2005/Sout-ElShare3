@@ -199,14 +199,55 @@ def org_settings(s=None) -> S.OrgSettings:
         return read(sess)
 
 
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def demo_limits() -> dict:
+    """Public-demo caps (issue #80), from the environment; shown in /api/meta so the UI can explain them."""
+    return {"max_n": _env_int("SES_PUBLIC_DEMO_MAX_N", 200), "max_rounds": _env_int("SES_PUBLIC_DEMO_MAX_ROUNDS", 3),
+            "max_repeats": _env_int("SES_PUBLIC_DEMO_MAX_REPEATS", 3),
+            "max_creatives": _env_int("SES_PUBLIC_DEMO_MAX_CREATIVES", 4), "llm_allowed": demo_llm_allowed(),
+            "runs_per_hour": _env_int("SES_PUBLIC_DEMO_RUNS_PER_HOUR", 20)}
+
+
+def demo_llm_allowed() -> bool:
+    return os.environ.get("SES_PUBLIC_DEMO_ALLOW_LLM", "off").lower() in ("on", "1", "true", "yes")
+
+
+def demo_caps(n=None, rounds=None, repeats=None, creatives=None):
+    """On the public demo (also with auth on), refuse run sizes above the caps with a 422 that names the cap."""
+    from services.api.app.auth import public_demo
+    if not public_demo():
+        return
+    lim = demo_limits()
+    for value, key, label in ((n, "max_n", "sample size"), (rounds, "max_rounds", "rounds"),
+                              (repeats, "max_repeats", "repeats"), (creatives, "max_creatives", "creatives")):
+        if value is not None and value > lim[key]:
+            raise HTTPException(422, f"Public demo limit: {label} <= {lim[key]} (got {value})")
+
+
 def llm_allowed() -> bool:
-    """LLM credentials exist and the caller's organisation allows sending study text to an LLM provider."""
+    """LLM credentials exist, the caller's organisation allows sending study text to an LLM provider, and this is
+    not a public demo with LLM agents off."""
+    from services.api.app.auth import public_demo
     from services.simulation.simulate import llm_available
+    if public_demo() and not demo_llm_allowed():
+        return False
     return llm_available() and org_settings().allow_llm_agents
 
 
 def engine_for(requested: str) -> str:
-    """The run engine the organisation permits: with LLM agents off, 'auto' becomes 'rules' and 'llm' is refused."""
+    """The run engine the organisation permits: with LLM agents off, 'auto' becomes 'rules' and 'llm' is refused.
+    The public demo turns LLM agents off the same way unless SES_PUBLIC_DEMO_ALLOW_LLM=1."""
+    from services.api.app.auth import public_demo
+    if public_demo() and not demo_llm_allowed():
+        if requested == "llm":
+            raise HTTPException(403, "LLM agents are off on the public demo")
+        return "rules"
     if org_settings().allow_llm_agents:
         return requested
     if requested == "llm":

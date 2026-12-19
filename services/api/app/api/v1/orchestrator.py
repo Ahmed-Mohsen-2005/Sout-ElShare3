@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from services.api.app import schemas as S
 from services.orchestrator import pipeline
 
-from .deps import MAX_N, database, llm_allowed, must_get
+from .deps import MAX_N, database, demo_caps, llm_allowed, must_get
 
 router = APIRouter(tags=["orchestrator"])
 
@@ -13,7 +13,14 @@ router = APIRouter(tags=["orchestrator"])
 async def start_pipeline(body: S.PipelineStart):
     """Create a study from a free-text idea and run brief and study design, then stop at the approval gate.
     The proposed design, scenarios and audience are saved for the user to review and edit."""
-    return await pipeline.start(database(), body.text, body.title, use_llm=llm_allowed(), max_n=MAX_N)
+    return await pipeline.start(database(), body.text, body.title, use_llm=llm_allowed(), max_n=_max_n())
+
+
+def _max_n() -> int:
+    """The designer never proposes a sample above the public-demo cap (issue #80)."""
+    from services.api.app.auth import public_demo
+    from .deps import demo_limits
+    return min(MAX_N, demo_limits()["max_n"]) if public_demo() else MAX_N
 
 
 @router.get("/pipeline/{study_id}", response_model=S.PipelineState)
@@ -37,6 +44,9 @@ async def resume_pipeline(study_id: str, background: BackgroundTasks, body: S.Pi
     db = database()
     with db.session() as s:
         must_get(s, S.Study, study_id)
+        from .studies import latest_audience
+        aud = latest_audience(s, study_id)
+        demo_caps(n=aud.target_sample_size if aud else None)  # public demo (issue #80); the pipeline runs 3 rounds
     state = pipeline.check_resumable(db, study_id)
     from .runs import inline_runs
     if inline_runs():  # serverless (Vercel): finish inside the request

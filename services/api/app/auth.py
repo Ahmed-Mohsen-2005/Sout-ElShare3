@@ -22,6 +22,12 @@ def auth_enabled() -> bool:
     return os.environ.get("SES_AUTH", "off").lower() in ("on", "1", "true", "yes")
 
 
+def public_demo() -> bool:
+    """SES_PUBLIC_DEMO=1 on a public URL (issue #80): destructive and admin routes are closed while auth is off,
+    run sizes are capped, LLM agents are off and run creation has an hourly quota per visitor. Default off."""
+    return os.environ.get("SES_PUBLIC_DEMO", "off").lower() in ("on", "1", "true", "yes")
+
+
 def session_hours() -> float:
     try:
         return float(os.environ.get("SES_SESSION_HOURS", "12"))

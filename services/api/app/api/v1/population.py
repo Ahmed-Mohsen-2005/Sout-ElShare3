@@ -10,7 +10,7 @@ from services.api.app.db.legacy import PROCESSED, persona_from_legacy
 from services.population.data_sources import CATS
 from services.population.personas import build_population, population_check
 
-from .deps import MAX_N, SUPPORTED_FILTERS, check_filters
+from .deps import MAX_N, SUPPORTED_FILTERS, check_filters, demo_caps
 
 router = APIRouter(tags=["population"])
 
@@ -50,6 +50,7 @@ def preview(body: S.PopulationPreviewRequest):
     warnings = check_filters(body.filters)
     if body.sample_size > MAX_N:
         raise HTTPException(422, f"Sample size above {MAX_N}; raise SES_MAX_AGENTS to allow it")
+    demo_caps(n=body.sample_size)
     if body.category not in CATS:
         raise HTTPException(422, f"Unknown category '{body.category}'")
     people = build_population(n=body.sample_size, governorate=body.filters.governorate, area=body.filters.area,

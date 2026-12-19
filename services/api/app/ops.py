@@ -45,8 +45,10 @@ def config_problems() -> list[str]:
     if environment() == "local":
         return []
     problems = []
-    if os.environ.get("SES_AUTH", "off").lower() not in ("on", "1", "true", "yes"):
-        problems.append("SES_AUTH must be on: without it every caller is the demo owner")
+    from services.api.app.auth import public_demo
+    if os.environ.get("SES_AUTH", "off").lower() not in ("on", "1", "true", "yes") and not public_demo():
+        # a public demo (SES_PUBLIC_DEMO=1) may run with auth off: its denylist closes admin and destructive routes
+        problems.append("SES_AUTH must be on: without it every caller is the demo owner (or set SES_PUBLIC_DEMO=1)")
     if os.environ.get("SES_CORS_ORIGINS", "*").strip() in ("", "*"):
         problems.append("SES_CORS_ORIGINS must list the web app's origin, not '*'")
     if not os.environ.get("SES_DATABASE_URL", "").startswith("postgresql"):

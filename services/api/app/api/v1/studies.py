@@ -10,7 +10,7 @@ from services.population.data_sources import CATS
 
 from services.api.app.auth import DEFAULT_ORG
 
-from .deps import MAX_N, actor, audit, check_filters, must_get, new_id, now, session
+from .deps import MAX_N, actor, audit, check_filters, demo_caps, must_get, new_id, now, session
 
 router = APIRouter(tags=["studies"])
 
@@ -122,6 +122,7 @@ def set_audience(study_id: str, body: S.AudienceCreate, s: Session = Depends(ses
     warnings = check_filters(body.filters)
     if body.target_sample_size > MAX_N:
         raise HTTPException(422, f"Sample size above {MAX_N}; raise SES_MAX_AGENTS to allow it")
+    demo_caps(n=body.target_sample_size)
     aud = S.AudienceDefinition(
         id=new_id("aud"), study_id=study_id, name=body.name, filters=body.filters,
         source_versions={"data/processed": dataset_version()},

@@ -111,8 +111,14 @@ def meta():
                       {"key": "one_time", "label": "one-time price"}],
             "channels": [{"key": "online", "label": "Online / app"}, {"key": "delivery", "label": "Delivery (phone or app)"},
                          {"key": "store", "label": "Physical store"}, {"key": "any", "label": "Any channel"}],
-            "max_agents": MAX_N, "herding": {"lambda": LAMBDA, "max_step": MAX_STEP},
+            "max_agents": MAX_N, "herding": {"lambda": LAMBDA, "max_step": MAX_STEP}, **_public_demo_meta(),
             "inflators": {k: round(inflator(v["cpi"]), 2) for k, v in CATS.items()}}
+
+
+def _public_demo_meta() -> dict:
+    from services.api.app.api.v1.deps import demo_limits
+    from services.api.app.auth import public_demo
+    return {"public_demo": True, "public_demo_limits": demo_limits()} if public_demo() else {"public_demo": False}
 
 
 # ---------------------------------------------------------------- brief agent
@@ -218,6 +224,10 @@ def engine_versions(engine: str, seed: int, repeats: int) -> dict:
 
 
 def resolve_engine(requested: str) -> str:
+    from services.api.app.api.v1.deps import engine_for
+    from services.api.app.auth import public_demo
+    if public_demo():
+        requested = engine_for(requested)  # public demo: 'llm' refused (403), 'auto' runs on rules (issue #80)
     engine = "llm" if (requested == "llm" or (requested == "auto" and llm_available())) else "rules"
     if engine == "llm" and not llm_available():
         raise HTTPException(400, "No Claude credentials set; use engine=rules")
@@ -244,6 +254,8 @@ async def execute_study(s: Study, progress=None) -> dict:
         raise HTTPException(400, f"Unknown category '{s.category}'")
     if s.n > MAX_N:
         raise HTTPException(400, f"Sample size above {MAX_N}; raise SES_MAX_AGENTS to allow it")
+    from services.api.app.api.v1.deps import demo_caps
+    demo_caps(n=s.n, rounds=s.rounds, repeats=s.repeats or None)
     if s.price_a < 0 or s.price_b < 0:
         raise HTTPException(400, "Prices must be zero or more")
     engine = resolve_engine(s.engine)
