@@ -3495,7 +3495,7 @@
           "reports"
         ],
         "summary": "Download Report",
-        "description": "html: the 15-section report. xlsx / pptx: workbook and slides built from the run's stored results (M1-13).",
+        "description": "html: the 15-section report. pdf: the same report rendered on the server (issue #86). xlsx / pptx: workbook\nand slides built from the run's stored results (M1-13).",
         "operationId": "download_report_api_v1_reports__report_id__download_get",
         "parameters": [
           {
@@ -3526,12 +3526,13 @@
                 "schema": {}
               },
               "text/html": {},
+              "application/pdf": {},
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
               "application/vnd.openxmlformats-officedocument.presentationml.presentation": {}
             }
           },
           "501": {
-            "description": "PDF export not built yet (task M1-12)"
+            "description": "PDF export is not available on this server (WeasyPrint or Pango missing)"
           },
           "422": {
             "description": "Validation Error",
