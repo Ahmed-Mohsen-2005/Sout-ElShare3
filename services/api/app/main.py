@@ -12,8 +12,9 @@ from pathlib import Path
 from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Match
 from pydantic import BaseModel, Field
 
 from services.api.app.api.v1 import router as v1_router
@@ -344,13 +345,41 @@ def demo():
     return json.loads(DEMO.read_text(encoding="utf-8"))
 
 
+class UIStaticFiles(StaticFiles):
+    """The web export, except under /api: a miss there is the API's, so it answers in JSON (404, or 405 with
+    Allow when the path exists with other methods) instead of the site's 404.html or a plain-text 405."""
+
+    METHODS = ("DELETE", "GET", "HEAD", "PATCH", "POST", "PUT")
+
+    def __init__(self, *args, api_app: FastAPI, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.api_app = api_app
+
+    def _serves(self, scope) -> bool:
+        """Does an API route fully match this path and method? Asked through the public matches() of each
+        top-level route (FastAPI >= 0.16x nests included routers), skipping this mount, which matches all."""
+        return any(getattr(r, "app", None) is not self and r.matches(scope)[0] == Match.FULL
+                   for r in self.api_app.router.routes)
+
+    async def __call__(self, scope, receive, send):
+        path = scope["path"]
+        if scope["type"] == "http" and (path == "/api" or path.startswith("/api/")):
+            allowed = [m for m in self.METHODS if m != scope["method"] and self._serves(dict(scope, method=m))]
+            if allowed:
+                resp = JSONResponse({"detail": "Method Not Allowed"}, 405, headers={"Allow": ", ".join(allowed)})
+            else:
+                resp = JSONResponse({"detail": "Not Found"}, 404)
+            return await resp(scope, receive, send)
+        return await super().__call__(scope, receive, send)
+
+
 def mount_ui(app: FastAPI, web=None):
     """Serve the web app after every API route. The Next.js export has a real page per route (/live/ ->
     live/index.html) and its own 404.html, so no catch-all route is needed. Without a build (cd apps/web &&
     npm ci && npm run build) the API runs alone."""
     web = web or WEB
     if web.exists():
-        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+        app.mount("/", UIStaticFiles(directory=web, html=True, api_app=app), name="web")
 
 
 mount_ui(app)  # last: API routes registered above take precedence
