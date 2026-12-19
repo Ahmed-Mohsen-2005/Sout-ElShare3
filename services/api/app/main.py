@@ -132,14 +132,16 @@ CAT_WORDS = {
 
 
 def regex_brief(text: str) -> dict:
+    from services.orchestrator.offer_text import base_channel, extract  # issue #83: current price first, short product
     t = text.lower()
+    m = extract(text, cat_words=CAT_WORDS)
     out = Study().model_dump()
-    out.update(product=text.strip().split("\n")[0][:120] or out["product"], notes=text.strip()[:500], city="")
-    nums = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*(?:egp|le|l\.e|جنيه|ج\b|pound)", t)] or \
-           [float(x) for x in re.findall(r"\d+(?:\.\d+)?", t) if 0 < float(x) < 10_000_000]
+    out.update(product=m.product or out["product"], notes=text.strip()[:500], city="")
+    nums = [p for p in m.prices if 0 < p < 10_000_000]
     if nums:
-        out["price_a"] = nums[0]
-        out["price_b"] = nums[1] if len(nums) > 1 else round(nums[0] / 2, 2)
+        out["price_a"] = m.baseline_price if m.baseline_price in nums else nums[0]
+        others = [p for p in nums if p != out["price_a"]]
+        out["price_b"] = others[0] if others else round(out["price_a"] / 2, 2)  # one price: half of it (labelled in the UI)
     for k, g in GOVS.items():
         if g["name"].lower() in t or g["name_ar"] in text or g["capital_ar"] in text or k.replace("_", " ") in t:
             out["governorate"] = k
@@ -155,12 +157,7 @@ def regex_brief(text: str) -> dict:
         out["unit"] = "per_month"
     elif any(w in t for w in ("one-time", "one time", "device", "appliance", "مرة واحدة", "جهاز")):
         out["unit"] = "one_time"
-    if any(w in t for w in ("store", "shop", "branch", "محل", "فرع")):
-        out["channel"] = "store"
-    elif any(w in t for w in ("app", "online", "website", "أبلكيشن", "تطبيق", "اونلاين", "أونلاين", "موقع")):
-        out["channel"] = "online"
-    elif any(w in t for w in ("delivery", "توصيل", "دليفري")):
-        out["channel"] = "delivery"
+    out["channel"] = base_channel(text, default=out["channel"])
     if any(w in t for w in ("village", "rural", "ريف", "قرى", "قرية")) and not any(w in t for w in ("city", "urban", "مدينة")):
         out["area"] = "rural"
     return out

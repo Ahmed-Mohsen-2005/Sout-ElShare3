@@ -45,7 +45,8 @@ def test_language_detection(text, lang):
 def test_rules_extract_and_gaps():
     b = rules_extract("تطبيق لتوصيل الأدوية في أسيوط بسعر 20 جنيه للطلب أو 10 جنيه")
     assert b.parsed_by == "regex" and b.category == "health" and b.geographic_scope == "asyut"
-    assert b.price_range.min == 10 and b.price_range.max == 20 and b.alternatives == ["10 EGP", "20 EGP"]
+    assert b.price_range.min == 10 and b.price_range.max == 20 and b.alternatives == ["20 EGP", "10 EGP"]
+    assert b.product_service == "تطبيق لتوصيل الأدوية" and b.current_proposition == "20 EGP"
     assert b.missing_information == []  # product, decision and alternatives all present
     vague = rules_extract("فكرة مشروع جديد")
     assert "at least one price or alternative to test" in vague.missing_information
@@ -88,3 +89,12 @@ def test_brief_endpoints_store_and_gate_approval():
     assert stored["missing_information"]
     assert c.get(f"/api/v1/studies/{sid}").json()["brief"]["missing_information"] == stored["missing_information"]
     assert c.post(f"/api/v1/studies/{sid}/approve").status_code == 409  # gaps block approval
+
+
+def test_legacy_brief_endpoint_current_price_and_short_product():
+    from fastapi.testclient import TestClient
+    from services.api.app.main import app
+    p = TestClient(app).post("/api/brief", json={"text": "Grocery delivery app in Mansoura. We charge 5 EGP per order "
+                                                         "instead of 10 EGP; should we go back?"}).json()
+    assert p["price_a"] == 10 and p["price_b"] == 5 and p["product"] == "Grocery delivery app"
+    assert p["channel"] == "online" and p["governorate"] == "dakahlia"

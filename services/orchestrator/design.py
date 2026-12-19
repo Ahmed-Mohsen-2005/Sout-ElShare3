@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from services.api.app import schemas as S
 from services.llm import get_provider, model_for, track
 from services.llm.registry import cost_usd
+from services.orchestrator.offer_text import ARABIC_DIGITS, extract as extract_offers
 
 SYSTEM = (
     "You design a screening study for a simulated Egyptian consumer panel. From the brief, propose research "
@@ -43,9 +44,11 @@ class Drafted(BaseModel):
 
 
 def stated_numbers(brief: S.StudyBrief) -> set[float]:
-    """Every number the brief states (alternatives, price range, problem text)."""
+    """Every number the brief states as a possible price (alternatives, price range, problem text). Numbers the
+    text marks as a discount, a duration, a count or a year ("30% off", "2 hours", "100 customers") are left out."""
     text = " ".join([brief.business_problem, brief.current_proposition or "", *brief.alternatives])
-    nums = {float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)}
+    nums = {float(x) for x in re.findall(r"\d+(?:\.\d+)?", text.translate(ARABIC_DIGITS).replace(",", ""))}
+    nums -= extract_offers(text, cat_words={}).non_prices
     if brief.price_range:
         nums |= {x for x in (brief.price_range.min, brief.price_range.max) if x is not None}
     return nums
@@ -80,16 +83,72 @@ def cost_estimate(n, rounds, scenarios, engine, repeats, measured: Optional[tupl
     return S.CostEstimate(llm_calls=calls, cost_usd=usd, method=method)
 
 
+LONG_PRODUCT = 60
+REVIEW_PRODUCT = "Product name was shortened automatically: check it before approving"
+
+
+def _product_label(brief: S.StudyBrief) -> str:
+    p = brief.product_service or ""
+    return p if 0 < len(p) <= LONG_PRODUCT else (extract_offers(p or brief.business_problem, cat_words={}).product or p)
+
+
 def _rules_draft(brief: S.StudyBrief) -> Drafted:
-    nums = sorted(stated_numbers(brief))
+    """Baseline = the current (or first-mentioned) price; then other prices, discounts and channels in the order the
+    brief states them, never sorted. Each alternative changes one thing against the baseline."""
+    m = extract_offers(" ".join([brief.business_problem, brief.current_proposition or ""]), cat_words={})
+    alt = extract_offers(" ; ".join(brief.alternatives), cat_words={})
+    current = extract_offers(brief.current_proposition or "", cat_words={}).prices
+    prices = list(dict.fromkeys([*m.prices, *alt.prices]))
+    base = current[0] if current else (m.baseline_price if m.baseline_price is not None else (prices[0] if prices else None))
     audience = brief.target_audience or "the selected audience"
-    scen = [ProposedScenario(name=f"{p:g} EGP", price=p, rationale="price stated in the brief") for p in nums[:6]]
-    hyps = [f"Stated intent at {nums[0]:g} EGP is higher than at {nums[-1]:g} EGP"] if len(nums) > 1 else []
+    channel = m.base_channel
+    scen, hyps = [], []
+    if base is not None:
+        why = "current price stated in the brief" if current or m.baseline_reason == "marked as current" else \
+              "first price stated in the brief (no current price marked)"
+        scen.append(ProposedScenario(name=f"Baseline: {base:g} EGP", price=base, channel=channel, rationale=why))
+        for p in prices:
+            if p != base:
+                lower = p < base
+                scen.append(ProposedScenario(name=f"{'Lower' if lower else 'Higher'} price: {p:g} EGP", price=p,
+                                             channel=channel, rationale="price stated in the brief"))
+                if lower:
+                    hyps.append(f"A lower price than the baseline raises stated intent among {audience}")
+        messages = dict(zip(m.discounts_pct, m.discount_messages))
+        for d in dict.fromkeys([*m.discounts_pct, *alt.discounts_pct]):
+            scen.append(ProposedScenario(name=f"Promo: {d:g}% off", price=base, discount_pct=d, channel=channel,
+                                         message=messages.get(d, f"{d:g}% off")[:200],
+                                         rationale="discount stated in the brief, on the baseline price"))
+        labels = dict(zip(m.channels, m.channel_labels)) | dict(zip(alt.channels, alt.channel_labels))
+        for c, label in labels.items():
+            if c != channel:
+                scen.append(ProposedScenario(name=f"Channel: {label}", price=base, channel=c,
+                                             rationale="ordering channel named in the brief, at the baseline price"))
+    scen = scen[:6]
+    hyps = list(dict.fromkeys(hyps))
+    hyps += [f"Stated intent for '{x.name}' differs from the baseline '{scen[0].name}'" for x in scen[1:]]
     return Drafted(
-        research_questions=[f"Which option for {brief.product_service or 'the offer'} gets the highest stated intent among {audience}?",
+        research_questions=[f"Which option for {_product_label(brief) or 'the offer'} gets the highest stated intent among {audience}?",
                             "Which segments (area, spending quintile, age, internet use) respond differently?",
                             "What are the main objections, and do they change through word of mouth?"],
         hypotheses=hyps, scenarios=scen, complexity="low" if len(scen) <= 2 else "medium")
+
+
+def _unique(names: list[str]) -> list[str]:
+    seen, out = {}, []
+    for n in names:
+        k = n.strip().lower()
+        seen[k] = seen.get(k, 0) + 1
+        out.append(n if seen[k] == 1 else f"{n} ({seen[k]})")
+    return out
+
+
+def _product_flagged(brief: S.StudyBrief) -> bool:
+    p = brief.product_service or ""
+    if len(p) > LONG_PRODUCT:
+        return True
+    m = extract_offers(brief.business_problem, cat_words={}) if p.endswith("...") else None
+    return bool(m and m.product_needs_review and m.product == p)
 
 
 async def propose(brief: S.StudyBrief, *, engine: str, rounds: int, max_n: int, use_llm: bool,
@@ -125,8 +184,12 @@ async def propose(brief: S.StudyBrief, *, engine: str, rounds: int, max_n: int, 
                         unit=unit, discount_pct=sc.discount_pct, list_price=price if sc.discount_pct else None,
                         channel=sc.channel or "online", message=sc.message)
         scenarios.append(S.ScenarioCreate(name=sc.name, offer=offer))
+    for sc, name in zip(scenarios, _unique([x.name for x in scenarios])):
+        sc.name = name  # two scenarios with one name cannot be told apart in results (F03)
     if not scenarios:
         warnings.append("No scenario could be proposed: add the prices or alternatives to test to the brief")
+    if _product_flagged(brief):
+        warnings.append(REVIEW_PRODUCT)
     if unit == "per_purchase":
         warnings.append("Purchases per month is not part of the brief; set offer.purchases_per_month before saving scenarios")
 
