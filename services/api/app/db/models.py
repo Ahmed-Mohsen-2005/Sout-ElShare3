@@ -310,6 +310,7 @@ class Report(Base):
     storage_location: Mapped[Optional[str]] = mapped_column(Text)
     sections: Mapped[list[Any]] = mapped_column(Json)
     simulated_notice: Mapped[str] = mapped_column(Text)
+    trust_review: Mapped[Optional[dict[str, Any]]] = mapped_column(Json)  # Trust Agent review (issue #77)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

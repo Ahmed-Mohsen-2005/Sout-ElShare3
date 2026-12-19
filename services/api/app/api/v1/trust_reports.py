@@ -1,4 +1,5 @@
 """Trust and validation, and decision reports (blueprint 7.8, 8.11, 8.12, 15.1)."""
+import logging
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,6 +14,7 @@ from services.api.app.db import models as M
 from .deps import audit, must_get, new_id, now, session
 from .population import coverage
 
+log = logging.getLogger("ses")
 router = APIRouter()
 
 KNOWN_LIMITATIONS = [
@@ -97,15 +99,61 @@ def _report_html(s, run_id) -> str:
     return build_report({**legacy.run(row.legacy_run_id), "run_id": row.legacy_run_id})
 
 
+def snapshot_trust_status(s, run_id) -> dict | None:
+    """Store the trust status with the run before its report is built (issue #77), so the report text and the Trust
+    Agent read the same numbers and the report stays reproducible. Runs without a stored payload: None."""
+    from services.orchestrator.trust import trust_status
+    row = s.get(M.SimulationRun, run_id)
+    if row is None or not row.payload:
+        return None
+    if not row.payload.get("trust_status"):
+        row.payload = {**row.payload, "trust_status": trust_status()}  # reassign: JSON columns track assignment
+        s.flush()
+    return row.payload["trust_status"]
+
+
+def review_report(s, run_id, html: str) -> dict | None:
+    """The Trust Agent over the stored result and the report text (review_run shape); None if it raised."""
+    from services.orchestrator.trust import evaluation_or_none, review
+    from .runs import _run_payload
+    try:
+        return review(_run_payload(s, run_id), html, evaluation_or_none())
+    except Exception:
+        log.exception("Trust Agent review failed")
+        return None
+
+
+def to_trust_review(r: dict | None) -> S.TrustReview | None:
+    if r is None:
+        return None
+    unsupported = [{k: u.get(k) for k in ("value", "unit", "context")} for u in ((r.get("claims") or {}).get("unsupported") or [])][:25]
+    return S.TrustReview(passed=bool(r["passed"]), unsupported_claim_rate=r.get("unsupported_claim_rate"),
+                         failed_checks=list(r.get("failed_checks") or []), unsupported_claims=unsupported,
+                         version=str(r.get("version") or "unknown"), reviewed_at=now())
+
+
+_UNSET = object()
+
+
 @router.post("/runs/{run_id}/reports", response_model=S.Report, status_code=201, tags=["reports"])
 def create_report(run_id: str, s: Session = Depends(session)):
-    """Decision report built only from stored results (services/reporting, M1-11)."""
+    """Decision report built only from stored results (services/reporting, M1-11), reviewed by the Trust Agent
+    (issue #77): a report that fails the review is stored with trust_review.passed = false and shown as not final."""
+    return make_report(run_id, s)
+
+
+def make_report(run_id: str, s, review=_UNSET) -> S.Report:
+    """create_report as a function; the pipeline passes the review it already ran (None = the agent raised)."""
     run = must_get(s, S.SimulationRun, run_id)
+    snapshot_trust_status(s, run_id)
     html = _report_html(s, run_id)
+    if review is _UNSET:
+        review = review_report(s, run_id, html)
     sections = [S.ReportSection(number=int(n), title=t, html=body.strip()) for n, t, body in SECTION.findall(html)]
     rid = new_id("rep")
     report = S.Report(id=rid, study_id=run.study_id, run_id=run_id, sections=sections,
-                      storage_location=f"/api/v1/reports/{rid}/download", created_at=now())
+                      storage_location=f"/api/v1/reports/{rid}/download", trust_review=to_trust_review(review),
+                      created_at=now())
     save(s, report)
     audit(s, "report.create", "report", rid, run_id=run_id)
     return report
@@ -114,6 +162,28 @@ def create_report(run_id: str, s: Session = Depends(session)):
 @router.get("/reports/{report_id}", response_model=S.Report, tags=["reports"])
 def get_report(report_id: str, s: Session = Depends(session)):
     return must_get(s, S.Report, report_id)
+
+
+def with_trust_notice(html: str, tr: S.TrustReview | None) -> str:
+    """A banner before the 15 sections when the report is not final, or a footer after them when it passed."""
+    if tr is not None and tr.passed:
+        foot = (f"<p class='note' id='trust-review'>Trust Agent review passed (version {_esc(tr.version)}): every "
+                f"number traces to a stored result. Simulated results for screening.</p>")
+        return html.replace("</body>", foot + "</body>", 1)
+    if tr is None:
+        msg = "Not reviewed: the Trust Agent has not reviewed this report. Simulated results for screening."
+    else:
+        n = len(tr.unsupported_claims)
+        msg = (f"Not final: this report failed the Trust Agent review ({n} unsupported claim{'s' if n != 1 else ''}; "
+               f"failed: {', '.join(tr.failed_checks) or 'none listed'}). Simulated results for screening.")
+    banner = (f"<div role='alert' id='trust-review' style='border:2px solid #b42318;background:#fef3f2;padding:10px;"
+              f"margin:12px 0'><b>{_esc(msg)}</b></div>")
+    return html.replace("<body>", "<body>" + banner, 1) if "<body>" in html else banner + html
+
+
+def _esc(x) -> str:
+    import html as _h
+    return _h.escape(str(x))
 
 
 MEDIA = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -129,7 +199,7 @@ def download_report(report_id: str, format: str = "html", s: Session = Depends(s
     if format in ("html", "xlsx", "pptx"):
         audit(s, "report.download", "report", report_id, format=format)  # exports are audited (blueprint 11.3)
     if format == "html":
-        return HTMLResponse(_report_html(s, report.run_id))
+        return HTMLResponse(with_trust_notice(_report_html(s, report.run_id), report.trust_review))
     if format in MEDIA:
         from services.reporting import exports
         f = exports.gather(s, report.run_id)

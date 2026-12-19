@@ -29,6 +29,16 @@ class ReportSection(Schema):
     claims: list[ReportClaim] = []
 
 
+class TrustReview(Schema):
+    """The Trust Agent's review of a report (issue #77): a report that fails is shown as not final."""
+    passed: bool
+    unsupported_claim_rate: Optional[float] = Field(None, description="Share of checked numbers with no stored source")
+    failed_checks: list[str] = []
+    unsupported_claims: list[dict] = Field([], description="{value, unit, context}; at most 25")
+    version: str = Field(description="Trust Agent version")
+    reviewed_at: datetime
+
+
 class Report(Schema):
     id: Id
     study_id: Optional[Id] = None
@@ -38,6 +48,8 @@ class Report(Schema):
     storage_location: Optional[str] = None
     sections: list[ReportSection] = []
     simulated_notice: str = SIMULATED_NOTICE
+    trust_review: Optional[TrustReview] = Field(None, description="null: not reviewed (reports made before the review "
+                                                                  "existed, or the Trust Agent raised an error)")
     created_at: datetime
 
     @field_validator("sections")
