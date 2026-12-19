@@ -19,7 +19,11 @@ def _table(head, rows):
 
 
 def build_report(run: dict) -> str:
+    """The 15-section decision report. Benchmark and rubric wording come from the trust status snapshot stored with
+    the run (issue #77); runs without one read the current status at report time and say so in the appendix."""
+    from services.orchestrator.trust import benchmark_text, trust_status
     st, vs, people = run["study"], run["variants"], run["personas"]
+    trust = run.get("trust_status") or trust_status()
     b0 = vs[0]["brief"]
     unit = UNIT[b0["unit"]]
     gov = "All Egypt (population-weighted)" if st["governorate"] == "egypt" else people[0]["gov_name"]
@@ -58,7 +62,7 @@ attitudes; the best of 25 candidate samples against published targets is kept.</
      "a transparent utility model over persona facts (coefficients are assumptions)") + """.</li>
 <li>Social influence: agents hear friends in a modelled network; updates use Friedkin-Johnsen anchoring (lambda 0.4) to each agent's
 first reaction and at most 1 intent point per round.</li>
-<li>Analysis: same population and seed for every scenario; 95% bootstrap intervals; repeated runs for stability; confidence rubric v1.</li>
+<li>Analysis: same population and seed for every scenario; 95% bootstrap intervals; repeated runs for stability; confidence rubric """ + _e(trust["rubric_version"]) + """.</li>
 </ol>"""))
     # 7. Results
     rows = []
@@ -107,7 +111,7 @@ first reaction and at most 1 intent point per round.</li>
         + "".join(f"<li>{_e(r)}</li>" for r in v["summary"]["confidence"]["reasons"]) + "</ul>" for v in vs)
         + "<ul><li>Personas come from published aggregates, not microdata; joint distributions are partly assumed.</li>"
           "<li>Stated intent is not purchase probability. Modelled conversion uses an assumed rate.</li>"
-          "<li>No hold-out benchmark has been run yet, so no accuracy figure is claimed.</li></ul>"))
+          f"<li>{_e(benchmark_text(trust))}</li></ul>"))
     # 14. Proposed real-world validation
     s.append(("Proposed real-world validation", f"<p>{_e(run['recommendations'][-1])}</p>"
               "<p>Record question, sample, date and recruitment method, and compare real with simulated responses before acting at scale.</p>"))
@@ -115,7 +119,8 @@ first reaction and at most 1 intent point per round.</li>
     s.append(("Technical appendix", _table(["Item", "Value"], [[_e(k), _e(v)] for k, v in {
         **run.get("versions", {}), "engine": run["engine"], "model": run.get("model") or "none (rules engine)",
         "llm_calls": run.get("llm_calls", 0), "llm_fallbacks": run.get("llm_fallbacks", 0), "seconds": run.get("seconds"),
-        "run_id": run.get("run_id", "cached demo")}.items()])))
+        "run_id": run.get("run_id", "cached demo"),
+        "trust status": "stored with the run" if run.get("trust_status") else "read at report time"}.items()])))
 
     body = "".join(f"<section><h2>{i}. {_e(t)}</h2>{c}</section>" for i, (t, c) in enumerate(s, 1))
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Decision report: {_e(st['product'])}</title>

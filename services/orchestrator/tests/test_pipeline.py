@@ -47,7 +47,8 @@ def test_pipeline_stops_at_approval_then_runs_to_a_report():
     checks = {t["check"]: t["passed"] for t in done["trust_checks"]}
     assert checks["Every persona fact has a status and a source"]
     assert checks["Actual purchases are empty (no real sales data loaded)"]
-    assert checks["No confidence label above moderate without a benchmark"]
+    assert checks["No confidence label above moderate without a measured benchmark"]
+    assert checks["Every number in the report traces to a stored result"]  # Trust Agent claim check (issue #77)
     assert len(c.get(f"/api/v1/reports/{done['report_id']}").json()["sections"]) == 15
     assert c.post(f"/api/v1/pipeline/{sid}/resume").status_code == 409  # already completed
 

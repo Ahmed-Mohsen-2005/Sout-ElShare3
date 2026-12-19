@@ -26,6 +26,7 @@ class Context(TypedDict, total=False):
     approved: bool
     run_id: str
     run_ok: bool
+    trust_review: Any  # the Trust Agent review of the report (issue #77), passed to decision_report
 
 
 NODES = [("brief", node_brief), ("study_design", node_study_design), ("user_approval", node_user_approval),

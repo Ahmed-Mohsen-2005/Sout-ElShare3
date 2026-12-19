@@ -12,7 +12,7 @@ from .analysis import (AnalysisResult, EvidenceEdge, EvidenceGraph, EvidenceNode
 from .common import (SCHEMA_VERSION, ConfidenceAssessment, CostMetadata, Interval, Provenance, ProvenancedValue,
                      RunVersions, Stability)
 from .persona import MemoryEntry, Persona, PersonaFact, PersonaProfile, PersonaState, StateVariable
-from .report import REPORT_SECTIONS, SIMULATED_NOTICE, Report, ReportClaim, ReportSection
+from .report import REPORT_SECTIONS, SIMULATED_NOTICE, Report, ReportClaim, ReportSection, TrustReview
 from .scenario import Offer, Scenario
 from .simulation import (AgentReaction, OpinionState, RunError, RunEvent, SimulationRun, SocialEdge,
                          StructuredResponse, WillingnessToPay)
@@ -45,3 +45,4 @@ from .creative import (CreativeCompareRequest, CreativeComparison, CreativeDimen
                        CreativeJob, CreativeRow, CreativeSegmentRow, CreativeVsBaseline)
 API_MODELS += [CreativeInput, CreativeCompareRequest, CreativeDimensions, CreativeSegmentRow, CreativeVsBaseline,
                CreativeRow, CreativeComparison, CreativeJob]
+API_MODELS += [TrustReview]  # report Trust Agent review (issue #77)

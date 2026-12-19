@@ -178,21 +178,46 @@ async def node_statistical_analysis(ctx: dict) -> dict:
     return {}
 
 
+CLAIMS_CHECK = "Every number in the report traces to a stored result"
+
+
 async def node_trust_checks(ctx: dict) -> dict:
+    """Deterministic checks on the stored run, then the Trust Agent over the report text (issue #77). A failed check
+    marks the node failed and adds a warning; the report is still built so the user sees what failed."""
+    from services.api.app.api.v1.trust_reports import _report_html, review_report, snapshot_trust_status
+    from services.orchestrator.trust import trust_status
     db, state, rid = ctx["db"], ctx["state"], ctx["run_id"]
     with db.session() as s:
-        state.trust_checks = trust_checks(s, rid)
-    failed = [c.check for c in state.trust_checks if not c.passed]
-    _mark(db, state, "trust_checks", "done", f"{len(state.trust_checks) - len(failed)} of {len(state.trust_checks)} checks passed"
-          + (f"; failed: {', '.join(failed)}" if failed else ""))
-    return {}
+        status = snapshot_trust_status(s, rid) or trust_status()
+        checks = trust_checks(s, rid, status)
+        review = review_report(s, rid, _report_html(s, rid))
+    if review is None:
+        checks.append(S.TrustCheck(check="Trust Agent review", passed=False,
+                                   detail="Trust Agent error: the review raised; the report is not reviewed"))
+    else:
+        checks += [S.TrustCheck(check=c["check"], passed=bool(c["passed"]), detail=c["detail"])
+                   for c in review["checks"] if c["id"] != "claims"]
+        cl = review.get("claims") or {}
+        bad = [f"{u.get('value')} {u.get('unit') or ''}: {u.get('context', '')}".replace("  ", " ")
+               for u in (cl.get("unsupported") or [])[:10]]
+        checks.append(S.TrustCheck(
+            check=CLAIMS_CHECK, passed="claims" not in review["failed_checks"] and review.get("claims") is not None,
+            detail=f"unsupported-claim rate {review.get('unsupported_claim_rate')}"
+                   + (f"; unsupported: {'; '.join(bad)}" if bad else "")))
+    state.trust_checks = checks
+    failed = [c.check for c in checks if not c.passed]
+    detail = f"{len(checks) - len(failed)} of {len(checks)} checks passed" + (f"; failed: {', '.join(failed)}" if failed else "")
+    if failed:
+        state.warnings.append(f"Trust checks failed: {', '.join(failed)}. The report is marked not final.")
+    _mark(db, state, "trust_checks", "failed" if failed else "done", detail)
+    return {"trust_review": review}
 
 
 async def node_decision_report(ctx: dict) -> dict:
-    from services.api.app.api.v1.trust_reports import create_report
+    from services.api.app.api.v1.trust_reports import make_report
     db, state, rid = ctx["db"], ctx["state"], ctx["run_id"]
     with db.session() as s:
-        report = create_report(rid, s=s)
+        report = make_report(rid, s, review=ctx.get("trust_review"))
     state.report_id = report.id
     _mark(db, state, "decision_report", "done", f"{len(report.sections)} sections, {report.storage_location}")
     state.status = "completed"
@@ -249,12 +274,18 @@ async def resume(db: Database, study_id: str, body: S.PipelineResume) -> S.Pipel
 
 
 # ------------------------------------------------------------------ trust checks
-def trust_checks(s, run_id: str) -> list[S.TrustCheck]:
-    """Deterministic checks on the stored run (the full Trust Agent with claim checking is M2-12)."""
+def trust_checks(s, run_id: str, status: dict | None = None) -> list[S.TrustCheck]:
+    """Deterministic checks on the stored run; the Trust Agent's review of the report runs in node_trust_checks.
+    `status` is the trust status snapshot (M2's measured benchmark), read now if not given."""
+    if status is None:
+        from services.orchestrator.trust import trust_status
+        status = trust_status()
     run = get(s, S.SimulationRun, run_id)
     personas = list_(s, S.Persona, run_id=run_id)
     results = [get(s, S.ScenarioResult, run_id, sid) for sid in run.scenario_ids]
-    benchmarks = s.scalar(select(func.count()).select_from(M.Benchmark))
+    bm = status.get("benchmark")
+    bm_detail = (f"measured benchmark: MAE {bm['mae_pts']:g} points over {bm['questions']} questions" if bm
+                 else "no measured hold-out benchmark")
     no_source = sum(1 for p in personas for f in p.facts if not f.source)
     checks = [
         ("Every persona fact has a status and a source", no_source == 0,
@@ -263,9 +294,9 @@ def trust_checks(s, run_id: str) -> list[S.TrustCheck]:
          all(r.measures.actual_purchases.value is None for r in results), "never filled from simulated intent"),
         ("Modelled conversion is labelled as an assumption",
          all(r.measures.modelled_conversion_pct.status == "assumption" for r in results), "assumed intent-to-purchase rate"),
-        ("No confidence label above moderate without a benchmark",
-         benchmarks > 0 or all(r.confidence.label != "higher" for r in results),
-         f"{benchmarks} benchmarks; labels: {', '.join(r.confidence.label for r in results)}"),
+        ("No confidence label above moderate without a measured benchmark",
+         bm is not None or all(r.confidence.label != "higher" for r in results),
+         f"{bm_detail}; labels: {', '.join(r.confidence.label for r in results)}"),
         ("Run can be replayed (seed and dataset version stored)",
          run.versions.dataset is not None, f"seed {run.seed}, dataset {run.versions.dataset}"),
         ("No LLM call fell back to the rules engine", run.cost.llm_fallbacks == 0,

@@ -884,6 +884,8 @@ export interface Report {
   storage_location?: string | null;
   sections?: ReportSection[];
   simulated_notice?: string;
+  /** null: not reviewed (reports made before the review existed, or the Trust Agent raised an error) */
+  trust_review?: TrustReview | null;
   created_at: string;
 }
 
@@ -1217,6 +1219,19 @@ export interface TrustOverview {
   benchmark_status: string;
   confidence_rubric: string;
   known_limitations: string[];
+}
+
+/** The Trust Agent's review of a report (issue #77): a report that fails is shown as not final. */
+export interface TrustReview {
+  passed: boolean;
+  /** Share of checked numbers with no stored source */
+  unsupported_claim_rate?: number | null;
+  failed_checks?: string[];
+  /** {value, unit, context}; at most 25 */
+  unsupported_claims?: Record<string, unknown>[];
+  /** Trust Agent version */
+  version: string;
+  reviewed_at: string;
 }
 
 export interface Upload {

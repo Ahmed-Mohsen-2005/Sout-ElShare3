@@ -3410,7 +3410,7 @@
           "reports"
         ],
         "summary": "Create Report",
-        "description": "Decision report built only from stored results (services/reporting, M1-11).",
+        "description": "Decision report built only from stored results (services/reporting, M1-11), reviewed by the Trust Agent\n(issue #77): a report that fails the review is stored with trust_review.passed = false and shown as not final.",
         "operationId": "create_report_api_v1_runs__run_id__reports_post",
         "parameters": [
           {
@@ -8308,6 +8308,17 @@
             "title": "Simulated Notice",
             "default": "These are simulated reactions for screening, not a survey of real people."
           },
+          "trust_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrustReview"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: not reviewed (reports made before the review existed, or the Trust Agent raised an error)"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -10258,6 +10269,63 @@
           "known_limitations"
         ],
         "title": "TrustOverview"
+      },
+      "TrustReview": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "unsupported_claim_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsupported Claim Rate",
+            "description": "Share of checked numbers with no stored source"
+          },
+          "failed_checks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Checks",
+            "default": []
+          },
+          "unsupported_claims": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Unsupported Claims",
+            "description": "{value, unit, context}; at most 25",
+            "default": []
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Trust Agent version"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "passed",
+          "version",
+          "reviewed_at"
+        ],
+        "title": "TrustReview",
+        "description": "The Trust Agent's review of a report (issue #77): a report that fails is shown as not final."
       },
       "Upload": {
         "properties": {
