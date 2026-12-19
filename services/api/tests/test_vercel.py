@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from services.api.app.api.v1.deps import set_database
 from services.api.app.db import Database
 from services.api.app.db import models as M
-from services.api.app.db.session import database_url, normalize_url
+from services.api.app.db.session import ROOT as DB_ROOT, database_url, normalize_url
 from services.api.app.main import app
 from services.api.tests.test_api_v1 import V1, ok, ready_study
 
@@ -72,7 +72,12 @@ def test_hosted_database_urls(given, expected):
 def test_database_url_sources(monkeypatch):
     for k in ("SES_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL", "VERCEL"):
         monkeypatch.delenv(k, raising=False)
-    assert database_url().endswith("/ses.sqlite") and "/tmp/" not in database_url()
+    url = database_url()  # compare paths, not strings: Windows renders ROOT with backslashes
+    assert url.startswith("sqlite:///")
+    local = Path(url.removeprefix("sqlite:///"))
+    assert local == DB_ROOT / "ses.sqlite"
+    if "/tmp/" not in DB_ROOT.as_posix():  # a checkout under /tmp (some CI workspaces) is still local
+        assert "/tmp/" not in local.as_posix()
     monkeypatch.setenv("VERCEL", "1")
     assert database_url() == "sqlite:////tmp/ses.sqlite"  # read-only code directory on Vercel
     monkeypatch.setenv("POSTGRES_URL", "postgres://u:p@neon/db")
