@@ -8,6 +8,7 @@ import os
 import re
 import sqlite3
 import time
+from datetime import timezone
 from pathlib import Path
 from typing import List, Literal, Optional
 
@@ -47,6 +48,8 @@ app.include_router(trust_router)
 
 
 def db():
+    """The old sqlite run table (SES_DB). Read-only since issue #81: every run is stored in the v1 database
+    (db.legacy.legacy_table_rows reads it without creating the file); kept for scripts that still open it."""
     c = sqlite3.connect(DB)
     c.execute("create table if not exists runs (id integer primary key, created real, title text, payload text)")
     return c
@@ -226,11 +229,20 @@ def resolve_engine(requested: str) -> str:
 
 @app.post("/api/study")
 async def study(s: Study):
-    return await execute_study(s)
+    """Legacy run endpoint: runs the study and stores it in the v1 store (no study attached). The result carries
+    run_id (integer, for the legacy picker) and v1_run_id."""
+    from services.api.app.api.v1.deps import database
+    from services.api.app.db import import_legacy_run
+    from services.api.app.db import models as M
+    result = await execute_study(s)
+    with database().session() as ss:
+        rid = import_legacy_run(ss, result)
+        ss.flush()
+        return ss.get(M.SimulationRun, rid).payload
 
 
 async def execute_study(s: Study, progress=None) -> dict:
-    """Run a study and store it in the legacy run table. `progress(event: dict)` is called as work completes:
+    """Run a study and return the engine result; callers store it (v1 store, issue #81). `progress(event: dict)` is called as work completes:
     {"type": "population_built"} and {"type": "variant_completed", "scenario_index", "repeat", "rounds"}; it is
     also passed to the engine (run_variant), which may report finer progress."""
     emit = progress or (lambda event: None)
@@ -302,34 +314,71 @@ async def execute_study(s: Study, progress=None) -> dict:
         "model": os.environ.get("SES_MODEL", "claude-haiku-5-5") if engine == "llm" else None,
         "versions": engine_versions(engine, s.seed, repeats),
     }
-    gname = "All Egypt" if s.governorate == NATIONAL else GOVS[s.governorate]["name"]
-    prices = " vs ".join(f"{b['price']:g}" for b in briefs)
-    with db() as c:
-        cur = c.execute("insert into runs (created, title, payload) values (?,?,?)",
-                        (time.time(), f"{s.product[:50]} | {gname} | {prices} EGP | n={s.n} | {engine}",
-                         json.dumps(result, ensure_ascii=False)))
-        result["run_id"] = cur.lastrowid
     return result
+
+
+def load_payload(rid: str) -> dict:
+    """One resolver for a run's stored engine result (issue #81): a legacy integer id (the v1 store first, then the
+    old sqlite table, read-only) or a v1 run id. The payload carries run_id (integer or null) and v1_run_id."""
+    from sqlalchemy import select
+    from services.api.app.api.v1.deps import database
+    from services.api.app.db import legacy_table_rows
+    from services.api.app.db import models as M
+    rid = str(rid).strip()
+    with database().session() as s:
+        if rid.isdigit():
+            row = s.scalars(select(M.SimulationRun).filter_by(legacy_run_id=int(rid))
+                            .order_by(M.SimulationRun.created_at.desc())).first()
+        elif re.fullmatch(r"run-[\w-]+", rid):
+            row = s.get(M.SimulationRun, rid)
+        else:
+            raise HTTPException(404, f"Run '{rid}' not found: use an integer run id or a v1 id (run-...)")
+        if row is not None and row.payload:
+            return {**row.payload, "run_id": row.legacy_run_id, "v1_run_id": row.id}
+        if row is not None and row.legacy_run_id is not None:
+            rid = str(row.legacy_run_id)  # a v1 run from before the single store: payload still in sqlite
+        v1_id = row.id if row is not None else None
+    if rid.isdigit():
+        hit = next((r for r in legacy_table_rows() if r[0] == int(rid)), None)
+        if hit:
+            return {**json.loads(hit[3]), "run_id": hit[0], "v1_run_id": v1_id, "title": hit[2]}
+    if v1_id is not None:
+        raise HTTPException(409, f"Run '{v1_id}' has no stored engine result yet")
+    raise HTTPException(404, f"Run '{rid}' not found")
 
 
 @app.get("/api/runs")
 def runs():
-    with db() as c:
-        return [{"id": i, "created": t, "title": ti} for i, t, ti in c.execute("select id, created, title from runs order by id desc limit 30")]
+    """Legacy run picker: completed runs with an integer id, newest first (30). Rows of the v1 store, plus rows that
+    exist only in the old sqlite table (read-only). run_id is the v1 id (null for sqlite-only rows)."""
+    from sqlalchemy import select
+    from services.api.app.api.v1.deps import database
+    from services.api.app.db import legacy_table_rows, result_title
+    from services.api.app.db import models as M
+    with database().session() as s:
+        rows = s.execute(select(M.SimulationRun.id, M.SimulationRun.legacy_run_id, M.SimulationRun.created_at,
+                                M.SimulationRun.payload).where(M.SimulationRun.legacy_run_id.is_not(None),
+                                                               M.SimulationRun.payload.is_not(None))).all()
+    out, seen = [], set()
+    for vid, lid, created, payload in sorted(rows, key=lambda r: (r[2], r[0]), reverse=True):
+        if lid in seen:
+            continue  # duplicate integers across processes: the newest run wins (same rule as load_payload)
+        seen.add(lid)
+        ts = created.timestamp() if created.tzinfo else created.replace(tzinfo=timezone.utc).timestamp()
+        out.append({"id": lid, "created": ts, "title": result_title(payload), "run_id": vid})
+    out += [{"id": i, "created": t, "title": ti, "run_id": None} for i, t, ti, _ in legacy_table_rows() if i not in seen]
+    return sorted(out, key=lambda r: (r["created"], r["id"]), reverse=True)[:30]
 
 
 @app.get("/api/runs/{rid}")
-def run(rid: int):
-    with db() as c:
-        row = c.execute("select payload from runs where id=?", (rid,)).fetchone()
-    if not row:
-        raise HTTPException(404)
-    return json.loads(row[0])
+def run(rid: str):
+    return load_payload(rid)
 
 
 @app.get("/api/runs/{rid}/report", response_class=HTMLResponse)
-def run_report(rid: int):
-    return build_report({**run(rid), "run_id": rid})
+def run_report(rid: str):
+    p = load_payload(rid)
+    return build_report({**p, "run_id": p.get("run_id") or p.get("v1_run_id")})
 
 
 @app.get("/api/demo/report", response_class=HTMLResponse)

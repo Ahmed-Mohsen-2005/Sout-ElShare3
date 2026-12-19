@@ -5,9 +5,12 @@ awareness, sentiment) stays null; it is not computed from intent. Every object p
 it is written.
 """
 import hashlib
+import sqlite3
+import threading
 import uuid
 from datetime import datetime, timezone
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from services.api.app import schemas as S
@@ -92,6 +95,55 @@ def _results(run_id, sid, sm, unit):
     return out, res
 
 
+_LEGACY_ID_LOCK = threading.Lock()
+_last_legacy_id = 0
+
+
+def legacy_table_rows(path=None) -> list[tuple]:
+    """(id, created, title, payload) rows of the old sqlite run table, read-only (issue #81). Runs made before the
+    single store keep their integer ids; nothing writes this table any more."""
+    if path is None:
+        from services.api.app.main import DB as path  # lazy: main imports this package
+    if not path or not path.exists():
+        return []
+    try:
+        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as c:
+            return c.execute("select id, created, title, payload from runs order by id desc").fetchall()
+    except sqlite3.Error:  # no runs table in that file
+        return []
+
+
+def legacy_table_max_id(path=None) -> int:
+    rows = legacy_table_rows(path)
+    return max((r[0] for r in rows), default=0)
+
+
+def allocate_legacy_id(s: Session) -> int:
+    """Next integer id for the legacy run picker: above every id in the v1 store and in the old sqlite table.
+    A process-wide lock and counter prevent duplicates within one process; separate processes can collide
+    (documented; lookups then take the newest run with that id)."""
+    global _last_legacy_id
+    with _LEGACY_ID_LOCK:
+        from . import models as M
+        top = max(s.scalar(select(func.max(M.SimulationRun.legacy_run_id))) or 0, legacy_table_max_id(), _last_legacy_id)
+        _last_legacy_id = top + 1
+        return _last_legacy_id
+
+
+def run_title(study: dict, prices: list, engine: str, n=None) -> str:
+    """The run title the legacy picker shows: "<product[:50]> | <place> | <prices> EGP | n=<n> | <engine>"."""
+    from services.population.data_sources import GOVS, NATIONAL
+    g = study.get("governorate") or NATIONAL
+    place = "All Egypt" if g == NATIONAL else GOVS.get(g, {}).get("name", g)
+    return f"{(study.get('product') or '')[:50]} | {place} | {' vs '.join(f'{p:g}' for p in prices)} EGP | " \
+           f"n={study.get('n') if n is None else n} | {engine}"
+
+
+def result_title(result: dict) -> str:
+    return result.get("title") or run_title(result["study"], [v["brief"]["price"] for v in result["variants"]],
+                                            result["engine"], len(result.get("personas") or []) or None)
+
+
 def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study_id: str | None = None,
                       scenario_ids: list[str] | None = None) -> str:
     """Write one /api/study result as v1 rows. Returns the run id.
@@ -110,6 +162,11 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
                             changed_variables=v["brief"].get("changed_variables", {}))
                  for i, (sid, v) in enumerate(zip(sids, variants))]
     lv = result["versions"]
+    from . import models as M
+    keep = result.get("run_id")  # an old sqlite payload keeps its integer when no v1 run has it yet
+    legacy_id = keep if isinstance(keep, int) and not isinstance(keep, bool) and s.scalar(
+        select(M.SimulationRun.id).filter_by(legacy_run_id=keep).limit(1)) is None else allocate_legacy_id(s)
+    payload = {**result, "run_id": legacy_id, "v1_run_id": run_id, "title": result_title(result)}  # issue #81
     run = S.SimulationRun(
         id=run_id, study_id=study_id, scenario_ids=sids, status="completed", engine=engine, sample_size=len(people),
         rounds=len(variants[0]["rounds"]) - 1, seed=lv["seed"], repeats=lv.get("repeats", 1),
@@ -121,8 +178,8 @@ def import_legacy_run(s: Session, result: dict, run_id: str | None = None, study
     with s.no_autoflush:
         repo.save(s, run, request={**result["study"], "engine": engine}, data_provenance=result.get("run_data", []),
                   population_check=result.get("population_check", []),
-                  recommendations=result.get("recommendations", []), legacy_run_id=result.get("run_id"),
-                  payload=result,
+                  recommendations=result.get("recommendations", []), legacy_run_id=legacy_id,
+                  payload=payload,
                   created_at=now)
         if scenario_ids is None:
             repo.save_all(s, scenarios)

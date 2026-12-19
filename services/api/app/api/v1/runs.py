@@ -7,7 +7,7 @@ import asyncio
 import math
 from collections import Counter
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +16,7 @@ from services.api.app import schemas as S
 from services.api.app.db import dataset_version, get, list_, save
 from services.api.app.db import models as M
 from services.simulation.simulate import OBJECTIONS
+from services.api.app.schemas.simulation import RunStatus
 
 from . import runner
 from .deps import audit, database, engine_for, llm_allowed, must_get, new_id, now, session
@@ -144,6 +145,48 @@ async def retry_run(run_id: str, background: BackgroundTasks, s: Session = Depen
     await _dispatch(background, db, rid)
     s.expire_all()
     return must_get(s, S.SimulationRun, rid)
+
+
+def _request_title(row) -> tuple[str, str]:
+    """(title, product) of a run from its stored result, else from its request (queued, running or failed runs)."""
+    from services.api.app.db import result_title, run_title
+    if row.payload:
+        return result_title(row.payload), row.payload.get("study", {}).get("product") or ""
+    req = row.request or {}
+    scen = req.get("scenarios") or [{"price": req.get("price_a", 0)}, {"price": req.get("price_b", 0)}]
+    prices = [x.get("price", 0) * (1 - (x.get("discount_pct") or 0) / 100) for x in scen]
+    return run_title(req, prices, row.engine, row.sample_size), req.get("product") or ""
+
+
+@router.get("/runs", response_model=list[S.RunListEntry])
+def list_runs(response: Response, limit: int = Query(30, ge=1, le=200), offset: int = Query(0, ge=0),
+              study_id: str | None = None, status: RunStatus | None = None, s: Session = Depends(session)):
+    """Every run the caller's organisation can see, newest first (issue #81). Runs without a study belong to the demo
+    organisation, as everywhere else. X-Total-Count is the number of matching runs before paging."""
+    from sqlalchemy import func
+    from services.api.app.auth import DEFAULT_ORG
+    from .deps import actor
+    q = select(M.SimulationRun, M.Study.title).outerjoin(M.Study, M.Study.id == M.SimulationRun.study_id)
+    a = actor()
+    if a.via != "system":
+        q = q.where(func.coalesce(M.Study.organization_id, DEFAULT_ORG) == a.organization_id)
+    if study_id:
+        q = q.where(M.SimulationRun.study_id == study_id)
+    if status:
+        q = q.where(M.SimulationRun.status == status)
+    response.headers["X-Total-Count"] = str(s.scalar(select(func.count()).select_from(q.subquery())))
+    rows = s.execute(q.order_by(M.SimulationRun.created_at.desc(), M.SimulationRun.id.desc()).limit(limit).offset(offset)).all()
+    ids = {i for r, _ in rows for i in (r.scenario_ids or [])}
+    names = dict(s.execute(select(M.Scenario.id, M.Scenario.name).where(M.Scenario.id.in_(ids))).all()) if ids else {}
+    out = []
+    for r, study_title in rows:
+        title, product = _request_title(r)
+        out.append(S.RunListEntry(
+            id=r.id, legacy_run_id=r.legacy_run_id, study_id=r.study_id, study_title=study_title, title=title,
+            product=product, status=r.status, engine=r.engine, sample_size=r.sample_size, rounds=r.rounds, seed=r.seed,
+            scenario_ids=list(r.scenario_ids or []), scenario_names=[names.get(i, i) for i in r.scenario_ids or []],
+            created_at=r.created_at, completed_at=r.completed_at, error=r.error))
+    return out
 
 
 @router.get("/runs/{run_id}", response_model=S.SimulationRun)
@@ -364,9 +407,7 @@ def _run_payload(s, run_id):
     row = s.get(M.SimulationRun, run_id)
     if row.payload:
         return row.payload
-    if row.legacy_run_id is not None:
-        return legacy.run(row.legacy_run_id)
-    raise HTTPException(409, "This run has no stored engine result")
+    return legacy.load_payload(run_id)  # one resolver (issue #81): older runs whose result is in the sqlite table
 
 
 @router.post("/runs/{run_id}/futures", tags=["parallel egypt"])

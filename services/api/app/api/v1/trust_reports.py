@@ -92,9 +92,8 @@ def _report_html(s, run_id) -> str:
         raise HTTPException(404, f"Run '{run_id}' not found")
     if row.payload:  # stored with the run, so any server instance can build the report
         return build_report({**row.payload, "run_id": row.payload.get("run_id") or row.legacy_run_id})
-    if row.legacy_run_id is None:
-        raise HTTPException(409, "This run has no stored engine payload to build a report from")
-    return build_report({**legacy.run(row.legacy_run_id), "run_id": row.legacy_run_id})
+    p = legacy.load_payload(run_id)  # one resolver (issue #81): older runs whose result is in the sqlite table
+    return build_report({**p, "run_id": p.get("run_id") or run_id})
 
 
 @router.post("/runs/{run_id}/reports", response_model=S.Report, status_code=201, tags=["reports"])

@@ -8,7 +8,7 @@ from .analysis import AnalysisResult, ScenarioResult
 from .common import EvidenceStatus, Id, ProvenancedValue, Schema
 from .persona import Persona
 from .scenario import Offer, ScenarioType
-from .simulation import SimulationRun, SocialEdge
+from .simulation import RunError, RunStatus, SimulationRun, SocialEdge
 from .study import AudienceFilters, StudyBrief, StudyDesign
 from .workspace import Organization, Role, User, Workspace
 
@@ -108,6 +108,27 @@ class ObjectionCount(Schema):
     label_ar: Optional[str] = None
     count: int
     pct: float = Field(description="Share of all agents in the scenario, final round")
+
+
+class RunListEntry(Schema):
+    """One row of GET /api/v1/runs (issue #81): every run of the caller's organisation, newest first."""
+    id: Id = Field(description='v1 run id, e.g. "run-3fa2b81c09de"')
+    legacy_run_id: Optional[int] = Field(None, description="Integer id the legacy run picker uses; null if the run never had one")
+    study_id: Optional[Id] = None
+    study_title: Optional[str] = Field(None, description="Study.title; null for runs without a study")
+    title: str = Field(description='"<product[:50]> | <place> | <prices> EGP | n=<n> | <engine>", the legacy title format')
+    product: str
+    status: RunStatus
+    engine: Literal["rules", "llm"]
+    sample_size: int
+    rounds: int
+    seed: int
+    scenario_ids: list[Id]
+    scenario_names: list[str] = Field(description="Same order as scenario_ids; baseline first")
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+    error: Optional[RunError] = None
+    simulated: Literal[True] = True
 
 
 class RoundStat(Schema):
