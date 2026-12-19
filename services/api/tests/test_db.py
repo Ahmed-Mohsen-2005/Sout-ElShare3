@@ -17,6 +17,7 @@ from services.api.app import schemas as S
 from services.api.app.db import Database, dataset_version, get, import_legacy_run, list_, replay_request, save, version_drift
 from services.api.app.db.models import Base
 from services.api.app.main import app
+from services.simulation.behavior.model import MODEL_VERSION
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
 client = TestClient(app)
@@ -72,7 +73,7 @@ def test_legacy_run_is_stored_with_versions_and_provenance(db):
     with db.session() as s:
         run = get(s, S.SimulationRun, rid)
         assert run.status == "completed" and run.seed == 7 and run.sample_size == 30 and run.rounds == 3
-        assert run.versions.dataset == dataset_version() and run.versions.behavioral_model == "rules-utility-1"
+        assert run.versions.dataset == dataset_version() and run.versions.behavioral_model == MODEL_VERSION
         assert len(run.scenario_ids) == 2
         assert len(list_(s, S.Persona, run_id=rid)) == 30
         reactions = list_(s, S.AgentReaction, run_id=rid, scenario_id=run.scenario_ids[0])
@@ -100,7 +101,7 @@ def test_stored_run_replays_to_the_same_result(db):
         rid = import_legacy_run(s, result)
         body = replay_request(s, rid)
         assert version_drift(s, rid, {**result["versions"], "dataset": dataset_version()}) == {}
-        assert version_drift(s, rid, {"behavioral_model": "rules-utility-2"}) == {"behavioral_model": ("rules-utility-1", "rules-utility-2")}
+        assert version_drift(s, rid, {"behavioral_model": "behavior-next"}) == {"behavioral_model": (MODEL_VERSION, "behavior-next")}
     again = _study(body)
     for a, b in zip(result["variants"], again["variants"]):
         assert a["summary"]["measures"] == b["summary"]["measures"]

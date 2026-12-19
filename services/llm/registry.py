@@ -59,3 +59,10 @@ def cost_usd(model, input_tokens, output_tokens, cache_read_tokens=0, cache_writ
 def prompt_version(name: str, text: str) -> str:
     """Version id of a prompt template: changes whenever its text changes, so every run records the exact prompt."""
     return f"{name}@{hashlib.sha256(text.encode('utf-8')).hexdigest()[:10]}"
+
+
+def template_version(prompt_id: str, system: str | None, template: str, output_format) -> str:
+    """The version a provider records for a call: system prompt, fixed template and output schema together."""
+    import json
+    schema = json.dumps(output_format.model_json_schema(), sort_keys=True, ensure_ascii=False)
+    return prompt_version(prompt_id, "\n".join([system or "", template, schema]))
